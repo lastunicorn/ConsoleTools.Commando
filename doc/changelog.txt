@@ -19,6 +19,8 @@ v3.0.0
             - CommandMetadata.Parameters      -> CommandMetadata.EnumerateParameters()
             - CommandCreatedEventArgs.UnusedOptions is now a List<XArgument>.
             Commands, views, attributes and the ApplicationBuilder setup are not affected.
+- [misc   ] The ConsoleTools.Commando.Setup.Microsoft package moved to its own repository:
+            https://github.com/lastunicorn/consoletools-commando-setup-microsoft
 
 v2.1.0
 ----------------------------------------------------------------------------------------------------

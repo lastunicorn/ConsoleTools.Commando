@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-ConsoleTools.Commando is an MVVM presentation-layer framework for building CLI apps in .NET, shipped as NuGet packages (`ConsoleTools.Commando`, `ConsoleTools.Commando.Parsing`, `ConsoleTools.Commando.Setup.{Autofac,Microsoft,Ninject}`). Assembly names and root namespaces are prefixed with `DustInTheWind.` (e.g. `DustInTheWind.ConsoleTools.Commando.Routing`), but package IDs are not.
+ConsoleTools.Commando is an MVVM presentation-layer framework for building CLI apps in .NET, shipped as NuGet packages (`ConsoleTools.Commando`, `ConsoleTools.Commando.Parsing`, `ConsoleTools.Commando.Setup.{Autofac,Ninject}`). Assembly names and root namespaces are prefixed with `DustInTheWind.` (e.g. `DustInTheWind.ConsoleTools.Commando.Routing`), but package IDs are not.
+
+The Microsoft Dependency Injection adapter, `ConsoleTools.Commando.Setup.Microsoft`, moved to its own repository: https://github.com/lastunicorn/consoletools-commando-setup-microsoft. It references `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` as NuGet packages.
 
 All code lives under `sources/`. The library projects target `net6.0`. The tests and demo apps target `net8.0`.
 
@@ -75,13 +77,13 @@ dotnet run --project sources/ConsoleTools.Commando.Demo.Autofac.Builder -- help
 
 ### Setup packages
 
-Each DI adapter (Autofac, Microsoft, Ninject) has the same three pieces:
+Each DI adapter (Autofac, Ninject) has the same three pieces:
 
 - `ApplicationBuilder`: the preferred fluent setup, `ApplicationBuilder.Create().RegisterCommandsFrom(...).Build()`.
-- A legacy extension method: `DependencyContainerSetup` for Autofac, `DependencyInjectionSetup` for the other two (`RegisterCommando` / `AddCommando`).
+- A legacy extension method, `RegisterCommando`: in `DependencyContainerSetup` for Autofac, in `DependencyInjectionSetup` for Ninject.
 - A container-specific `CommandFactory`.
 
-The three adapters are near-copies. Any change to registration or setup must be made in all three. There are six demo projects: one per container × setup approach (Builder or DependencyInjection). They contain duplicated `Default`/`Dummy`/`ReadFile` sample commands.
+The two adapters are near-copies. Any change to registration or setup must be made in both, and in the Microsoft adapter in its own repository. There are four demo projects: one per container × setup approach (Builder or DependencyInjection). They contain duplicated `Default`/`Dummy`/`ReadFile` sample commands.
 
 ## Conventions
 
