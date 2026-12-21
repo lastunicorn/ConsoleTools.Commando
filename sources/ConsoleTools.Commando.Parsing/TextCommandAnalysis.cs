@@ -19,28 +19,21 @@ internal class TextCommandAnalysis
         };
 
         IEnumerable<Argument> arguments = EnumerateArguments();
-        int index = 0;
-        
+        bool isFirst = true;
+
         foreach (Argument argument in arguments)
         {
-            bool isCommandName = index == 0 && argument.IsAnonymousArgument && !argument.IsForcedToBeAnonymous;
+            bool isCommandName = isFirst && argument.IsAnonymousArgument && !argument.IsForcedToBeAnonymous;
+            isFirst = false;
+
             if (isCommandName)
             {
                 xCommand.Name = argument.Value;
                 continue;
             }
 
-            bool isCommandAction = index == 1 && xCommand.Name != null && argument.IsAnonymousArgument && !argument.IsForcedToBeAnonymous;
-            if (isCommandAction)
-            {
-                xCommand.Action = argument.Value;
-                continue;
-            }
-
             XArgument xArgument = new(argument.Name, argument.Value);
             xCommand.AddParameter(xArgument);
-
-            index++;
         }
 
         return xCommand;

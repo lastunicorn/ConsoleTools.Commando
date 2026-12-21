@@ -7,9 +7,19 @@ internal class UnusedArguments
 {
     private readonly List<XArgument> arguments;
 
+    /// <summary>
+    /// The operands in their original order, used to identify them by position.
+    /// An operand remains in this list after it is used, so the positions of the others do not change.
+    /// </summary>
+    private readonly List<XArgument> operands;
+
     public UnusedArguments(IEnumerable<XArgument> arguments)
     {
         this.arguments = arguments.ToList();
+
+        operands = this.arguments
+            .Where(x => x.Name == null)
+            .ToList();
     }
 
     public XArgument PopOption(ParameterMetadata parameterMetadata)
@@ -49,18 +59,12 @@ internal class UnusedArguments
         {
             int index = parameterMetadata.Order.Value - 1;
 
-            if (index >= 0)
+            if (index >= 0 && index < operands.Count)
             {
-                XArgument xArgument = arguments
-                    .Where(x => x.Name == null)
-                    .Skip(index)
-                    .FirstOrDefault();
+                XArgument xArgument = operands[index];
 
-                if (xArgument != null)
-                {
-                    arguments.Remove(xArgument);
+                if (arguments.Remove(xArgument))
                     return xArgument;
-                }
             }
         }
 

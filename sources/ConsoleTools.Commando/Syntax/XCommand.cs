@@ -9,9 +9,7 @@ public class XCommand
     public string[] UnderlyingArgs { get; init; }
 
     public string Name { get; set; }
-    
-    public string Action { get; set; }
-    
+
     public IReadOnlyCollection<XArgument> Arguments => arguments;
 
     /// <summary>
