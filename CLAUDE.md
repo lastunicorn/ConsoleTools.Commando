@@ -4,9 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-ConsoleTools.Commando is an MVVM presentation-layer framework for building CLI apps in .NET, shipped as NuGet packages (`ConsoleTools.Commando`, `ConsoleTools.Commando.Parsing`, `ConsoleTools.Commando.Setup.{Autofac,Ninject}`). Assembly names and root namespaces are prefixed with `DustInTheWind.` (e.g. `DustInTheWind.ConsoleTools.Commando.Routing`), but package IDs are not.
+ConsoleTools.Commando is an MVVM presentation-layer framework for building CLI apps in .NET, shipped as NuGet packages (`ConsoleTools.Commando`, `ConsoleTools.Commando.Parsing`, `ConsoleTools.Commando.Setup.Ninject`). Assembly names and root namespaces are prefixed with `DustInTheWind.` (e.g. `DustInTheWind.ConsoleTools.Commando.Routing`), but package IDs are not.
 
-The Microsoft Dependency Injection adapter, `ConsoleTools.Commando.Setup.Microsoft`, moved to its own repository: https://github.com/lastunicorn/consoletools-commando-setup-microsoft. It references `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` as NuGet packages.
+The Autofac and Microsoft Dependency Injection adapters moved to their own repositories:
+
+- `ConsoleTools.Commando.Setup.Autofac`: https://github.com/lastunicorn/consoletools-commando-setup-autofac
+- `ConsoleTools.Commando.Setup.Microsoft`: https://github.com/lastunicorn/consoletools-commando-setup-microsoft
+
+They reference `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` as NuGet packages.
 
 All code lives under `sources/`. The library projects target `net6.0`. The tests and demo apps target `net8.0`.
 
@@ -18,7 +23,7 @@ Run these from the repo root:
 dotnet build sources/ConsoleTools.Commando.sln
 dotnet test sources/ConsoleTools.Commando.sln
 dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.csproj --filter "FullyQualifiedName~CommandParser_HavingTwoFlags_Tests"
-dotnet run --project sources/ConsoleTools.Commando.Demo.Autofac.Builder -- help
+dotnet run --project sources/ConsoleTools.Commando.Demo.Ninject.Builder -- help
 ```
 
 - Library projects set `GeneratePackageOnBuild=true`, so every build also writes `.nupkg` files to `bin/`.
@@ -77,13 +82,13 @@ dotnet run --project sources/ConsoleTools.Commando.Demo.Autofac.Builder -- help
 
 ### Setup packages
 
-Each DI adapter (Autofac, Ninject) has the same three pieces:
+The Ninject adapter, the only one left in this repository, has three pieces:
 
 - `ApplicationBuilder`: the preferred fluent setup, `ApplicationBuilder.Create().RegisterCommandsFrom(...).Build()`.
-- A legacy extension method, `RegisterCommando`: in `DependencyContainerSetup` for Autofac, in `DependencyInjectionSetup` for Ninject.
+- A legacy extension method, `RegisterCommando`, in `DependencyInjectionSetup`.
 - A container-specific `CommandFactory`.
 
-The two adapters are near-copies. Any change to registration or setup must be made in both, and in the Microsoft adapter in its own repository. There are four demo projects: one per container × setup approach (Builder or DependencyInjection). They contain duplicated `Default`/`Dummy`/`ReadFile` sample commands.
+It is a near-copy of the Autofac and Microsoft adapters, in their own repositories. Any change to registration or setup must be made in all three. There are two demo projects, one per setup approach (Builder or DependencyInjection). They contain duplicated `Default`/`Dummy`/`ReadFile` sample commands.
 
 ## Conventions
 

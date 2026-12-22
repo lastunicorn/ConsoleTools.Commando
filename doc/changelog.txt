@@ -21,6 +21,8 @@ v3.0.0
             Commands, views, attributes and the ApplicationBuilder setup are not affected.
 - [misc   ] The ConsoleTools.Commando.Setup.Microsoft package moved to its own repository:
             https://github.com/lastunicorn/consoletools-commando-setup-microsoft
+- [misc   ] The ConsoleTools.Commando.Setup.Autofac package moved to its own repository:
+            https://github.com/lastunicorn/consoletools-commando-setup-autofac
 
 v2.1.0
 ----------------------------------------------------------------------------------------------------
