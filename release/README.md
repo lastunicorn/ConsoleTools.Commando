@@ -4,10 +4,10 @@
 
 - Checkout the master branch.
 - Verify the content of the `doc\readme.txt` file.
-- Verify the content of the `doc\changelog.txt` file.
+- Verify the content of the `CHANGELOG.md` file.
 - Verify the version to be consistent in all files:
   - `doc\readme.txt` file;
-  - `doc\changelog.txt` file;
+  - `CHANGELOG.md` file;
   - `release\ConsoleTools.Commando.proj` file.
 
 ## Step 1 - Create the release
@@ -26,5 +26,5 @@ The resulted files are located in the `output` directory.
 Increment the version in all files:
 
 - `doc\readme.txt` file;
-- `doc\changelog.txt` file;
+- `CHANGELOG.md` file;
 - `release\ConsoleTools.Commando.proj` file.

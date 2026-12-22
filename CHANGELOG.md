@@ -1,0 +1,87 @@
+# ConsoleTools Commando
+
+## Unreleased
+
+- [none] The ConsoleTools.Commando.Setup.Microsoft package moved to its own repository:
+  https://github.com/lastunicorn/consoletools-commando-setup-microsoft
+- [none] The ConsoleTools.Commando.Setup.Autofac package moved to its own repository:
+  https://github.com/lastunicorn/consoletools-commando-setup-autofac
+- [none] The ConsoleTools.Commando.Setup.Ninject package moved to its own repository:
+  https://github.com/lastunicorn/consoletools-commando-setup-ninject
+- [change] Targets .NET 8.0 instead of .NET 6.0.
+- [change] Licensed under MIT instead of GPL v3.
+- [none] The changelog moved from doc/changelog.txt to CHANGELOG.md.
+- [none] All text files use LF line endings on every OS (.gitattributes).
+- [none] Replaced .gitignore with the shared template.
+- [none] Added .editorconfig with the code style settings.
+- [none] Added global.json: the repository builds with the .NET 10 SDK.
+- [none] The package versions are managed centrally, in Directory.Packages.props.
+
+## v3.0.0-alpha
+
+- [bugfix] When several commands have the same name, the "unknown argument" warnings listed
+  arguments that were used by the executed command.
+- [change] MultipleCommandsMatchException is now public.
+- [change] BREAKING - Renamed the types used by custom parsers and custom DI setups
+  (namespaces are relative to `DustInTheWind.ConsoleTools.Commando`):
+  - `ICommandParser` -> `Syntax.ICliSyntax`
+  - `RequestModel.CommandRequest` -> `Syntax.XCommand`
+  - `RequestModel.CommandArgument` -> `Syntax.XArgument`
+  - `Parsing.CommandParser` -> `Parsing.CliSyntax`
+  - `ICommandFactory` -> `Routing.ICommandFactory`
+  - `CommandRouter` -> `Routing.CommandRouter`
+  - `MetadataModel.ExecutionContext` -> `Metadata.MetadataContext`
+  - `MetadataModel` (other types) -> `Metadata`
+  - `CommandMetadata.Parameters` -> `CommandMetadata.EnumerateParameters()`
+  - `CommandCreatedEventArgs.UnusedOptions` is now a `List<XArgument>`.
+
+  Commands, views, attributes and the ApplicationBuilder setup are not affected.
+
+## v2.1.0
+
+- [new] Added more helper setup methods for registering commands.
+- [new] Added the IsMandatory property for parameters. It replaces IsOptional, now obsolete.
+- [new] Help command - limited the display width to 80 chars.
+- [new] Help command - displays the underlying type for `Nullable<T>` parameters.
+- [change] Upgrade the usage of ConsoleTools.Controls to 1.2.0
+
+## v2.0.0
+
+- [change] Allow '=' and ':' as name-value separators.
+- [change] Used only '--' for parameter names.
+- [new] Added a Ninject configuration helper package.
+- [new] Added support for anonymous commands (command without a verb).
+- [new] Added base classes for commands and views.
+- [new] Changed the attributes for commands and parameters.
+- [new] Extracted the parsing logic into a different package.
+- [new] Added support for parameter of type Encoding.
+- [new] Added Starting and Ended events for the Application.
+- [new] Added support for multiple command with same name.
+
+## v1.5.0
+
+- [new] Improved the information displayed by the help command.
+
+## v1.4.0
+
+- [new] Added in the more details about the command being executed in the CommandCreated event.
+
+## v1.3.0
+
+- [bugfix] Removed the "velo" references from the "help" information.
+
+## v1.2.0
+
+- unreleased version
+
+## v1.1.0
+
+- unreleased version
+
+## v1.0.0
+
+- [new] Added the Arguments class to parse the command line arguments.
+- [new] Added commands, command parameters and the binding mechanism.
+- [new] Added the views mechansim.
+- developped under the VeloCity project.
+- unreleased version

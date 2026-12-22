@@ -14,7 +14,7 @@ The dependency injection adapters moved to their own repositories:
 
 They reference `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` as NuGet packages.
 
-All code lives under `sources/`. The solution (`ConsoleTools.Commando.slnx`), `Directory.Build.props`, the package icon and the ReSharper settings are in the repo root. The library projects target `net6.0`. The tests target `net8.0`.
+All code lives under `sources/`. The solution (`ConsoleTools.Commando.slnx`), `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `.editorconfig`, the package icon and the ReSharper settings are in the repo root. All projects target `net8.0`.
 
 ## Commands
 
@@ -28,8 +28,10 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
 
 - Library projects set `GeneratePackageOnBuild=true`, so every build also writes `.nupkg` files to `bin/`. No `.csproj` sets a `<Version>`, so local packages come out as `1.0.0`. Only the release project passes the real version.
 - Shared package metadata (authors, license, icon) is in `Directory.Build.props`.
+- Package versions are managed centrally in `Directory.Packages.props`. A `PackageReference` in a `.csproj` has no `Version` (that is error NU1008).
+- `global.json` requires the .NET 10 SDK (any 10.0.x). It builds the `net8.0` projects too.
 - CI (`.github/workflows/build-master.yml`) runs on `ubuntu-latest` with .NET 8 and 10. It restores using the root `nuget.config` (nuget.org only), builds in Release, runs the tests against that build and uploads the `.trx` results as an artifact.
-- Release: on Windows, run `msbuild release/ConsoleTools.Commando.proj` from a VS Developer Command Prompt. It collects the packages into `release/output/`. Keep the version the same in three places: `release/ConsoleTools.Commando.proj`, `doc/readme.txt` and `doc/changelog.txt` (see `release/README.md`).
+- Release: on Windows, run `msbuild release/ConsoleTools.Commando.proj` from a VS Developer Command Prompt. It collects the packages into `release/output/`. Keep the version the same in three places: `release/ConsoleTools.Commando.proj`, `doc/readme.txt` and `CHANGELOG.md` (see `release/README.md`).
 
 ## Architecture
 
@@ -106,6 +108,6 @@ The adapters are near-copies. Any change to the core that affects registration o
     - Tests are named `WhenExecuted_Then<Expectation>`.
     - No help command is registered there, so an empty `XCommand` cannot be routed in these tests.
   - `Parsing` exposes its internals to the test assembly through `InternalsVisibleTo`.
-- **License headers**: files in `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` have no GPL license header. The headers were removed on purpose (commit 34ff129). The Tests project still has them.
+- **License**: MIT (`LICENSE`). Source and project files have no license header. Don't add one.
 - **Docs**: the Markdown docs in `doc/` predate several renames. They still use the old names `ICommand`, `ICommandParser`, `CommandRequest` and `DefaultCommandAttribute`. The current names are `IConsoleCommand`/`IConsoleCommand<T>`, `ICliSyntax`, `XCommand` and `AnonymousCommandAttribute`. Trust the code over the docs.
-- **Changelog**: release notes go in `doc/changelog.txt`, using `[feature]`/`[bugfix]`/`[syntax]`/`[misc]` tags.
+- **Changelog**: every change gets an entry under `## Unreleased` at the top of `CHANGELOG.md`, in the same commit as the change. An entry is a list item that starts with its tag: `[new]` (a new feature), `[change]` (changed behavior), `[bugfix]`, `[delete]` (a removed feature) or `[none]` (a change outside the code: build, CI, docs). A long entry continues on the next lines, indented with 2 spaces. Don't rename the `Unreleased` section or edit `releasenotes.txt`: the `dotnet-lib-release` skill does both at release time.
