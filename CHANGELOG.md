@@ -92,6 +92,18 @@
   and WindowsSyntaxOptions choose them, or turn them off.
 - [none] doc/syntax.md, which replaces doc/syntax.txt, describes the token rules of each syntax and
   the binding rules.
+- [change] PosixSyntax, PosixSyntaxOptions, WindowsSyntax and WindowsSyntaxOptions moved from the
+  ConsoleTools.Commando.Parsing package into ConsoleTools.Commando, in the
+  DustInTheWind.ConsoleTools.Commando.Syntax namespace, next to ICliSyntax and the tokens. An
+  application needs only the core package, and `using DustInTheWind.ConsoleTools.Commando.Syntax;`
+  instead of `using DustInTheWind.ConsoleTools.Commando.Parsing;`.
+- [change] ConsoleTools.Commando.Parsing is a compatibility package, to be retired. It holds only the
+  obsolete CliSyntax, a PosixSyntax, in its DustInTheWind.ConsoleTools.Commando.Parsing namespace,
+  for the setup packages that default to it.
+- [none] CLAUDE.md and README.md describe the syntaxes in the core package. The syntax tests moved
+  to Tests/Syntax, and the tests no longer reference the Parsing project.
+- [none] The comment of the publish workflow describes the Parsing package as the compatibility
+  package. The workflow still packs and publishes it.
 
 ## v3.0.0-alpha.2
 

@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-`ConsoleTools.Commando` is a .NET library that helps you build CLI applications with an MVVM presentation layer. It is published on nuget.org as two packages, `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing`. The assembly names and the root namespaces have the `DustInTheWind.` prefix (e.g. `DustInTheWind.ConsoleTools.Commando.Routing`), the package IDs don't.
+`ConsoleTools.Commando` is a .NET library that helps you build CLI applications with an MVVM presentation layer. It is published on nuget.org as `ConsoleTools.Commando`, which holds the syntaxes too. `ConsoleTools.Commando.Parsing` is published once more as a compatibility package, then retired. The assembly names and the root namespaces have the `DustInTheWind.` prefix (e.g. `DustInTheWind.ConsoleTools.Commando.Routing`), the package IDs don't.
 
 The solution `ConsoleTools.Commando.slnx` has three projects under `sources/`:
 
-- `ConsoleTools.Commando`: the core library (commands, metadata, analysis, routing, views and the built-in help command). Packed. Targets `net8.0`.
-- `ConsoleTools.Commando.Parsing`: the command-line syntaxes, `PosixSyntax` (the default) and `WindowsSyntax`. Packed. Targets `net8.0`.
+- `ConsoleTools.Commando`: the core library (the syntaxes, commands, metadata, analysis, routing, views and the built-in help command). Packed. Targets `net8.0`.
+- `ConsoleTools.Commando.Parsing`: the compatibility package, to be retired. It holds only the `[Obsolete]` `CliSyntax`, a `PosixSyntax`, in its old namespace `DustInTheWind.ConsoleTools.Commando.Parsing`. Packed. Targets `net8.0`.
 - `ConsoleTools.Commando.Tests`: the tests (xUnit v3).
 
 There is no demo project here: the dependency injection adapters, each with its demos, are in their own repositories:
@@ -18,7 +18,7 @@ There is no demo project here: the dependency injection adapters, each with its 
 - `ConsoleTools.Commando.Setup.Microsoft`: https://github.com/lastunicorn/consoletools-commando-setup-microsoft
 - `ConsoleTools.Commando.Setup.Ninject`: https://github.com/lastunicorn/consoletools-commando-setup-ninject
 
-They reference `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` as NuGet packages.
+They reference `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` as NuGet packages, the second one only for `CliSyntax`, their default syntax.
 
 `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `nuget.config`, `.editorconfig`, the package icon and the ReSharper settings (`ConsoleTools.Commando.sln.DotSettings`) are in the repo root.
 
@@ -43,7 +43,7 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
 
 `Application.RunAsync(string[] args)` drives this pipeline:
 
-1. **Syntax (`ICliSyntax` → `TokenizedCommandLine`)**: the syntax only splits `args` into tokens. It knows the prefixes and the separators, never the commands. The core library defines the `Syntax/` contract, so the syntax can be replaced. Each adapter's `ApplicationBuilder` provides the hook (`UseCommandParser(Type)`).
+1. **Syntax (`ICliSyntax` → `TokenizedCommandLine`)**: the syntax only splits `args` into tokens. It knows the prefixes and the separators, never the commands. The core library defines the contract in `Syntax/`, so the syntax can be replaced, and the two syntaxes next to it, in the same namespace `DustInTheWind.ConsoleTools.Commando.Syntax`. Each adapter's `ApplicationBuilder` provides the hook (`UseCommandParser(Type)`).
    - Tokens (`Syntax/`), each keeping its `RawText` and its argument `Index`:
      - `WordToken`: a bare word. The core decides if it is the command name, an operand or an option's value.
      - `LiteralToken`: forced to be an operand (after `--`). Never the command name, nor a value.
@@ -51,10 +51,10 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
      - `ShortOptionsToken`: a group like `-abc` or `-n5`, expanded by the core.
    - `ICliSyntax` also has `NameComparer` (for command and option names) and `FormatName`/`FormatShortName`, which the help and the usage errors use to write `--value` or `/value`.
    - `HelpOptionName` and `HelpOptionShortName` declare the help option (`--help`/`-h` for `PosixSyntax`, `/?` for `WindowsSyntax`). They are default interface members returning none, so a custom syntax does not have to implement them.
-   - Two syntaxes, in the `Parsing` project, over the shared internal `ArgumentsTokenizer`:
+   - Two syntaxes, in `Syntax/` too, over the shared internal `ArgumentsTokenizer`:
      - `PosixSyntax`, the default: `--name`, `-n`, `-abc`, an inline value after the first `=` or `:`, `--` ends the options. A `/path` is a word. Case-sensitive.
      - `WindowsSyntax`: `/name`, an inline value after the first `:` or `=`, case-insensitive. `--name` and `-n` are words unless `WindowsSyntaxOptions.AcceptPosixForms` is set.
-     - `CliSyntax` is an `[Obsolete]` subclass of `PosixSyntax`, kept because the three adapters default to it.
+     - `CliSyntax`, in the `Parsing` project, is an `[Obsolete]` subclass of `PosixSyntax`, kept because the three adapters default to it.
    - The arguments are never trimmed.
    - `doc/syntax.md` gives the full token and binding rules.
 2. **Metadata (`Metadata/`)**:
@@ -123,8 +123,8 @@ The adapters are near-copies. Any change to the core that affects registration o
 
 ## Conventions
 
-- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the syntaxes (`Tests/Parsing`), the router and the binding (`Tests/Routing`), the exit code of `Application.RunAsync` (`Tests/Running`) and the names in the help (`Tests/Help`). Each scenario is its own class.
-  - Syntax tests (`Tests/Parsing/PosixSyntaxTests`, `Tests/Parsing/WindowsSyntaxTests`) are named `PosixSyntax_Having<Scenario>_Tests` or `WindowsSyntax_Having<Scenario>_Tests`. They tokenize the args, in the constructor or in a `[Theory]`, and compare the tokens, which are records, with `Should().Equal(...)`. The tests are named `WhenTokenized_Then<Expectation>`.
+- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the syntaxes (`Tests/Syntax`), the router and the binding (`Tests/Routing`), the exit code of `Application.RunAsync` (`Tests/Running`) and the names in the help (`Tests/Help`). Each scenario is its own class.
+  - Syntax tests (`Tests/Syntax/PosixSyntaxTests`, `Tests/Syntax/WindowsSyntaxTests`) are named `PosixSyntax_Having<Scenario>_Tests` or `WindowsSyntax_Having<Scenario>_Tests`. They tokenize the args, in the constructor or in a `[Theory]`, and compare the tokens, which are records, with `Should().Equal(...)`. The tests are named `WhenTokenized_Then<Expectation>`.
   - Router tests are named `CommandRouter_Having<Scenario>_Tests`:
     - They implement `IAsyncLifetime`. `InitializeAsync` builds a `MetadataContext` by hand, adding `CommandMetadata` for private nested command classes, tokenizes the args with a `PosixSyntax` (or a `WindowsSyntax`), and runs `CommandRouter.Execute`. A scenario that expects a usage error catches it there, and asserts on it.
     - Commands are created by `CommandFactoryStub` (plain `Activator.CreateInstance`), which keeps the created command for assertions.
@@ -133,7 +133,7 @@ The adapters are near-copies. Any change to the core that affects registration o
   - Application tests are named `Application_Having<Scenario>_Tests`. They are built like the router tests, but `InitializeAsync` creates an `Application` over the router and runs `RunAsync`. The tests are named `WhenRun_Then<Expectation>`.
     - `Environment.ExitCode` and `Console.Error` belong to the whole process, so they all belong to `ProcessStateCollection`, which keeps them from running in parallel. They reset the exit code to 0 in `InitializeAsync` and in `DisposeAsync`. The tests that check the usage error report redirect `Console.Error` to a `StringWriter` and restore it in `DisposeAsync`.
     - The hint tests set `Application.Name` to `app` and register a private nested `[HelpCommand("help")]` class.
-  - `Parsing` exposes its internals to the test assembly through `InternalsVisibleTo`.
+  - The tests reference only the core project, and test its public types: no assembly has an `InternalsVisibleTo` for them.
 - **License**: MIT (`LICENSE`). Source and project files have no license header. Don't add one.
 
 ## Documentation

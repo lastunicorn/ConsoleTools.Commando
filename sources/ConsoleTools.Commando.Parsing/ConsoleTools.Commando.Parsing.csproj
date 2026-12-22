@@ -4,7 +4,7 @@
 		<AssemblyName>DustInTheWind.$(MSBuildProjectName)</AssemblyName>
 		<RootNamespace>DustInTheWind.$(MSBuildProjectName.Replace(" ", "_"))</RootNamespace>
 		<PackageId>$(MSBuildProjectName)</PackageId>
-		<Description>A plug-in package for ConsoleTools.Commando. Contains the algorithm for parsing the console commands typed by the user.</Description>
+		<Description>Obsolete: a compatibility package, to be retired. The command line syntaxes, PosixSyntax and WindowsSyntax, are in the ConsoleTools.Commando package now. This package keeps only the obsolete CliSyntax, a PosixSyntax.</Description>
 		<PackageTags>consoletools commando console cli command-line parsing csharp</PackageTags>
 	</PropertyGroup>
 
@@ -14,10 +14,6 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\ConsoleTools.Commando\ConsoleTools.Commando.csproj" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<InternalsVisibleTo Include="DustInTheWind.ConsoleTools.Commando.Tests" />
 	</ItemGroup>
 
 </Project>

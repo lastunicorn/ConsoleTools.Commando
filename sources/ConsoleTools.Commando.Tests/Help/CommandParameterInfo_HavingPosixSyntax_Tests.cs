@@ -1,6 +1,6 @@
 using DustInTheWind.ConsoleTools.Commando.Commands.Help;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
-using DustInTheWind.ConsoleTools.Commando.Parsing;
+using DustInTheWind.ConsoleTools.Commando.Syntax;
 using FluentAssertions;
 
 namespace DustInTheWind.ConsoleTools.Commando.Tests.Help;

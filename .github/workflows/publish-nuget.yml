@@ -92,7 +92,8 @@ jobs:
           name: test-results
           path: "**/TestResults/*.trx"
 
-      # The repository publishes two packages: the library and its parser.
+      # The repository publishes two packages: the library, and ConsoleTools.Commando.Parsing, a compatibility
+      # package that holds only the obsolete CliSyntax. Drop it from both lists below when it is retired.
       - name: Pack
         run: |
           for project in ConsoleTools.Commando ConsoleTools.Commando.Parsing; do

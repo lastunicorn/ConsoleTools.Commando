@@ -16,7 +16,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\ConsoleTools.Commando.Parsing\ConsoleTools.Commando.Parsing.csproj" />
 		<ProjectReference Include="..\ConsoleTools.Commando\ConsoleTools.Commando.csproj" />
 	</ItemGroup>
 

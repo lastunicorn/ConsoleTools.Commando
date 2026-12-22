@@ -8,7 +8,7 @@ Each command is a class, and its parameters are properties. Commando parses the 
 
 ## Installation
 
-Install the setup package of your dependency injection container. It brings in `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing`.
+Install the setup package of your dependency injection container. It brings in `ConsoleTools.Commando`, which holds the syntaxes too.
 
 | Container | Package | Repository |
 |---|---|---|
@@ -30,7 +30,7 @@ Install-Package ConsoleTools.Commando.Setup.Autofac
 dotnet add package ConsoleTools.Commando.Setup.Autofac
 ```
 
-To use another container, reference `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` directly and do what the setup packages do: register the Commando services in the container and implement `ICommandFactory`.
+To use another container, reference `ConsoleTools.Commando` directly and do what the setup packages do: register the Commando services in the container and implement `ICommandFactory`.
 
 ## Runtime Requirements
 
@@ -45,7 +45,7 @@ To use another container, reference `ConsoleTools.Commando` and `ConsoleTools.Co
 - **Views** - each `IView<TViewModel>` of the returned view model displays it. `ViewBase<TViewModel>` adds helpers for writing to the console.
 - **Built-in help** - the `help` command describes the available commands and their parameters. It also runs when the command line is empty, and for the help option: `app read --help` or `app read -h` (`app read /?` with the Windows syntax) shows the help of `read`, whatever else the command line holds.
 - **POSIX syntax by default** - `--name value`, `--name=value`, `-n value`, short options together like `-abc` or `-n5`, and `--` to treat the rest as operands. An argument starting with `/`, like an absolute path, is a plain value. A flag never takes the next argument, and any other option takes it whatever it looks like (`--by -5`), since the values are bound once the parameter types are known.
-- **Replaceable syntax** - the syntax only splits the command line into tokens, behind the `ICliSyntax` interface. The `ConsoleTools.Commando.Parsing` package has `PosixSyntax` and `WindowsSyntax` (`/name:value`, case-insensitive names), for applications that run only on Windows. The help and the error messages write the names the way the chosen syntax does.
+- **Replaceable syntax** - the syntax only splits the command line into tokens, behind the `ICliSyntax` interface. The core package has both syntaxes, in the `DustInTheWind.ConsoleTools.Commando.Syntax` namespace: `PosixSyntax`, the default, and `WindowsSyntax` (`/name:value`, case-insensitive names), for applications that run only on Windows. The help and the error messages write the names the way the chosen syntax does.
 - **Application events** - `Starting`, `Ended`, `UsageError` and `UnhandledApplicationException`.
 - **Usage errors** - a mistake on the command line, like an unknown command, a missing parameter or an invalid value, is written to stderr with a hint to the help command, and exits with code 2. The `UsageError` event lets the application report it in its own words.
 - **Exit code** - any other failure exits with code 1, or the code chosen by the `UnhandledApplicationException` handler. `RunAsync` returns it.
