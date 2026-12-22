@@ -5,7 +5,9 @@ namespace DustInTheWind.ConsoleTools.Commando.Analysis;
 
 internal class RequestAnalysis
 {
+	private readonly MetadataContext metadataContext;
 	private readonly ICliSyntax cliSyntax;
+	private readonly HelpOption helpOption;
 	private CommandMatch matchedCommandMatch;
 
 	/// <summary>
@@ -36,10 +38,10 @@ internal class RequestAnalysis
 	{
 		if (commandLine == null)
 			throw new ArgumentNullException(nameof(commandLine));
-		if (metadataContext == null)
-			throw new ArgumentNullException(nameof(metadataContext));
+		this.metadataContext = metadataContext ?? throw new ArgumentNullException(nameof(metadataContext));
 		this.cliSyntax = cliSyntax ?? throw new ArgumentNullException(nameof(cliSyntax));
 
+		helpOption = HelpOption.Create(cliSyntax, metadataContext);
 		matchedCommandMatch = null;
 		MatchType = RequestMatchType.NoMatch;
 
@@ -47,39 +49,37 @@ internal class RequestAnalysis
 		{
 			CommandMetadata commandMetadata = metadataContext.Commands.GetHelpCommand();
 
-			matchedCommandMatch = new CommandMatch(null, commandLine.Tokens, commandMetadata, cliSyntax);
+			matchedCommandMatch = new CommandMatch(null, commandLine.Tokens, commandMetadata, cliSyntax, null);
 			MatchType = RequestMatchType.Help;
 		}
 		else if (commandLine.Tokens[0] is WordToken wordToken)
 		{
-			AnalyzeWithFirstWord(wordToken, commandLine.Tokens, metadataContext);
+			AnalyzeWithFirstWord(wordToken, commandLine.Tokens);
 		}
 		else
 		{
 			IEnumerable<CommandMetadata> anonymousCommands = metadataContext.Commands.GetAllAnonymous();
-			Analyze(commandLine.Tokens, anonymousCommands);
+			Analyze(null, commandLine.Tokens, anonymousCommands);
 		}
 	}
 
 	/// <summary>
 	/// A first word that names a command is the command name. Any other first word is the first operand of an
 	/// anonymous command, which then must take operands. When no anonymous command does, the word is reported as an
-	/// unknown command.
+	/// unknown command, unless the command line asks for its help.
 	/// </summary>
-	private void AnalyzeWithFirstWord(WordToken wordToken, IReadOnlyList<CommandLineToken> tokens, MetadataContext metadataContext)
+	private void AnalyzeWithFirstWord(WordToken wordToken, IReadOnlyList<CommandLineToken> tokens)
 	{
-		CommandName = wordToken.RawText;
-
 		List<CommandMetadata> namedCommands = metadataContext.Commands.GetAllByName(wordToken.RawText, cliSyntax.NameComparer)
+			.ToList();
+
+		List<CommandLineToken> argumentTokens = tokens
+			.Skip(1)
 			.ToList();
 
 		if (namedCommands.Count > 0)
 		{
-			List<CommandLineToken> argumentTokens = tokens
-				.Skip(1)
-				.ToList();
-
-			Analyze(argumentTokens, namedCommands);
+			Analyze(wordToken, argumentTokens, namedCommands);
 			return;
 		}
 
@@ -87,16 +87,19 @@ internal class RequestAnalysis
 			.Where(HasFirstOperand)
 			.ToList();
 
-		if (anonymousCommands.Count == 0)
-			return;
-
-		CommandName = null;
-		Analyze(tokens, anonymousCommands);
+		if (anonymousCommands.Count > 0)
+			Analyze(null, tokens, anonymousCommands);
+		else
+			Analyze(wordToken, argumentTokens, []);
 	}
 
-	private void Analyze(IReadOnlyList<CommandLineToken> tokens, IEnumerable<CommandMetadata> commandMetadataCollection)
+	/// <param name="commandNameToken">The word that names the candidates, or <c>null</c> for anonymous commands.</param>
+	/// <param name="tokens">The tokens to bind to the parameters of the candidates.</param>
+	/// <param name="commandMetadataCollection">The candidate commands.</param>
+	private void Analyze(WordToken commandNameToken, IReadOnlyList<CommandLineToken> tokens, IEnumerable<CommandMetadata> commandMetadataCollection)
 	{
-		CommandsAnalysis commandsAnalysis = new(CommandName, tokens, commandMetadataCollection, cliSyntax);
+		CommandName = commandNameToken?.RawText;
+		CommandsAnalysis commandsAnalysis = new(CommandName, tokens, commandMetadataCollection, cliSyntax, helpOption);
 
 		if (commandsAnalysis.FullMatches.Count == 1)
 		{
@@ -115,6 +118,10 @@ internal class RequestAnalysis
 		else if (commandsAnalysis.PartialMatches.Count > 1)
 		{
 			MatchType = RequestMatchType.Multiple;
+		}
+		else if (IsHelpRequested(commandsAnalysis, tokens))
+		{
+			RouteToHelp(commandNameToken);
 		}
 		else if (commandsAnalysis.Matches.Count > 0)
 		{
@@ -135,6 +142,35 @@ internal class RequestAnalysis
 		{
 			MatchType = RequestMatchType.NoMatch;
 		}
+	}
+
+	/// <summary>
+	/// A candidate asks for the help when it does not use the help option for a parameter of its own. With no
+	/// candidate at all, the help option is looked for in the tokens alone, as for a command with no parameters.
+	/// </summary>
+	private bool IsHelpRequested(CommandsAnalysis commandsAnalysis, IReadOnlyList<CommandLineToken> tokens)
+	{
+		if (commandsAnalysis.Matches.Count > 0)
+			return commandsAnalysis.HelpRequests.Count > 0;
+
+		TokenBinding tokenBinding = new(CommandName, tokens, [], cliSyntax, helpOption);
+		return tokenBinding.IsHelpRequested;
+	}
+
+	/// <summary>
+	/// Runs the help command instead: for the command named on the command line, or for all the commands when none
+	/// is named, as for an anonymous command.
+	/// </summary>
+	private void RouteToHelp(WordToken commandNameToken)
+	{
+		CommandMetadata helpCommand = metadataContext.Commands.GetHelpCommand();
+
+		List<CommandLineToken> helpTokens = commandNameToken == null
+			? []
+			: [commandNameToken];
+
+		matchedCommandMatch = new CommandMatch(helpCommand.Name, helpTokens, helpCommand, cliSyntax, null);
+		MatchType = RequestMatchType.Help;
 	}
 
 	private static bool HasFirstOperand(CommandMetadata commandMetadata)

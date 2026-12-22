@@ -30,7 +30,8 @@ internal class CommandMatch
 	/// <param name="tokens">The tokens that follow the command name.</param>
 	/// <param name="commandMetadata">The command to match.</param>
 	/// <param name="cliSyntax">The syntax of the command line.</param>
-	public CommandMatch(string commandName, IReadOnlyList<CommandLineToken> tokens, CommandMetadata commandMetadata, ICliSyntax cliSyntax)
+	/// <param name="helpOption">The option that asks for the help, or <c>null</c> when there is none.</param>
+	public CommandMatch(string commandName, IReadOnlyList<CommandLineToken> tokens, CommandMetadata commandMetadata, ICliSyntax cliSyntax, HelpOption helpOption)
 	{
 		if (tokens == null)
 			throw new ArgumentNullException(nameof(tokens));
@@ -40,13 +41,16 @@ internal class CommandMatch
 		this.commandName = commandName;
 
 		List<ParameterMetadata> parameters = Command.EnumerateParameters().ToList();
-		tokenBinding = new TokenBinding(commandName, tokens, parameters, cliSyntax);
+		tokenBinding = new TokenBinding(commandName, tokens, parameters, cliSyntax, helpOption);
 
 		MatchType = ComputeMatchType(parameters);
 	}
 
 	private CommandMatchType ComputeMatchType(List<ParameterMetadata> parameters)
 	{
+		if (tokenBinding.IsHelpRequested)
+			return CommandMatchType.HelpRequested;
+
 		if (tokenBinding.Error != null)
 			return CommandMatchType.NoMatch;
 

@@ -50,6 +50,7 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
      - `OptionToken`: one option, with its `Name`, a `NameForm` (`Long` matches `Name`, `Short` matches `ShortName`, `Any` tries both) and an optional `InlineValue`.
      - `ShortOptionsToken`: a group like `-abc` or `-n5`, expanded by the core.
    - `ICliSyntax` also has `NameComparer` (for command and option names) and `FormatName`/`FormatShortName`, which the help and the usage errors use to write `--value` or `/value`.
+   - `HelpOptionName` and `HelpOptionShortName` declare the help option (`--help`/`-h` for `PosixSyntax`, `/?` for `WindowsSyntax`). They are default interface members returning none, so a custom syntax does not have to implement them.
    - Two syntaxes, in the `Parsing` project, over the shared internal `ArgumentsTokenizer`:
      - `PosixSyntax`, the default: `--name`, `-n`, `-abc`, an inline value after the first `=` or `:`, `--` ends the options. A `/path` is a word. Case-sensitive.
      - `WindowsSyntax`: `/name`, an inline value after the first `:` or `=`, case-insensitive. `--name` and `-n` are words unless `WindowsSyntaxOptions.AcceptPosixForms` is set.
@@ -73,12 +74,14 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
      - in a `ShortOptionsToken`, a letter that takes a value takes the rest of the argument (`GetTextAfter`), and the last letter takes the inline value or the next token;
      - a list (`IsList`) collects every occurrence. A scalar given again with another value throws `OptionRepeatedException`;
      - the words and literals left are the operands. Anonymous parameters take them by 1-based `Order`, so a used operand keeps its slot;
-     - an unknown option takes the word after it, and both go to `UnusedArguments`, as typed, in command-line order.
+     - an unknown option takes the word after it, and both go to `UnusedArguments`, as typed, in command-line order;
+     - the help option (`Analysis/HelpOption`) acts as a flag of every command that declares no parameter with its name or short name. Binding it sets `IsHelpRequested` and stops the binding, so the rest of the line is not checked. `HelpOption.Create` returns `null`, turning it off, when the syntax has none or no enabled help command is loaded.
    - Resolution order:
      1. exactly one full match wins, several full matches throw `MultipleCommandsMatchException`;
      2. otherwise exactly one partial match (only optional parameters unmatched) wins, several throw `MultipleCommandsMatchException`;
-     3. otherwise the first candidate's binding error is thrown, or else `ParameterMissingException` with its missing mandatory parameters;
-     4. no candidate throws `UnknownCommandException`.
+     3. otherwise, when a candidate asks for the help, `RouteToHelp` runs the help command with the typed command name as its operand (none for an anonymous command, which shows the help of all the commands). With no candidate at all, the help option is looked for in the tokens alone, so `app --help` and `app nosuch --help` reach the help command too;
+     4. otherwise the first candidate's binding error is thrown, or else `ParameterMissingException` with its missing mandatory parameters;
+     5. no candidate throws `UnknownCommandException`.
    - These are usage errors: they derive from `CommandUsageException`, whose `CommandName` is the name typed on the command line (`RequestAnalysis.CommandName`). The help command's `CommandNotFoundException` (`app help nosuch`) is one too. They name the parameters through the syntax: `--value`, or the display name of an operand.
 4. **Routing (`Routing/CommandRouter`)**:
    - `CommandRouter` takes the `ICliSyntax` too, and its `Execute` takes the `TokenizedCommandLine`.

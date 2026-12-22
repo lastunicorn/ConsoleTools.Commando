@@ -31,4 +31,16 @@ public class PosixSyntax_HavingDefaultOptions_Tests
 	{
 		posixSyntax.FormatShortName('\0').Should().BeNull();
 	}
+
+	[Fact]
+	public void WhenGettingHelpOptionName_ThenItIsHelp()
+	{
+		posixSyntax.HelpOptionName.Should().Be("help");
+	}
+
+	[Fact]
+	public void WhenGettingHelpOptionShortName_ThenItIsH()
+	{
+		posixSyntax.HelpOptionShortName.Should().Be('h');
+	}
 }

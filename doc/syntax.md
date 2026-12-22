@@ -38,6 +38,8 @@ Each token keeps the argument it comes from, as typed, and its index in the comm
 - `PosixSyntaxOptions`:
   - `ValueSeparators`: the separators, `=` and `:` by default.
   - `IgnoreCase`: compares the names without regard to case, `false` by default.
+  - `HelpOptionName`: the name of the [help option](#help-option), `help` by default. `null` turns it off.
+  - `HelpOptionShortName`: its short name, `h` by default. `'\0'` turns it off.
 
 ## WindowsSyntax
 
@@ -55,6 +57,8 @@ Each token keeps the argument it comes from, as typed, and its index in the comm
   - `ValueSeparators`: the separators, `:` and `=` by default.
   - `IgnoreCase`: compares the names without regard to case, `true` by default.
   - `AcceptPosixForms`: accepts the `PosixSyntax` forms too (`--name`, `-n`, `-abc` and `--`), `false` by default.
+  - `HelpOptionName`: the name of the [help option](#help-option), `?` by default. `null` turns it off.
+  - `HelpOptionShortName`: its short name, none (`'\0'`) by default.
 
 ## Binding
 
@@ -65,7 +69,7 @@ The binding is the same for every syntax.
 - A first word that names a command is the command name. The other tokens are its arguments.
 - A first word that names no command is the first operand of an anonymous command, when an anonymous command has a first operand (`Order = 1`). Otherwise it is an unknown command.
 - When the command line starts with anything else, an option or a literal after `--`, the candidates are the anonymous commands.
-- An empty command line runs the help command.
+- An empty command line runs the help command, and so does the [help option](#help-option).
 
 ### Options
 
@@ -105,14 +109,39 @@ The binding is the same for every syntax.
 - The operands left over are unused.
 - The unused arguments are reported as typed, in their order: `Unknown argument: --vlaue`.
 
+### Help option
+
+The help option asks for the help of a command: `--help` or `-h` with `PosixSyntax`, `/?` with `WindowsSyntax`. The syntax declares its names (`ICliSyntax.HelpOptionName` and `HelpOptionShortName`), and the core recognizes it with the same rules as any other option.
+
+- It acts as a flag of every command that declares no parameter with its name or its short name. A command that declares one keeps it: with `--host -h`, `-h db1` is the host, and `--help` still asks for the help.
+- It wins over every other mistake on the command line: unknown options, missing values, missing parameters are not reported.
+- It takes no value: `--help=x` is an unknown option.
+- It is recognized only when an enabled help command is loaded. Otherwise it is an unknown option.
+
+| Command line               | Result                                                                   |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `app price --help`         | The help of `price`, as `app help price`.                                |
+| `app price -h`             | The same.                                                                |
+| `app list -vh`             | The help of `list`, when `-v` is a flag: `h` is the next flag.           |
+| `app price --help --value` | The help of `price`: the missing value is not reported.                  |
+| `app price --value --help` | `--value` takes `--help` as its value.                                   |
+| `app price -- --help`      | `--help` is an operand.                                                  |
+| `app --help`               | The help of all the commands, as `app help`.                             |
+| `app pirce --help`         | As `app help pirce`: `The command "pirce" does not exist.`, exit code 2. |
+| `app help --help`          | The help of the `help` command.                                          |
+| `app price /?`             | The help of `price`, with `WindowsSyntax`.                               |
+
+An anonymous command has no name to ask the help for, so its help option shows the help of all the commands.
+
 ### Matching a command
 
 Each candidate command binds the tokens with its own parameters. Then:
 
 1. Exactly one full match wins, and several are an error.
 2. Otherwise, exactly one partial match (only optional parameters unmatched) wins, and several are an error.
-3. Otherwise, the first candidate's binding error is reported (a missing value, a repeated option), or else its missing mandatory parameters.
-4. No candidate is an unknown command.
+3. Otherwise, when a candidate asks for its help through the help option, the help command runs. With no candidate at all, the help option is looked for in the arguments alone.
+4. Otherwise, the first candidate's binding error is reported (a missing value, a repeated option), or else its missing mandatory parameters.
+5. No candidate is an unknown command.
 
 ### Values
 

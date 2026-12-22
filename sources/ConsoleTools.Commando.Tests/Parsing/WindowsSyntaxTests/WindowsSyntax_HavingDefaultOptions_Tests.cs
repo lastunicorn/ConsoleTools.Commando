@@ -31,4 +31,16 @@ public class WindowsSyntax_HavingDefaultOptions_Tests
 	{
 		windowsSyntax.FormatShortName('\0').Should().BeNull();
 	}
+
+	[Fact]
+	public void WhenGettingHelpOptionName_ThenItIsQuestionMark()
+	{
+		windowsSyntax.HelpOptionName.Should().Be("?");
+	}
+
+	[Fact]
+	public void WhenGettingHelpOptionShortName_ThenThereIsNone()
+	{
+		windowsSyntax.HelpOptionShortName.Should().Be('\0');
+	}
 }

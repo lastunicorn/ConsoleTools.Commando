@@ -28,6 +28,18 @@ public class WindowsSyntax : ICliSyntax
 	public StringComparer NameComparer { get; }
 
 	/// <summary>
+	/// Gets the name of the option that asks for the help of a command, from
+	/// <see cref="WindowsSyntaxOptions.HelpOptionName"/>.
+	/// </summary>
+	public string HelpOptionName { get; }
+
+	/// <summary>
+	/// Gets the short name of the option that asks for the help of a command, from
+	/// <see cref="WindowsSyntaxOptions.HelpOptionShortName"/>.
+	/// </summary>
+	public char HelpOptionShortName { get; }
+
+	/// <summary>
 	/// Initializes a new instance of the <see cref="WindowsSyntax"/> class, with the default options.
 	/// </summary>
 	public WindowsSyntax()
@@ -52,6 +64,9 @@ public class WindowsSyntax : ICliSyntax
 		NameComparer = options.IgnoreCase
 			? StringComparer.OrdinalIgnoreCase
 			: StringComparer.Ordinal;
+
+		HelpOptionName = options.HelpOptionName;
+		HelpOptionShortName = options.HelpOptionShortName;
 	}
 
 	/// <summary>

@@ -16,6 +16,18 @@ public interface ICliSyntax
 	StringComparer NameComparer { get; }
 
 	/// <summary>
+	/// Gets the name of the option that asks for the help of a command, like <c>help</c> for <c>--help</c>, or
+	/// <c>null</c> when the syntax has none. A command that declares a parameter with this name keeps it.
+	/// </summary>
+	string HelpOptionName => null;
+
+	/// <summary>
+	/// Gets the short name of the option that asks for the help of a command, like <c>'h'</c> for <c>-h</c>, or
+	/// <c>'\0'</c> when the syntax has none. A command that declares a parameter with this short name keeps it.
+	/// </summary>
+	char HelpOptionShortName => '\0';
+
+	/// <summary>
 	/// Splits the arguments of the command line into tokens.
 	/// </summary>
 	/// <param name="args">The arguments of the command line, as received by <c>Main</c>.</param>

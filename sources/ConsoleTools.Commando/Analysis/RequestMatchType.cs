@@ -24,7 +24,7 @@ internal enum RequestMatchType
 	Multiple,
 
 	/// <summary>
-	/// Only the help command matches the request.
+	/// The help command runs instead: the command line is empty, or it asks for the help through the help option.
 	/// </summary>
 	Help,
 

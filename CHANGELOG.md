@@ -82,6 +82,14 @@
   and CommandLineShortName. The setup packages resolve it from the container, which already holds it.
 - [new] CommandMetadataCollection.GetByName and GetAllByName take an optional name comparer.
 - [new] ParameterMetadata.IsFlag, IsList and SetValues, which sets the values of all the occurrences.
+- [new] The help option: `app price --help` or `app price -h` runs as `app help price`, and
+  `app --help` as `app help`. With WindowsSyntax it is `/?`. It wins over every other mistake on the
+  command line, so asking for the help no longer runs the command or reports a missing parameter. A
+  command that declares a parameter with the same name or short name keeps it, as `-h` for `--host`.
+  It needs an enabled help command, and is an unknown option otherwise.
+- [new] ICliSyntax.HelpOptionName and HelpOptionShortName declare the help option of a syntax. They
+  have default implementations returning none, so a custom syntax keeps compiling. PosixSyntaxOptions
+  and WindowsSyntaxOptions choose them, or turn them off.
 - [none] doc/syntax.md, which replaces doc/syntax.txt, describes the token rules of each syntax and
   the binding rules.
 

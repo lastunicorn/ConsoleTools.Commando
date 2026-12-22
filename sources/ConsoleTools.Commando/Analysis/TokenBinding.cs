@@ -6,7 +6,8 @@ namespace DustInTheWind.ConsoleTools.Commando.Analysis;
 /// <summary>
 /// Binds the tokens of a command line to the parameters of one command. An option takes its value according to the
 /// type of its parameter: a flag takes only its inline value, any other type takes its inline value or else the next
-/// token, whatever it looks like. The words left are the operands, by position.
+/// token, whatever it looks like. The words left are the operands, by position. The help option, like <c>--help</c>,
+/// acts as a flag of the command when the command declares no parameter with its name, and stops the binding.
 /// </summary>
 internal class TokenBinding
 {
@@ -14,6 +15,7 @@ internal class TokenBinding
 	private readonly IReadOnlyList<CommandLineToken> tokens;
 	private readonly IReadOnlyList<ParameterMetadata> parameters;
 	private readonly ICliSyntax cliSyntax;
+	private readonly HelpOption helpOption;
 	private readonly List<CommandLineToken> operandTokens = new();
 	private readonly List<(int Index, string Text)> unusedArguments = new();
 
@@ -33,12 +35,24 @@ internal class TokenBinding
 	/// </summary>
 	public CommandUsageException Error { get; private set; }
 
-	public TokenBinding(string commandName, IReadOnlyList<CommandLineToken> tokens, IReadOnlyList<ParameterMetadata> parameters, ICliSyntax cliSyntax)
+	/// <summary>
+	/// Tells if the command line asks for the help of the command, through the help option. Then the binding stops
+	/// there: the rest of the command line is not checked.
+	/// </summary>
+	public bool IsHelpRequested { get; private set; }
+
+	/// <param name="commandName">The name of the command, as typed on the command line.</param>
+	/// <param name="tokens">The tokens that follow the command name.</param>
+	/// <param name="parameters">The parameters of the command.</param>
+	/// <param name="cliSyntax">The syntax of the command line.</param>
+	/// <param name="helpOption">The option that asks for the help, or <c>null</c> when there is none.</param>
+	public TokenBinding(string commandName, IReadOnlyList<CommandLineToken> tokens, IReadOnlyList<ParameterMetadata> parameters, ICliSyntax cliSyntax, HelpOption helpOption)
 	{
 		this.commandName = commandName;
 		this.tokens = tokens ?? throw new ArgumentNullException(nameof(tokens));
 		this.parameters = parameters ?? throw new ArgumentNullException(nameof(parameters));
 		this.cliSyntax = cliSyntax ?? throw new ArgumentNullException(nameof(cliSyntax));
+		this.helpOption = helpOption;
 
 		Bind();
 	}
@@ -47,10 +61,10 @@ internal class TokenBinding
 	{
 		int tokenIndex = 0;
 
-		while (tokenIndex < tokens.Count && Error == null)
+		while (tokenIndex < tokens.Count && Error == null && !IsHelpRequested)
 			tokenIndex = BindToken(tokenIndex);
 
-		if (Error != null)
+		if (Error != null || IsHelpRequested)
 			return;
 
 		BindOperands();
@@ -84,6 +98,12 @@ internal class TokenBinding
 
 		if (parameter == null)
 		{
+			if (optionToken.InlineValue == null && IsHelpOption(optionToken.Name, optionToken.Form))
+			{
+				IsHelpRequested = true;
+				return tokenIndex + 1;
+			}
+
 			AddUnused(optionToken, optionToken.RawText);
 
 			return optionToken.InlineValue == null
@@ -116,6 +136,14 @@ internal class TokenBinding
 	private ParameterMetadata FindShortOption(string name)
 	{
 		return parameters.FirstOrDefault(x => x.ShortName != 0 && cliSyntax.NameComparer.Equals(x.ShortName.ToString(), name));
+	}
+
+	/// <summary>
+	/// The help option is a flag: given with an inline value, as in <c>--help=x</c>, it is an unknown option.
+	/// </summary>
+	private bool IsHelpOption(string name, NameForm form)
+	{
+		return helpOption != null && helpOption.IsNamedAs(name, form, cliSyntax.NameComparer);
 	}
 
 	private void AddUnused(CommandLineToken token, string text)
@@ -183,6 +211,14 @@ internal class TokenBinding
 
 			if (parameter == null)
 			{
+				bool hasInlineValue = isLast && shortOptionsToken.InlineValue != null;
+
+				if (!hasInlineValue && IsHelpOption(letter.ToString(), NameForm.Short))
+				{
+					IsHelpRequested = true;
+					return tokenIndex + 1;
+				}
+
 				AddUnused(shortOptionsToken, cliSyntax.FormatShortName(letter) ?? letter.ToString());
 
 				if (isLast && shortOptionsToken.InlineValue == null)

@@ -14,15 +14,20 @@ internal class CommandsAnalysis
 
 	public List<CommandMatch> PartialMatches { get; } = new();
 
-	public CommandsAnalysis(string commandName, IReadOnlyList<CommandLineToken> tokens, IEnumerable<CommandMetadata> commandMetadataCollection, ICliSyntax cliSyntax)
+	/// <summary>
+	/// The matches of the candidate commands for which the command line asks for the help.
+	/// </summary>
+	public List<CommandMatch> HelpRequests { get; } = new();
+
+	public CommandsAnalysis(string commandName, IReadOnlyList<CommandLineToken> tokens, IEnumerable<CommandMetadata> commandMetadataCollection, ICliSyntax cliSyntax, HelpOption helpOption)
 	{
 		foreach (CommandMetadata commandMetadata in commandMetadataCollection)
-			Analyze(commandName, tokens, commandMetadata, cliSyntax);
+			Analyze(commandName, tokens, commandMetadata, cliSyntax, helpOption);
 	}
 
-	private void Analyze(string commandName, IReadOnlyList<CommandLineToken> tokens, CommandMetadata commandMetadata, ICliSyntax cliSyntax)
+	private void Analyze(string commandName, IReadOnlyList<CommandLineToken> tokens, CommandMetadata commandMetadata, ICliSyntax cliSyntax, HelpOption helpOption)
 	{
-		CommandMatch commandMatch = new(commandName, tokens, commandMetadata, cliSyntax);
+		CommandMatch commandMatch = new(commandName, tokens, commandMetadata, cliSyntax, helpOption);
 		Matches.Add(commandMatch);
 
 		switch (commandMatch.MatchType)
@@ -36,6 +41,10 @@ internal class CommandsAnalysis
 
 			case CommandMatchType.Full:
 				FullMatches.Add(commandMatch);
+				break;
+
+			case CommandMatchType.HelpRequested:
+				HelpRequests.Add(commandMatch);
 				break;
 
 			default:

@@ -17,5 +17,10 @@ internal enum CommandMatchType
 	/// The command has all the parameters matched by the provided arguments, and
 	/// no arguments from the request remain unused.
 	/// </summary>
-	Full
+	Full,
+
+	/// <summary>
+	/// The command line asks for the help of the command, through the help option.
+	/// </summary>
+	HelpRequested
 }
