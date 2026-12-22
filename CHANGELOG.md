@@ -26,6 +26,7 @@
 - [none] New package tags: consoletools, commando, console, cli, command-line, mvvm (or parsing),
   csharp.
 - [none] The tests use xUnit v3.
+- [none] Replaced the Rider settings with the shared ConsoleTools.Commando.sln.DotSettings.
 
 ## v3.0.0-alpha
 

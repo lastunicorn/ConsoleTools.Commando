@@ -14,7 +14,7 @@ The dependency injection adapters moved to their own repositories:
 
 They reference `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` as NuGet packages.
 
-All code lives under `sources/`. The solution (`ConsoleTools.Commando.slnx`), `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `.editorconfig`, the package icon and the ReSharper settings are in the repo root. All projects target `net8.0`.
+All code lives under `sources/`. The solution (`ConsoleTools.Commando.slnx`), `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `.editorconfig`, the package icon and the ReSharper settings (`ConsoleTools.Commando.sln.DotSettings`) are in the repo root. All projects target `net8.0`.
 
 ## Commands
 
