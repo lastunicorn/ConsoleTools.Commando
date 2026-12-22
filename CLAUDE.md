@@ -100,7 +100,7 @@ The adapters are near-copies. Any change to the core that affects registration o
 
 ## Conventions
 
-- **Tests**: tests use xUnit with FluentAssertions. They cover the parser (`Tests/Parsing`) and the router (`Tests/Routing`). Each scenario is its own class.
+- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the parser (`Tests/Parsing`) and the router (`Tests/Routing`). Each scenario is its own class.
   - Parser tests are named `CommandParser_Having<Scenario>_Tests`. The constructor parses the args, and the tests are named `WhenParsed_Then<Expectation>`.
   - Router tests are named `CommandRouter_Having<Scenario>_Tests`:
     - They implement `IAsyncLifetime`. `InitializeAsync` builds a `MetadataContext` by hand, adding `CommandMetadata` for private nested command classes, and runs `CommandRouter.Execute`.

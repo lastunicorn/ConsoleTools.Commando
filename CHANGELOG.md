@@ -25,6 +25,7 @@
   A build no longer creates the packages: they are created by dotnet pack.
 - [none] New package tags: consoletools, commando, console, cli, command-line, mvvm (or parsing),
   csharp.
+- [none] The tests use xUnit v3.
 
 ## v3.0.0-alpha
 

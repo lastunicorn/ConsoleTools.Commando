@@ -1,7 +1,6 @@
 ﻿using DustInTheWind.ConsoleTools.Commando.Parsing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 using FluentAssertions;
-using Xunit;
 
 namespace DustInTheWind.ConsoleTools.Commando.Tests.Parsing.CommandParserTests.OptionAndOperand;
 

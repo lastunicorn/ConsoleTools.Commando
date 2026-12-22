@@ -3,7 +3,6 @@ using DustInTheWind.ConsoleTools.Commando.Parsing;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 using FluentAssertions;
-using Xunit;
 
 namespace DustInTheWind.ConsoleTools.Commando.Tests.Routing;
 
@@ -12,7 +11,7 @@ public class CommandRouter_HavingNamedCommandWithOperand_Tests : IAsyncLifetime
 	private readonly CommandFactoryStub commandFactory = new();
 	private CommandCreatedEventArgs commandCreatedEventArgs;
 
-	public async Task InitializeAsync()
+	public async ValueTask InitializeAsync()
 	{
 		MetadataContext metadataContext = new();
 		metadataContext.Commands.Add(new CommandMetadata(typeof(ReadCommand)));
@@ -26,9 +25,9 @@ public class CommandRouter_HavingNamedCommandWithOperand_Tests : IAsyncLifetime
 		await commandRouter.Execute(xCommand);
 	}
 
-	public Task DisposeAsync()
+	public ValueTask DisposeAsync()
 	{
-		return Task.CompletedTask;
+		return ValueTask.CompletedTask;
 	}
 
 	[Fact]
