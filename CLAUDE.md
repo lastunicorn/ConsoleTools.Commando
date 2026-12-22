@@ -55,7 +55,7 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
      - `WindowsSyntax`: `/name`, an inline value after the first `:` or `=`, case-insensitive. `--name` and `-n` are words unless `WindowsSyntaxOptions.AcceptPosixForms` is set.
      - `CliSyntax` is an `[Obsolete]` subclass of `PosixSyntax`, kept because the three adapters default to it.
    - The arguments are never trimmed.
-   - `doc/syntax.txt` gives the full token and binding rules.
+   - `doc/syntax.md` gives the full token and binding rules.
 2. **Metadata (`Metadata/`)**:
    - At setup, `MetadataContext` scans assemblies by reflection. A type is a command if it is a non-abstract class implementing `IConsoleCommand` (`CommandKind.WithoutResult`) or `IConsoleCommand<T>` (`CommandKind.WithResult`). A type is a view if it implements `IView<T>`.
    - The built-in `Commands/Help/HelpCommand` lives in the Commando assembly. It is registered only if the setup loads that assembly too, which `MetadataContext` does not do on its own.
@@ -136,7 +136,7 @@ The adapters are near-copies. Any change to the core that affects registration o
 ## Documentation
 
 - [doc/code-conventions.md](doc/code-conventions.md): the C# conventions, imported at the end of this file.
-- [doc/syntax.txt](doc/syntax.txt): the full command-line syntax rules.
+- [doc/syntax.md](doc/syntax.md): the full command-line syntax rules.
 - [doc/internal-structure.md](doc/internal-structure.md), with `internal-structure.drawio.png`: the execution steps and the main parts.
 - [doc/how-to-use.md](doc/how-to-use.md), [doc/how-to-use-builder-approach.md](doc/how-to-use-builder-approach.md), [doc/how-to-use-di-approach.md](doc/how-to-use-di-approach.md): setting up an application, with `ApplicationBuilder` or with a DI container.
 - [doc/how-to-create-new-command.md](doc/how-to-create-new-command.md): writing a command.

@@ -82,7 +82,8 @@
   and CommandLineShortName. The setup packages resolve it from the container, which already holds it.
 - [new] CommandMetadataCollection.GetByName and GetAllByName take an optional name comparer.
 - [new] ParameterMetadata.IsFlag, IsList and SetValues, which sets the values of all the occurrences.
-- [none] doc/syntax.txt describes the token rules of each syntax and the binding rules.
+- [none] doc/syntax.md, which replaces doc/syntax.txt, describes the token rules of each syntax and
+  the binding rules.
 
 ## v3.0.0-alpha.2
 
