@@ -23,6 +23,8 @@ v3.0.0
             https://github.com/lastunicorn/consoletools-commando-setup-microsoft
 - [misc   ] The ConsoleTools.Commando.Setup.Autofac package moved to its own repository:
             https://github.com/lastunicorn/consoletools-commando-setup-autofac
+- [misc   ] The ConsoleTools.Commando.Setup.Ninject package moved to its own repository:
+            https://github.com/lastunicorn/consoletools-commando-setup-ninject
 
 v2.1.0
 ----------------------------------------------------------------------------------------------------

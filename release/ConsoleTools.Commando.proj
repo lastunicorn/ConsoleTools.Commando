@@ -29,10 +29,6 @@
             DestinationFolder="$(OutputPath)" />
 		
         <Copy
-            SourceFiles="$(RepositoryRoot)\sources\ConsoleTools.Commando.Setup.Ninject\bin\Release\ConsoleTools.Commando.Setup.Ninject.$(Version).nupkg"
-            DestinationFolder="$(OutputPath)" />
-		
-        <Copy
             SourceFiles="$(RepositoryRoot)\sources\ConsoleTools.Commando.Parsing\bin\Release\ConsoleTools.Commando.Parsing.$(Version).nupkg"
             DestinationFolder="$(OutputPath)" />
 

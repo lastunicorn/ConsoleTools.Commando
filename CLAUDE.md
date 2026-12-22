@@ -4,16 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-ConsoleTools.Commando is an MVVM presentation-layer framework for building CLI apps in .NET, shipped as NuGet packages (`ConsoleTools.Commando`, `ConsoleTools.Commando.Parsing`, `ConsoleTools.Commando.Setup.Ninject`). Assembly names and root namespaces are prefixed with `DustInTheWind.` (e.g. `DustInTheWind.ConsoleTools.Commando.Routing`), but package IDs are not.
+ConsoleTools.Commando is an MVVM presentation-layer framework for building CLI apps in .NET, shipped as NuGet packages (`ConsoleTools.Commando`, `ConsoleTools.Commando.Parsing`). Assembly names and root namespaces are prefixed with `DustInTheWind.` (e.g. `DustInTheWind.ConsoleTools.Commando.Routing`), but package IDs are not.
 
-The Autofac and Microsoft Dependency Injection adapters moved to their own repositories:
+The dependency injection adapters moved to their own repositories:
 
 - `ConsoleTools.Commando.Setup.Autofac`: https://github.com/lastunicorn/consoletools-commando-setup-autofac
 - `ConsoleTools.Commando.Setup.Microsoft`: https://github.com/lastunicorn/consoletools-commando-setup-microsoft
+- `ConsoleTools.Commando.Setup.Ninject`: https://github.com/lastunicorn/consoletools-commando-setup-ninject
 
 They reference `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` as NuGet packages.
 
-All code lives under `sources/`. The library projects target `net6.0`. The tests and demo apps target `net8.0`.
+All code lives under `sources/`. The library projects target `net6.0`. The tests target `net8.0`.
 
 ## Commands
 
@@ -23,7 +24,6 @@ Run these from the repo root:
 dotnet build sources/ConsoleTools.Commando.sln
 dotnet test sources/ConsoleTools.Commando.sln
 dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.csproj --filter "FullyQualifiedName~CommandParser_HavingTwoFlags_Tests"
-dotnet run --project sources/ConsoleTools.Commando.Demo.Ninject.Builder -- help
 ```
 
 - Library projects set `GeneratePackageOnBuild=true`, so every build also writes `.nupkg` files to `bin/`.
@@ -82,19 +82,19 @@ dotnet run --project sources/ConsoleTools.Commando.Demo.Ninject.Builder -- help
 
 ### Setup packages
 
-The Ninject adapter, the only one left in this repository, has three pieces:
+No adapter is left in this repository. Each adapter, in its own repository, has three pieces:
 
 - `ApplicationBuilder`: the preferred fluent setup, `ApplicationBuilder.Create().RegisterCommandsFrom(...).Build()`.
-- A legacy extension method, `RegisterCommando`, in `DependencyInjectionSetup`.
+- A legacy extension method, `RegisterCommando` (`AddCommando` for Microsoft).
 - A container-specific `CommandFactory`.
 
-It is a near-copy of the Autofac and Microsoft adapters, in their own repositories. Any change to registration or setup must be made in all three. There are two demo projects, one per setup approach (Builder or DependencyInjection). They contain duplicated `Default`/`Dummy`/`ReadFile` sample commands.
+The adapters are near-copies. Any change to the core that affects registration or setup, like a new service or a renamed type, must be made in all three. Each one has two demo projects, one per setup approach (Builder or DependencyInjection).
 
 ## Conventions
 
 - **Tests**: tests use xUnit with FluentAssertions. So far they cover only the parser (`Tests/Parsing`).
   - Each scenario is its own class, named `CommandParser_Having<Scenario>_Tests`. The constructor parses the args, and the `[Fact]`s are named `WhenParsed_Then<Expectation>`.
   - `Parsing` exposes its internals to the test assembly through `InternalsVisibleTo`.
-- **License headers**: files in `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` have no GPL license header. The headers were removed on purpose (commit 34ff129). The Setup, Demo and Tests projects still have them.
+- **License headers**: files in `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` have no GPL license header. The headers were removed on purpose (commit 34ff129). The Tests project still has them.
 - **Docs**: the Markdown docs in `doc/` predate several renames. They still use the old names `ICommand`, `ICommandParser`, `CommandRequest` and `DefaultCommandAttribute`. The current names are `IConsoleCommand`/`IConsoleCommand<T>`, `ICliSyntax`, `XCommand` and `AnonymousCommandAttribute`. Trust the code over the docs.
 - **Changelog**: release notes go in `doc/changelog.txt`, using `[feature]`/`[bugfix]`/`[syntax]`/`[misc]` tags.
