@@ -2,11 +2,17 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project
+## Overview
 
-ConsoleTools.Commando is an MVVM presentation-layer framework for building CLI apps in .NET, shipped as NuGet packages (`ConsoleTools.Commando`, `ConsoleTools.Commando.Parsing`). Assembly names and root namespaces are prefixed with `DustInTheWind.` (e.g. `DustInTheWind.ConsoleTools.Commando.Routing`), but package IDs are not.
+`ConsoleTools.Commando` is a .NET library that helps you build CLI applications with an MVVM presentation layer. It is published on nuget.org as two packages, `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing`. The assembly names and the root namespaces have the `DustInTheWind.` prefix (e.g. `DustInTheWind.ConsoleTools.Commando.Routing`), the package IDs don't.
 
-The dependency injection adapters moved to their own repositories:
+The solution `ConsoleTools.Commando.slnx` has three projects under `sources/`:
+
+- `ConsoleTools.Commando`: the core library (commands, metadata, analysis, routing, views and the built-in help command). Packed. Targets `net8.0`.
+- `ConsoleTools.Commando.Parsing`: the default command-line parser, `CliSyntax`. Packed. Targets `net8.0`.
+- `ConsoleTools.Commando.Tests`: the tests (xUnit v3).
+
+There is no demo project here: the dependency injection adapters, each with its demos, are in their own repositories:
 
 - `ConsoleTools.Commando.Setup.Autofac`: https://github.com/lastunicorn/consoletools-commando-setup-autofac
 - `ConsoleTools.Commando.Setup.Microsoft`: https://github.com/lastunicorn/consoletools-commando-setup-microsoft
@@ -14,15 +20,13 @@ The dependency injection adapters moved to their own repositories:
 
 They reference `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` as NuGet packages.
 
-All code lives under `sources/`. The solution (`ConsoleTools.Commando.slnx`), `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `.editorconfig`, the package icon and the ReSharper settings (`ConsoleTools.Commando.sln.DotSettings`) are in the repo root. All projects target `net8.0`. The C# conventions are in `doc/code-conventions.md`.
+`Directory.Build.props`, `Directory.Packages.props`, `global.json`, `nuget.config`, `.editorconfig`, the package icon and the ReSharper settings (`ConsoleTools.Commando.sln.DotSettings`) are in the repo root.
 
 ## Commands
 
-Run these from the repo root:
-
 ```bash
-dotnet build ConsoleTools.Commando.slnx
-dotnet test ConsoleTools.Commando.slnx
+dotnet build ConsoleTools.Commando.slnx -c Release
+dotnet test ConsoleTools.Commando.slnx -c Release --no-build
 dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.csproj --filter "FullyQualifiedName~CommandParser_HavingTwoFlags_Tests"
 ```
 
@@ -109,5 +113,31 @@ The adapters are near-copies. Any change to the core that affects registration o
     - No help command is registered there, so an empty `XCommand` cannot be routed in these tests.
   - `Parsing` exposes its internals to the test assembly through `InternalsVisibleTo`.
 - **License**: MIT (`LICENSE`). Source and project files have no license header. Don't add one.
-- **Docs**: the Markdown docs in `doc/` predate several renames. They still use the old names `ICommand`, `ICommandParser`, `CommandRequest` and `DefaultCommandAttribute`. The current names are `IConsoleCommand`/`IConsoleCommand<T>`, `ICliSyntax`, `XCommand` and `AnonymousCommandAttribute`. Trust the code over the docs.
-- **Changelog**: every change gets an entry under `## Unreleased` at the top of `CHANGELOG.md`, in the same commit as the change. An entry is a list item that starts with its tag: `[new]` (a new feature), `[change]` (changed behavior), `[bugfix]`, `[delete]` (a removed feature) or `[none]` (a change outside the code: build, CI, docs). A long entry continues on the next lines, indented with 2 spaces. Don't rename the `Unreleased` section or edit `releasenotes.txt`: the `dotnet-lib-release` skill does both at release time.
+
+## Documentation
+
+- [doc/code-conventions.md](doc/code-conventions.md): the C# conventions, imported at the end of this file.
+- [doc/syntax.txt](doc/syntax.txt): the full command-line syntax rules.
+- [doc/internal-structure.md](doc/internal-structure.md), with `internal-structure.drawio.png`: the execution steps and the main parts.
+- [doc/how-to-use.md](doc/how-to-use.md), [doc/how-to-use-builder-approach.md](doc/how-to-use-builder-approach.md), [doc/how-to-use-di-approach.md](doc/how-to-use-di-approach.md): setting up an application, with `ApplicationBuilder` or with a DI container.
+- [doc/how-to-create-new-command.md](doc/how-to-create-new-command.md): writing a command.
+- [doc/how-to-create-setup-component.md](doc/how-to-create-setup-component.md): writing a setup adapter for a DI container.
+- `doc/parameters vs arguments.xlsx`, `doc/routing.xlsx`: decision tables for matching the arguments to the parameters, and for the routing result.
+
+The Markdown docs except `code-conventions.md` predate several renames. They still use the old names `ICommand`, `ICommandParser`, `CommandRequest` and `DefaultCommandAttribute`. The current names are `IConsoleCommand`/`IConsoleCommand<T>`, `ICliSyntax`, `XCommand` and `AnonymousCommandAttribute`. Trust the code over the docs.
+
+## Changelog
+
+Every change gets an entry under `## Unreleased` at the top of `CHANGELOG.md`, in the same commit as the change. An entry is a list item that starts with its tag:
+
+- `[new]`: a new feature
+- `[change]`: changed behavior
+- `[bugfix]`: a bug fix
+- `[delete]`: a removed feature
+- `[none]`: a change outside the code (build, CI, docs)
+
+For example: `- [bugfix] Loading a missing file returns NotFound instead of throwing.` A long entry continues on the next lines, indented with 2 spaces.
+
+Don't rename the `Unreleased` section or edit `releasenotes.txt`: the `dotnet-lib-release` skill does both at release time.
+
+@doc/code-conventions.md
