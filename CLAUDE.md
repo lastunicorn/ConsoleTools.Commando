@@ -28,7 +28,7 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
 
 - Library projects set `GeneratePackageOnBuild=true`, so every build also writes `.nupkg` files to `bin/`. No `.csproj` sets a `<Version>`, so local packages come out as `1.0.0`. Only the release project passes the real version.
 - Shared package metadata (authors, license, icon) is in `Directory.Build.props`.
-- CI (`.github/workflows/netframework.yml`) runs restore, then a Release build, then tests on `windows-latest`.
+- CI (`.github/workflows/build-master.yml`) runs on `ubuntu-latest` with .NET 8 and 10. It restores using the root `nuget.config` (nuget.org only), builds in Release, runs the tests against that build and uploads the `.trx` results as an artifact.
 - Release: on Windows, run `msbuild release/ConsoleTools.Commando.proj` from a VS Developer Command Prompt. It collects the packages into `release/output/`. Keep the version the same in three places: `release/ConsoleTools.Commando.proj`, `doc/readme.txt` and `doc/changelog.txt` (see `release/README.md`).
 
 ## Architecture
