@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v3.0.0-alpha.2
+
 - [none] The ConsoleTools.Commando.Setup.Microsoft package moved to its own repository:
   https://github.com/lastunicorn/consoletools-commando-setup-microsoft
 - [none] The ConsoleTools.Commando.Setup.Autofac package moved to its own repository:

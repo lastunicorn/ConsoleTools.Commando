@@ -1,0 +1,38 @@
+- [none] The ConsoleTools.Commando.Setup.Microsoft package moved to its own repository:
+  https://github.com/lastunicorn/consoletools-commando-setup-microsoft
+- [none] The ConsoleTools.Commando.Setup.Autofac package moved to its own repository:
+  https://github.com/lastunicorn/consoletools-commando-setup-autofac
+- [none] The ConsoleTools.Commando.Setup.Ninject package moved to its own repository:
+  https://github.com/lastunicorn/consoletools-commando-setup-ninject
+- [change] Targets .NET 8.0 instead of .NET 6.0.
+- [change] Licensed under MIT instead of GPL v3. The source files no longer carry the GPL header.
+- [none] The changelog moved from doc/changelog.txt to CHANGELOG.md.
+- [none] All text files use LF line endings on every OS (.gitattributes).
+- [none] Replaced .gitignore with the shared template.
+- [none] Added .editorconfig with the code style settings.
+- [none] Added global.json: the repository builds with the .NET 10 SDK.
+- [none] The package versions are managed centrally, in Directory.Packages.props.
+- [delete] ObjectFrozenException is no longer serializable: removed its serialization constructor,
+  obsolete since .NET 8.
+- [none] Reformatted the C# files with tabs, as .editorconfig asks.
+- [none] The packages also contain CHANGELOG.md, and their release notes come from releasenotes.txt.
+- [none] The packages show the repository README instead of their own outdated copy.
+- [none] The packages include SourceLink information, so a debugger can step into the library code.
+  A build no longer creates the packages: they are created by dotnet pack.
+- [none] New package tags: consoletools, commando, console, cli, command-line, mvvm (or parsing),
+  csharp.
+- [none] The tests use xUnit v3.
+- [none] Replaced the Rider settings with the shared ConsoleTools.Commando.sln.DotSettings.
+- [none] Added doc/code-conventions.md with the C# conventions.
+- [none] The build workflow comes from the shared template: it runs on every push to master, no longer
+  on pull requests, with read-only permissions.
+- [none] The packages are published to nuget.org by a GitHub workflow when a version tag is pushed,
+  like v3.0.0 or v3.0.0-alpha.2, together with their symbol packages (.snupkg).
+- [none] Removed the msbuild release project and the files that held the version (doc/readme.txt,
+  doc/version-management.md): the version comes from the tag.
+- [none] Rewrote CLAUDE.md from the shared template. It imports doc/code-conventions.md.
+- [none] The product name is ConsoleTools.Commando, like the package ID, instead of
+  ConsoleTools Commando.
+- [none] Rewrote README.md from the shared template: badges, installation through the setup
+  packages, runtime requirements, features, quick start, demo projects and license.
+- [none] The default branch is master instead of main, like in the setup repositories.
