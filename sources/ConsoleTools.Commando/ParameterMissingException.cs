@@ -7,7 +7,8 @@ public class ParameterMissingException(string commandName, IReadOnlyList<string>
 	: CommandUsageException(commandName, BuildMessage(parameterNames))
 {
 	/// <summary>
-	/// The names of the mandatory parameters that the command line does not provide.
+	/// The names of the mandatory parameters that the command line does not provide, written the way the syntax
+	/// writes them, like <c>--value</c>, or their display names when they are anonymous.
 	/// </summary>
 	public IReadOnlyList<string> ParameterNames { get; } = parameterNames ?? [];
 

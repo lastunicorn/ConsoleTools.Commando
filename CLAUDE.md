@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 The solution `ConsoleTools.Commando.slnx` has three projects under `sources/`:
 
 - `ConsoleTools.Commando`: the core library (commands, metadata, analysis, routing, views and the built-in help command). Packed. Targets `net8.0`.
-- `ConsoleTools.Commando.Parsing`: the default command-line parser, `CliSyntax`. Packed. Targets `net8.0`.
+- `ConsoleTools.Commando.Parsing`: the command-line syntaxes, `PosixSyntax` (the default) and `WindowsSyntax`. Packed. Targets `net8.0`.
 - `ConsoleTools.Commando.Tests`: the tests (xUnit v3).
 
 There is no demo project here: the dependency injection adapters, each with its demos, are in their own repositories:
@@ -43,38 +43,48 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
 
 `Application.RunAsync(string[] args)` drives this pipeline:
 
-1. **Syntax (`ICliSyntax` → `XCommand`)**: `CliSyntax` (in the `Parsing` project) turns `args` into an `XCommand`. That holds `Name` (the verb) and an ordered list of `XArgument(name, value)`. Named arguments are options or flags. Unnamed arguments are operands. There is no sub-verb: `XCommand.Action` and the half-built action detection were removed in 8c73efc. The core library defines only the `Syntax/` contract, so the parser can be replaced. Each adapter's `ApplicationBuilder` provides the hook.
-   - Token rules (`ChunkAnalysis`, `ArgumentEnumerator`):
-     - `--long`, `/long` and `-s` start a named argument. `-abc` expands into collapsed short flags.
-     - A value can follow the name after `:`, `=` or a space.
-     - A bare `--` makes every following token an operand.
-     - The first token becomes `XCommand.Name` only if it is unnamed and not forced to be an operand by `--` (`TextCommandAnalysis`). Every later unnamed token is an operand.
-   - `doc/syntax.txt` gives the full syntax rules.
+1. **Syntax (`ICliSyntax` → `TokenizedCommandLine`)**: the syntax only splits `args` into tokens. It knows the prefixes and the separators, never the commands. The core library defines the `Syntax/` contract, so the syntax can be replaced. Each adapter's `ApplicationBuilder` provides the hook (`UseCommandParser(Type)`).
+   - Tokens (`Syntax/`), each keeping its `RawText` and its argument `Index`:
+     - `WordToken`: a bare word. The core decides if it is the command name, an operand or an option's value.
+     - `LiteralToken`: forced to be an operand (after `--`). Never the command name, nor a value.
+     - `OptionToken`: one option, with its `Name`, a `NameForm` (`Long` matches `Name`, `Short` matches `ShortName`, `Any` tries both) and an optional `InlineValue`.
+     - `ShortOptionsToken`: a group like `-abc` or `-n5`, expanded by the core.
+   - `ICliSyntax` also has `NameComparer` (for command and option names) and `FormatName`/`FormatShortName`, which the help and the usage errors use to write `--value` or `/value`.
+   - Two syntaxes, in the `Parsing` project, over the shared internal `ArgumentsTokenizer`:
+     - `PosixSyntax`, the default: `--name`, `-n`, `-abc`, an inline value after the first `=` or `:`, `--` ends the options. A `/path` is a word. Case-sensitive.
+     - `WindowsSyntax`: `/name`, an inline value after the first `:` or `=`, case-insensitive. `--name` and `-n` are words unless `WindowsSyntaxOptions.AcceptPosixForms` is set.
+     - `CliSyntax` is an `[Obsolete]` subclass of `PosixSyntax`, kept because the three adapters default to it.
+   - The arguments are never trimmed.
+   - `doc/syntax.txt` gives the full token and binding rules.
 2. **Metadata (`Metadata/`)**:
    - At setup, `MetadataContext` scans assemblies by reflection. A type is a command if it is a non-abstract class implementing `IConsoleCommand` (`CommandKind.WithoutResult`) or `IConsoleCommand<T>` (`CommandKind.WithResult`). A type is a view if it implements `IView<T>`.
    - The built-in `Commands/Help/HelpCommand` lives in the Commando assembly. It is registered only if the setup loads that assembly too, which `MetadataContext` does not do on its own.
    - A command class with no command attribute counts as anonymous (`Name == null`). `Enabled = false` hides a command entirely, as `Commands/Empty/EmptyConsoleCommand` does.
    - The context is `Freeze()`d when the app is built. Any later load or change throws `ObjectFrozenException`.
-3. **Analysis (`Analysis/`)**: `RequestAnalysis` picks the candidates, then `CommandsAnalysis` matches each one against the `XCommand`.
+3. **Analysis (`Analysis/`)**: `RequestAnalysis` picks the candidates, then `CommandsAnalysis` matches each one against the tokens.
    - Candidates:
-     - If `XCommand.Name` is set, the candidates are the enabled commands with exactly that name.
-     - If it is not set, the candidates are the anonymous commands.
-     - So an anonymous command is reached only when the first token is not a bare word (for example `app --text x` or `app -- file.txt`). `app file.txt` looks for a command named `file.txt`.
-   - Each candidate gets a `CommandMatch`, with its own `UnusedArguments` pool. Each parameter gets a `ParameterMatch`. It first tries an option, then an operand:
-     - named parameters match by `Name`, then by `ShortName`;
-     - anonymous parameters match by 1-based `Order`, counted over the operands in their original order. A used operand keeps its slot, so the positions of the others do not shift.
+     - An empty command line is routed to `Commands.GetHelpCommand()`, the first loaded `[HelpCommand]`.
+     - If the first token is a word that names enabled commands (compared with `NameComparer`), they are the candidates, and the other tokens are their arguments.
+     - If it is a word that names no command, it is the first operand of the anonymous commands that have an `Order = 1` operand. When there is none, it is an unknown command.
+     - If the first token is anything else (an option, a literal), the candidates are the anonymous commands.
+   - Each candidate gets a `CommandMatch`, which binds the tokens to its parameters through a `TokenBinding`:
+     - an option is looked up by `Name`, then by `ShortName`, as its `NameForm` allows;
+     - a flag (`ParameterMetadata.IsFlag`: `bool` or `bool?`) takes only its inline value. Any other option takes its inline value or else the next token, whatever it looks like, except a `LiteralToken`. None left throws `OptionValueMissingException`;
+     - in a `ShortOptionsToken`, a letter that takes a value takes the rest of the argument (`GetTextAfter`), and the last letter takes the inline value or the next token;
+     - a list (`IsList`) collects every occurrence. A scalar given again with another value throws `OptionRepeatedException`;
+     - the words and literals left are the operands. Anonymous parameters take them by 1-based `Order`, so a used operand keeps its slot;
+     - an unknown option takes the word after it, and both go to `UnusedArguments`, as typed, in command-line order.
    - Resolution order:
-     1. exactly one full match wins;
-     2. otherwise exactly one partial match (only optional parameters unmatched) wins;
-     3. otherwise a name-only match throws `ParameterMissingException`;
-     4. several candidates throw `MultipleCommandsMatchException`;
-     5. no candidate throws `UnknownCommandException`.
-   - These are usage errors: they derive from `CommandUsageException`, whose `CommandName` is the name typed on the command line (`XCommand.Name`). The help command's `CommandNotFoundException` (`app help nosuch`) is one too.
-   - An empty `XCommand` is routed to `Commands.GetHelpCommand()`, the first loaded `[HelpCommand]`.
+     1. exactly one full match wins, several full matches throw `MultipleCommandsMatchException`;
+     2. otherwise exactly one partial match (only optional parameters unmatched) wins, several throw `MultipleCommandsMatchException`;
+     3. otherwise the first candidate's binding error is thrown, or else `ParameterMissingException` with its missing mandatory parameters;
+     4. no candidate throws `UnknownCommandException`.
+   - These are usage errors: they derive from `CommandUsageException`, whose `CommandName` is the name typed on the command line (`RequestAnalysis.CommandName`). The help command's `CommandNotFoundException` (`app help nosuch`) is one too. They name the parameters through the syntax: `--value`, or the display name of an operand.
 4. **Routing (`Routing/CommandRouter`)**:
+   - `CommandRouter` takes the `ICliSyntax` too, and its `Execute` takes the `TokenizedCommandLine`.
    - The router creates the command and its views through `ICommandFactory` (`Create` and `CreateView`), which resolves them from the DI container.
-   - It sets the matched properties through `ParameterMetadata.SetValue`. That converts the string with a `TypeConverter`, with special handling for `Encoding` and lists. Any conversion failure throws `InvalidParameterValueException`, and `CommandMatch.SetParameters` adds the command name to it.
-   - It then raises `CommandCreated`. `Application` uses this event to warn about leftover arguments.
+   - It sets the bound properties through `ParameterMetadata.SetValues`. That converts each string with a `TypeConverter`, with special handling for `Encoding` and lists, and gives `true` to a flag given without a value. Any conversion failure throws `InvalidParameterValueException`, and `CommandMatch.SetParameters` adds the command name and the formatted parameter name to it.
+   - It then raises `CommandCreated`. `Application` uses this event to warn about the `UnusedArguments`.
    - Finally it calls `Execute()`. For `IConsoleCommand<T>` it calls `Execute()` by reflection, because the type argument is unknown at compile time. The reflection call wraps the exceptions of the command and of its views in a generic `Exception` ("Command execution error."), except a `CommandUsageException`, which is rethrown as it is.
 5. **Views**:
    - The `IConsoleCommand<T>` result (the view model) goes to every `IView<T>` whose type argument is exactly that view model type. `ViewMetadata.IsViewFor` ignores inheritance.
@@ -110,13 +120,13 @@ The adapters are near-copies. Any change to the core that affects registration o
 
 ## Conventions
 
-- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the parser (`Tests/Parsing`), the router (`Tests/Routing`) and the exit code of `Application.RunAsync` (`Tests/Running`). Each scenario is its own class.
-  - Parser tests are named `CommandParser_Having<Scenario>_Tests`. The constructor parses the args, and the tests are named `WhenParsed_Then<Expectation>`.
+- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the syntaxes (`Tests/Parsing`), the router and the binding (`Tests/Routing`), the exit code of `Application.RunAsync` (`Tests/Running`) and the names in the help (`Tests/Help`). Each scenario is its own class.
+  - Syntax tests (`Tests/Parsing/PosixSyntaxTests`, `Tests/Parsing/WindowsSyntaxTests`) are named `PosixSyntax_Having<Scenario>_Tests` or `WindowsSyntax_Having<Scenario>_Tests`. They tokenize the args, in the constructor or in a `[Theory]`, and compare the tokens, which are records, with `Should().Equal(...)`. The tests are named `WhenTokenized_Then<Expectation>`.
   - Router tests are named `CommandRouter_Having<Scenario>_Tests`:
-    - They implement `IAsyncLifetime`. `InitializeAsync` builds a `MetadataContext` by hand, adding `CommandMetadata` for private nested command classes, and runs `CommandRouter.Execute`.
+    - They implement `IAsyncLifetime`. `InitializeAsync` builds a `MetadataContext` by hand, adding `CommandMetadata` for private nested command classes, tokenizes the args with a `PosixSyntax` (or a `WindowsSyntax`), and runs `CommandRouter.Execute`. A scenario that expects a usage error catches it there, and asserts on it.
     - Commands are created by `CommandFactoryStub` (plain `Activator.CreateInstance`), which keeps the created command for assertions.
     - Tests are named `WhenExecuted_Then<Expectation>`.
-    - No help command is registered there, so an empty `XCommand` cannot be routed in these tests.
+    - No help command is registered there, so an empty command line cannot be routed in these tests.
   - Application tests are named `Application_Having<Scenario>_Tests`. They are built like the router tests, but `InitializeAsync` creates an `Application` over the router and runs `RunAsync`. The tests are named `WhenRun_Then<Expectation>`.
     - `Environment.ExitCode` and `Console.Error` belong to the whole process, so they all belong to `ProcessStateCollection`, which keeps them from running in parallel. They reset the exit code to 0 in `InitializeAsync` and in `DisposeAsync`. The tests that check the usage error report redirect `Console.Error` to a `StringWriter` and restore it in `DisposeAsync`.
     - The hint tests set `Application.Name` to `app` and register a private nested `[HelpCommand("help")]` class.
@@ -133,7 +143,7 @@ The adapters are near-copies. Any change to the core that affects registration o
 - [doc/how-to-create-setup-component.md](doc/how-to-create-setup-component.md): writing a setup adapter for a DI container.
 - `doc/parameters vs arguments.xlsx`, `doc/routing.xlsx`: decision tables for matching the arguments to the parameters, and for the routing result.
 
-The Markdown docs except `code-conventions.md` predate several renames. They still use the old names `ICommand`, `ICommandParser`, `CommandRequest` and `DefaultCommandAttribute`. The current names are `IConsoleCommand`/`IConsoleCommand<T>`, `ICliSyntax`, `XCommand` and `AnonymousCommandAttribute`. Trust the code over the docs.
+The Markdown docs except `code-conventions.md` predate several renames. They still use the old names `ICommand`, `ICommandParser`, `CommandRequest` and `DefaultCommandAttribute`. The current names are `IConsoleCommand`/`IConsoleCommand<T>`, `ICliSyntax`, `TokenizedCommandLine` and `AnonymousCommandAttribute`. Trust the code over the docs.
 
 ## Changelog
 

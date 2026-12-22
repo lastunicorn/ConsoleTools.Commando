@@ -8,7 +8,8 @@ public class InvalidParameterValueException(string commandName, string parameter
 	: CommandUsageException(commandName, BuildMessage(parameterName, value), innerException)
 {
 	/// <summary>
-	/// The name of the parameter, or its display name when it is anonymous.
+	/// The name of the parameter, written the way the syntax writes it, like <c>--value</c>, or its display name
+	/// when it is anonymous.
 	/// </summary>
 	public string ParameterName { get; } = parameterName;
 

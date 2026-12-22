@@ -24,8 +24,9 @@ public class Application_HavingUnknownCommandAndUsageErrorHandler_Tests : IAsync
 		metadataContext.Commands.Add(new CommandMetadata(typeof(PriceCommand)));
 		metadataContext.Commands.Add(new CommandMetadata(typeof(HelpCommand)));
 
-		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub());
-		Application application = new(new CliSyntax(), commandRouter, metadataContext) { Name = "app" };
+		PosixSyntax cliSyntax = new();
+		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub(), cliSyntax);
+		Application application = new(cliSyntax, commandRouter, metadataContext) { Name = "app" };
 		application.UsageError += (_, e) =>
 		{
 			usageErrorEventArgs = e;

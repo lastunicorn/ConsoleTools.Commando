@@ -16,13 +16,14 @@ public class CommandRouter_HavingNamedCommandWithOperand_Tests : IAsyncLifetime
 		MetadataContext metadataContext = new();
 		metadataContext.Commands.Add(new CommandMetadata(typeof(ReadCommand)));
 
-		CommandRouter commandRouter = new(metadataContext, commandFactory);
+		PosixSyntax cliSyntax = new();
+		CommandRouter commandRouter = new(metadataContext, commandFactory, cliSyntax);
 		commandRouter.CommandCreated += (_, e) => commandCreatedEventArgs = e;
 
 		string[] args = { "read", "file.txt" };
-		XCommand xCommand = new CliSyntax().Parse(args);
+		TokenizedCommandLine commandLine = cliSyntax.Tokenize(args);
 
-		await commandRouter.Execute(xCommand);
+		await commandRouter.Execute(commandLine);
 	}
 
 	public ValueTask DisposeAsync()
@@ -44,9 +45,9 @@ public class CommandRouter_HavingNamedCommandWithOperand_Tests : IAsyncLifetime
 	}
 
 	[Fact]
-	public void WhenExecuted_ThenNoOperandRemainsUnused()
+	public void WhenExecuted_ThenNoArgumentRemainsUnused()
 	{
-		commandCreatedEventArgs.UnusedOperands.Should().BeEmpty();
+		commandCreatedEventArgs.UnusedArguments.Should().BeEmpty();
 	}
 
 	[NamedCommand("read")]

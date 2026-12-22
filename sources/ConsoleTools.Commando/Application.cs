@@ -45,7 +45,7 @@ public class Application
 	/// <summary>
 	/// Initializes a new instance of the <see cref="Application"/> class.
 	/// </summary>
-	/// <param name="cliSyntax">Parses the command line.</param>
+	/// <param name="cliSyntax">Splits the command line into tokens, and compares the command names.</param>
 	/// <param name="commandRouter">Runs the command selected by the command line.</param>
 	/// <param name="metadataContext">The commands and views, used to point usage errors to the help command.</param>
 	public Application(ICliSyntax cliSyntax, CommandRouter commandRouter, MetadataContext metadataContext)
@@ -63,20 +63,8 @@ public class Application
 
 	private static void HandleCommandCreated(object sender, CommandCreatedEventArgs e)
 	{
-		if (e.UnusedOptions.Count > 0)
-		{
-			IEnumerable<string> unusedArguments = e.UnusedOptions
-				.Select(x => x.Name);
-
-			foreach (string unusedArgument in unusedArguments)
-				CustomConsole.WriteLine(ConsoleColor.DarkYellow, $"Unknown argument: {unusedArgument}");
-		}
-
-		if (e.UnusedOperands.Count > 0)
-		{
-			foreach (string unusedArgument in e.UnusedOperands)
-				CustomConsole.WriteLine(ConsoleColor.DarkYellow, $"Unknown argument: {unusedArgument}");
-		}
+		foreach (string unusedArgument in e.UnusedArguments)
+			CustomConsole.WriteLine(ConsoleColor.DarkYellow, $"Unknown argument: {unusedArgument}");
 	}
 
 	/// <summary>
@@ -96,8 +84,8 @@ public class Application
 		{
 			OnStarting();
 
-			XCommand xCommand = cliSyntax.Parse(args);
-			await commandRouter.Execute(xCommand);
+			TokenizedCommandLine commandLine = cliSyntax.Tokenize(args);
+			await commandRouter.Execute(commandLine);
 
 			return Environment.ExitCode;
 		}
@@ -166,7 +154,7 @@ public class Application
 		if (helpCommand is not { IsEnabled: true })
 			return null;
 
-		bool commandExists = commandName != null && metadataContext.Commands.GetByName(commandName) != null;
+		bool commandExists = commandName != null && metadataContext.Commands.GetByName(commandName, cliSyntax.NameComparer) != null;
 
 		if (commandExists)
 		{

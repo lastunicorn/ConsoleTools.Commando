@@ -5,21 +5,25 @@ namespace DustInTheWind.ConsoleTools.Commando.Analysis;
 
 internal class CommandsAnalysis
 {
+	/// <summary>
+	/// The matches of all the candidate commands, in the order of the commands.
+	/// </summary>
+	public List<CommandMatch> Matches { get; } = new();
+
 	public List<CommandMatch> FullMatches { get; } = new();
 
 	public List<CommandMatch> PartialMatches { get; } = new();
 
-	public List<CommandMatch> NameMatches { get; } = new();
-
-	public CommandsAnalysis(XCommand xCommand, IEnumerable<CommandMetadata> commandMetadataCollection)
+	public CommandsAnalysis(string commandName, IReadOnlyList<CommandLineToken> tokens, IEnumerable<CommandMetadata> commandMetadataCollection, ICliSyntax cliSyntax)
 	{
 		foreach (CommandMetadata commandMetadata in commandMetadataCollection)
-			Analyze(xCommand, commandMetadata);
+			Analyze(commandName, tokens, commandMetadata, cliSyntax);
 	}
 
-	private void Analyze(XCommand xCommand, CommandMetadata commandMetadata)
+	private void Analyze(string commandName, IReadOnlyList<CommandLineToken> tokens, CommandMetadata commandMetadata, ICliSyntax cliSyntax)
 	{
-		CommandMatch commandMatch = new(xCommand, commandMetadata);
+		CommandMatch commandMatch = new(commandName, tokens, commandMetadata, cliSyntax);
+		Matches.Add(commandMatch);
 
 		switch (commandMatch.MatchType)
 		{
@@ -37,8 +41,5 @@ internal class CommandsAnalysis
 			default:
 				throw new ArgumentOutOfRangeException();
 		}
-
-		if (commandMatch.Command.Name == xCommand.Name)
-			NameMatches.Add(commandMatch);
 	}
 }

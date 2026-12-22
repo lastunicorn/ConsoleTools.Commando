@@ -29,6 +29,60 @@
 - [bugfix] A command factory that does not create the command throws InvalidOperationException
   instead of UnknownCommandException, and a command type that is not a command throws
   TypeIsNotCommandException: they are bugs, not usage errors.
+- [change] A syntax only splits the command line into tokens: ICliSyntax.Tokenize returns a
+  TokenizedCommandLine of WordToken, LiteralToken, OptionToken and ShortOptionsToken. The core
+  decides which word is the command name and which token is the value of an option, from the
+  parameters of each candidate command, the same way for every syntax.
+- [delete] ICliSyntax.Parse, XCommand and XArgument, replaced by ICliSyntax.Tokenize and the tokens.
+- [new] ICliSyntax.NameComparer compares the names typed on the command line, of commands and of
+  options, with the declared ones. ICliSyntax.FormatName and FormatShortName write the names of the
+  parameters in the help and in the usage errors, so the help shows `/value /v` with WindowsSyntax.
+- [new] PosixSyntax, the default syntax: `--name`, `-n`, `-abc`, an inline value after `=` or `:`,
+  and `--` to end the options. Names are case-sensitive. PosixSyntaxOptions chooses the separators
+  and the case sensitivity.
+- [new] WindowsSyntax: `/name`, an inline value after `:` or `=`, names compared without regard to
+  case, and `/v` matching the name, then the short name. WindowsSyntaxOptions chooses the
+  separators and the case sensitivity, and AcceptPosixForms accepts the POSIX forms too.
+- [change] CliSyntax is obsolete, and is now the POSIX syntax: an argument starting with `/`, like
+  an absolute path, is a word instead of an option. An application that wants `/name` uses
+  WindowsSyntax, with AcceptPosixForms to keep `--name` too.
+- [bugfix] A flag no longer takes the next word as its value: `copy --force notes.txt` sets the flag
+  and the operand. `--force=false` still works, `--force false` no longer does. A `bool?` is a flag too.
+- [bugfix] An option that is not a flag takes the next argument as its value, whatever it looks
+  like: `--by -5`, `--value /home/me`, `--value --literal`.
+- [bugfix] `--` ends the options: the flag before it no longer takes the operand after it
+  (`--force -- notes.txt`), and an option waiting for a value before it gets none.
+- [change] An option that needs a value and has none is a usage error, OptionValueMissingException
+  (`Option '--value' needs a value.`), instead of running the command with a null value.
+- [bugfix] The name of an option ends at the first separator, so a value may contain the other one:
+  `--value=12:30`, `--value=C:\data`, `/path:C:\data`.
+- [bugfix] The arguments are no longer trimmed: `--value "  padded  "` keeps its spaces.
+- [new] In a group of short options, the first letter that takes a value takes the rest of the
+  argument: `-n5`, `-fn5`, `-Dkey=value`. The last letter takes the inline value or the next argument.
+- [change] A short option matches only a short name and a long option only a name: `--v` no longer
+  sets the short name `v`, and `-x` no longer sets a parameter named `x`. `-value` is the short
+  options v, a, l, u and e, as before.
+- [new] A list option can be given several times, by its name or its short name, and gets the values
+  of all of them: `-n a --name b,c` gives a, b and c.
+- [change] A scalar option given several times with different values is a usage error,
+  OptionRepeatedException, instead of the first value winning and the others being unknown. The same
+  value given several times is accepted, as in `-vvv`.
+- [change] A first word that names no command is the first operand of an anonymous command, when an
+  anonymous command takes operands: `app notes.txt` reaches it. Otherwise it is still an unknown command.
+- [change] The usage errors name the parameters as typed: `Mandatory parameter "--value" was not
+  provided.`, `'abc' is not a valid value for '--value'.`. ParameterMissingException.ParameterNames
+  and InvalidParameterValueException.ParameterName hold these names.
+- [change] CommandCreatedEventArgs.UnusedArguments replaces UnusedOptions and UnusedOperands: the
+  unused arguments as typed, in their order. An unknown option takes the word after it, and both are
+  reported, as in `Unknown argument: --vlaue`.
+- [bugfix] The help shows nothing for an option without a short name, instead of `-` followed by a
+  NUL character.
+- [change] CommandRouter takes the ICliSyntax and its Execute takes a TokenizedCommandLine. The help
+  command takes the ICliSyntax too, and CommandParameterInfo takes it to fill the new CommandLineName
+  and CommandLineShortName. The setup packages resolve it from the container, which already holds it.
+- [new] CommandMetadataCollection.GetByName and GetAllByName take an optional name comparer.
+- [new] ParameterMetadata.IsFlag, IsList and SetValues, which sets the values of all the occurrences.
+- [none] doc/syntax.txt describes the token rules of each syntax and the binding rules.
 
 ## v3.0.0-alpha.2
 

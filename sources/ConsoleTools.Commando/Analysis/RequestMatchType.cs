@@ -31,5 +31,11 @@ internal enum RequestMatchType
 	/// <summary>
 	/// The command name matches but not the parameters.
 	/// </summary>
-	OnlyName
+	OnlyName,
+
+	/// <summary>
+	/// The command name matches, but the arguments cannot be bound to the parameters, like an option given without
+	/// the value it needs.
+	/// </summary>
+	InvalidArguments
 }

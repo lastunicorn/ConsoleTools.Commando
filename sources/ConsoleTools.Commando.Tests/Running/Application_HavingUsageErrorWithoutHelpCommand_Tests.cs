@@ -21,8 +21,9 @@ public class Application_HavingUsageErrorWithoutHelpCommand_Tests : IAsyncLifeti
 		MetadataContext metadataContext = new();
 		metadataContext.Commands.Add(new CommandMetadata(typeof(PriceCommand)));
 
-		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub());
-		Application application = new(new CliSyntax(), commandRouter, metadataContext) { Name = "app" };
+		PosixSyntax cliSyntax = new();
+		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub(), cliSyntax);
+		Application application = new(cliSyntax, commandRouter, metadataContext) { Name = "app" };
 
 		string[] args = { "price" };
 		await application.RunAsync(args);
@@ -39,7 +40,7 @@ public class Application_HavingUsageErrorWithoutHelpCommand_Tests : IAsyncLifeti
 	public void WhenRun_ThenOnlyTheMessageIsWrittenToStderr()
 	{
 		string[] lines = errorWriter.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
-		lines.Should().Equal("Invalid command. Mandatory parameter \"value\" was not provided.");
+		lines.Should().Equal("Invalid command. Mandatory parameter \"--value\" was not provided.");
 	}
 
 	[NamedCommand("price")]

@@ -10,18 +10,29 @@ public class CommandRouter
 {
 	private readonly MetadataContext metadataContext;
 	private readonly ICommandFactory commandFactory;
+	private readonly ICliSyntax cliSyntax;
 
-	public CommandRouter(MetadataContext metadataContext, ICommandFactory commandFactory)
+	/// <summary>
+	/// Initializes a new instance of the <see cref="CommandRouter"/> class.
+	/// </summary>
+	/// <param name="metadataContext">The commands and views.</param>
+	/// <param name="commandFactory">Creates the commands and the views.</param>
+	/// <param name="cliSyntax">Compares the names typed on the command line, and writes the parameter names in the usage errors.</param>
+	public CommandRouter(MetadataContext metadataContext, ICommandFactory commandFactory, ICliSyntax cliSyntax)
 	{
 		this.metadataContext = metadataContext ?? throw new ArgumentNullException(nameof(metadataContext));
 		this.commandFactory = commandFactory ?? throw new ArgumentNullException(nameof(commandFactory));
+		this.cliSyntax = cliSyntax ?? throw new ArgumentNullException(nameof(cliSyntax));
 	}
 
 	public event EventHandler<CommandCreatedEventArgs> CommandCreated;
 
-	public async Task Execute(XCommand xCommand)
+	/// <summary>
+	/// Finds the command that matches the command line, sets its parameters, executes it and displays its views.
+	/// </summary>
+	public async Task Execute(TokenizedCommandLine commandLine)
 	{
-		RequestAnalysis requestAnalysis = AnalyzeRequest(xCommand);
+		RequestAnalysis requestAnalysis = AnalyzeRequest(commandLine);
 
 		switch (requestAnalysis.MatchedCommand.CommandKind)
 		{
@@ -29,11 +40,11 @@ public class CommandRouter
 				throw new TypeIsNotCommandException(requestAnalysis.MatchedCommand.Type);
 
 			case CommandKind.WithoutResult:
-				await ExecuteCommandWithoutResult(xCommand, requestAnalysis);
+				await ExecuteCommandWithoutResult(commandLine, requestAnalysis);
 				break;
 
 			case CommandKind.WithResult:
-				await ExecuteCommandWithResult(xCommand, requestAnalysis);
+				await ExecuteCommandWithResult(commandLine, requestAnalysis);
 				break;
 
 			default:
@@ -41,14 +52,14 @@ public class CommandRouter
 		}
 	}
 
-	private RequestAnalysis AnalyzeRequest(XCommand xCommand)
+	private RequestAnalysis AnalyzeRequest(TokenizedCommandLine commandLine)
 	{
-		RequestAnalysis requestAnalysis = new(xCommand, metadataContext);
+		RequestAnalysis requestAnalysis = new(commandLine, metadataContext, cliSyntax);
 
 		switch (requestAnalysis.MatchType)
 		{
 			case RequestMatchType.NoMatch:
-				throw new UnknownCommandException(xCommand.Name);
+				throw new UnknownCommandException(requestAnalysis.CommandName);
 
 			case RequestMatchType.Partial:
 			case RequestMatchType.Full:
@@ -56,20 +67,20 @@ public class CommandRouter
 				return requestAnalysis;
 
 			case RequestMatchType.OnlyName:
-				string[] parameterNames = requestAnalysis.UnmatchedMandatoryParameters
-					.Select(x => x.Name)
-					.ToArray();
-				throw new ParameterMissingException(xCommand.Name, parameterNames);
+				throw new ParameterMissingException(requestAnalysis.CommandName, requestAnalysis.MissingParameterNames);
+
+			case RequestMatchType.InvalidArguments:
+				throw requestAnalysis.Error;
 
 			case RequestMatchType.Multiple:
-				throw new MultipleCommandsMatchException(xCommand.Name);
+				throw new MultipleCommandsMatchException(requestAnalysis.CommandName);
 
 			default:
 				throw new Exception("Invalid RequestMatchType. The analysis of the command failed in an unexpected way.");
 		}
 	}
 
-	private async Task ExecuteCommandWithoutResult(XCommand xCommand, RequestAnalysis requestAnalysis)
+	private async Task ExecuteCommandWithoutResult(TokenizedCommandLine commandLine, RequestAnalysis requestAnalysis)
 	{
 		CommandMetadata commandMetadata = requestAnalysis.MatchedCommand;
 		IConsoleCommand consoleCommand = commandFactory.Create(commandMetadata) as IConsoleCommand;
@@ -78,12 +89,12 @@ public class CommandRouter
 			throw new InvalidOperationException($"The command factory did not create the command {commandMetadata.Type.FullName}.");
 
 		requestAnalysis.SetParameters(consoleCommand);
-		RaiseCommandCreatedEvent(xCommand, requestAnalysis.UnusedArguments, consoleCommand);
+		RaiseCommandCreatedEvent(commandLine, requestAnalysis.UnusedArguments, consoleCommand);
 		await consoleCommand.Execute();
 		ExecuteViewsFor(consoleCommand);
 	}
 
-	private async Task ExecuteCommandWithResult(XCommand xCommand, RequestAnalysis requestAnalysis)
+	private async Task ExecuteCommandWithResult(TokenizedCommandLine commandLine, RequestAnalysis requestAnalysis)
 	{
 		try
 		{
@@ -94,7 +105,7 @@ public class CommandRouter
 				throw new InvalidOperationException($"The command factory did not create the command {commandMetadata.Type.FullName}.");
 
 			requestAnalysis.SetParameters(consoleCommand);
-			RaiseCommandCreatedEvent(xCommand, requestAnalysis.UnusedArguments, consoleCommand);
+			RaiseCommandCreatedEvent(commandLine, requestAnalysis.UnusedArguments, consoleCommand);
 
 			Type commandType = consoleCommand.GetType();
 			MethodInfo executeMemberInfo = commandType.GetMethod(nameof(IConsoleCommand<object>.Execute));
@@ -114,14 +125,13 @@ public class CommandRouter
 		}
 	}
 
-	private void RaiseCommandCreatedEvent(XCommand xCommand, UnusedArguments unusedArguments, object consoleCommand)
+	private void RaiseCommandCreatedEvent(TokenizedCommandLine commandLine, IReadOnlyList<string> unusedArguments, object consoleCommand)
 	{
 		CommandCreatedEventArgs args = new()
 		{
-			Args = xCommand.UnderlyingArgs,
+			Args = commandLine.Args.ToArray(),
 			CommandFullName = consoleCommand.GetType().FullName,
-			UnusedOptions = unusedArguments.EnumerateOptions().ToList(),
-			UnusedOperands = unusedArguments.EnumerateOperands().ToList()
+			UnusedArguments = unusedArguments
 		};
 
 		OnCommandCreated(args);

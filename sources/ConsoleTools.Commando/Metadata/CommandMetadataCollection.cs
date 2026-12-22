@@ -43,17 +43,31 @@ public class CommandMetadataCollection : Collection<CommandMetadata>
 		return Items.Select(x => x.Type);
 	}
 
-	public CommandMetadata GetByName(string commandName)
+	/// <summary>
+	/// Returns the first enabled command with the specified name, in the order of the commands.
+	/// </summary>
+	/// <param name="commandName">The name of the command.</param>
+	/// <param name="nameComparer">Compares the names. The default one is case-sensitive.</param>
+	public CommandMetadata GetByName(string commandName, StringComparer nameComparer = null)
 	{
+		StringComparer comparer = nameComparer ?? StringComparer.Ordinal;
+
 		return Items
-			.Where(x => x.IsEnabled && x.Name == commandName)
+			.Where(x => x.IsEnabled && comparer.Equals(x.Name, commandName))
 			.MinBy(x => x.Order);
 	}
 
-	public IEnumerable<CommandMetadata> GetAllByName(string commandName)
+	/// <summary>
+	/// Returns the enabled commands with the specified name, in the order of the commands.
+	/// </summary>
+	/// <param name="commandName">The name of the commands.</param>
+	/// <param name="nameComparer">Compares the names. The default one is case-sensitive.</param>
+	public IEnumerable<CommandMetadata> GetAllByName(string commandName, StringComparer nameComparer = null)
 	{
+		StringComparer comparer = nameComparer ?? StringComparer.Ordinal;
+
 		return Items
-			.Where(x => x.IsEnabled && x.Name == commandName)
+			.Where(x => x.IsEnabled && comparer.Equals(x.Name, commandName))
 			.OrderBy(x => x.Order);
 	}
 

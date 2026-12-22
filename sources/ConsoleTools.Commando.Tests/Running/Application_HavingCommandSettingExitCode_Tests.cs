@@ -18,8 +18,9 @@ public class Application_HavingCommandSettingExitCode_Tests : IAsyncLifetime
 		MetadataContext metadataContext = new();
 		metadataContext.Commands.Add(new CommandMetadata(typeof(ListCommand)));
 
-		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub());
-		Application application = new(new CliSyntax(), commandRouter, metadataContext);
+		PosixSyntax cliSyntax = new();
+		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub(), cliSyntax);
+		Application application = new(cliSyntax, commandRouter, metadataContext);
 
 		string[] args = { "list" };
 		exitCode = await application.RunAsync(args);

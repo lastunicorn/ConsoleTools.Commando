@@ -24,8 +24,9 @@ public class Application_HavingMultipleMatchingCommands_Tests : IAsyncLifetime
 		metadataContext.Commands.Add(new CommandMetadata(typeof(OtherPriceCommand)));
 		metadataContext.Commands.Add(new CommandMetadata(typeof(HelpCommand)));
 
-		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub());
-		Application application = new(new CliSyntax(), commandRouter, metadataContext) { Name = "app" };
+		PosixSyntax cliSyntax = new();
+		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub(), cliSyntax);
+		Application application = new(cliSyntax, commandRouter, metadataContext) { Name = "app" };
 
 		string[] args = { "price" };
 		exitCode = await application.RunAsync(args);

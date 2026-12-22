@@ -39,13 +39,13 @@ To use another container, reference `ConsoleTools.Commando` and `ConsoleTools.Co
 ## Features
 
 - **Commands as classes** - a command implements `IConsoleCommand`, or `IConsoleCommand<TViewModel>` when it returns a view model for its views.
-- **Named and anonymous commands** - a `[NamedCommand("read")]` command runs with `app read ...`. An `[AnonymousCommand]` runs when the command line starts with an option or with `--`. Several commands can share a name: the one whose parameters match the arguments runs.
+- **Named and anonymous commands** - a `[NamedCommand("read")]` command runs with `app read ...`. An `[AnonymousCommand]` runs when the command line starts with an option, with `--`, or with a word that names no command, which becomes its first operand. Several commands can share a name: the one whose parameters match the arguments runs.
 - **Parameters as properties** - `[NamedParameter("file", ShortName = 'f')]` takes `--file <value>` or `-f <value>`, and `[AnonymousParameter(Order = 1)]` takes the first operand. A parameter is mandatory unless it sets `IsMandatory = false`.
 - **Value conversion** - argument values are converted to the type of the property, including `Encoding`, `List<string>` and `List<int>`.
 - **Views** - each `IView<TViewModel>` of the returned view model displays it. `ViewBase<TViewModel>` adds helpers for writing to the console.
 - **Built-in help** - the `help` command describes the available commands and their parameters. It also runs when the command line is empty.
-- **Flexible syntax** - `--name value`, `--name=value`, `--name:value`, `/name`, `-n`, collapsed short flags like `-abc`, and `--` to treat the rest as operands.
-- **Replaceable parser** - the parsing is behind the `ICliSyntax` interface, implemented by the `ConsoleTools.Commando.Parsing` package.
+- **POSIX syntax by default** - `--name value`, `--name=value`, `-n value`, short options together like `-abc` or `-n5`, and `--` to treat the rest as operands. An argument starting with `/`, like an absolute path, is a plain value. A flag never takes the next argument, and any other option takes it whatever it looks like (`--by -5`), since the values are bound once the parameter types are known.
+- **Replaceable syntax** - the syntax only splits the command line into tokens, behind the `ICliSyntax` interface. The `ConsoleTools.Commando.Parsing` package has `PosixSyntax` and `WindowsSyntax` (`/name:value`, case-insensitive names), for applications that run only on Windows. The help and the error messages write the names the way the chosen syntax does.
 - **Application events** - `Starting`, `Ended`, `UsageError` and `UnhandledApplicationException`.
 - **Usage errors** - a mistake on the command line, like an unknown command, a missing parameter or an invalid value, is written to stderr with a hint to the help command, and exits with code 2. The `UsageError` event lets the application report it in its own words.
 - **Exit code** - any other failure exits with code 1, or the code chosen by the `UnhandledApplicationException` handler. `RunAsync` returns it.
@@ -110,6 +110,15 @@ return await application.RunAsync(args);
 ```
 
 Then run `app read --file notes.txt`, or `app help` to see the available commands.
+
+An application that runs only on Windows can use the Windows syntax instead, and take `app read /file:notes.txt`:
+
+```c#
+Application application = ApplicationBuilder.Create()
+    .UseCommandParser(typeof(WindowsSyntax))
+    .RegisterCommandsFrom(typeof(ReadFileCommand).Assembly)
+    .Build();
+```
 
 ## Demo Projects
 

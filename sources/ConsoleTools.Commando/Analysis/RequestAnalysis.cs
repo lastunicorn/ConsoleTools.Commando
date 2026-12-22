@@ -5,84 +5,142 @@ namespace DustInTheWind.ConsoleTools.Commando.Analysis;
 
 internal class RequestAnalysis
 {
+	private readonly ICliSyntax cliSyntax;
 	private CommandMatch matchedCommandMatch;
+
+	/// <summary>
+	/// The name of the command, as typed on the command line, or <c>null</c> when the command line has none, as for
+	/// an anonymous command. When no command matches, it is the word that names no command.
+	/// </summary>
+	public string CommandName { get; private set; }
 
 	public CommandMetadata MatchedCommand => matchedCommandMatch.Command;
 
-	public UnusedArguments UnusedArguments => matchedCommandMatch.UnusedArguments;
+	public IReadOnlyList<string> UnusedArguments => matchedCommandMatch.UnusedArguments;
 
 	public RequestMatchType MatchType { get; private set; }
 
-	public List<ParameterMatch> UnmatchedMandatoryParameters { get; } = new();
+	/// <summary>
+	/// The mandatory parameters that the command line does not provide, written as the user types them, when the
+	/// <see cref="MatchType"/> is <see cref="RequestMatchType.OnlyName"/>.
+	/// </summary>
+	public IReadOnlyList<string> MissingParameterNames { get; private set; } = [];
 
-	public RequestAnalysis(XCommand xCommand, MetadataContext metadataContext)
+	/// <summary>
+	/// The usage error that stops the command line from being bound to the command, when the
+	/// <see cref="MatchType"/> is <see cref="RequestMatchType.InvalidArguments"/>.
+	/// </summary>
+	public CommandUsageException Error { get; private set; }
+
+	public RequestAnalysis(TokenizedCommandLine commandLine, MetadataContext metadataContext, ICliSyntax cliSyntax)
 	{
-		if (xCommand == null)
-			throw new ArgumentNullException(nameof(xCommand));
+		if (commandLine == null)
+			throw new ArgumentNullException(nameof(commandLine));
 		if (metadataContext == null)
 			throw new ArgumentNullException(nameof(metadataContext));
+		this.cliSyntax = cliSyntax ?? throw new ArgumentNullException(nameof(cliSyntax));
 
 		matchedCommandMatch = null;
 		MatchType = RequestMatchType.NoMatch;
 
-		if (xCommand.IsEmpty)
+		if (commandLine.IsEmpty)
 		{
 			CommandMetadata commandMetadata = metadataContext.Commands.GetHelpCommand();
 
-			matchedCommandMatch = new CommandMatch(xCommand, commandMetadata);
+			matchedCommandMatch = new CommandMatch(null, commandLine.Tokens, commandMetadata, cliSyntax);
 			MatchType = RequestMatchType.Help;
+		}
+		else if (commandLine.Tokens[0] is WordToken wordToken)
+		{
+			AnalyzeWithFirstWord(wordToken, commandLine.Tokens, metadataContext);
 		}
 		else
 		{
-			IEnumerable<CommandMetadata> commandMetadataCollection = string.IsNullOrEmpty(xCommand.Name)
-				? metadataContext.Commands.GetAllAnonymous()
-				: metadataContext.Commands.GetAllByName(xCommand.Name).ToList();
-
-			Analyze(xCommand, commandMetadataCollection);
+			IEnumerable<CommandMetadata> anonymousCommands = metadataContext.Commands.GetAllAnonymous();
+			Analyze(commandLine.Tokens, anonymousCommands);
 		}
 	}
 
-	private void Analyze(XCommand xCommand, IEnumerable<CommandMetadata> commandMetadataCollection)
+	/// <summary>
+	/// A first word that names a command is the command name. Any other first word is the first operand of an
+	/// anonymous command, which then must take operands. When no anonymous command does, the word is reported as an
+	/// unknown command.
+	/// </summary>
+	private void AnalyzeWithFirstWord(WordToken wordToken, IReadOnlyList<CommandLineToken> tokens, MetadataContext metadataContext)
 	{
-		CommandsAnalysis commandsAnalysis = new(xCommand, commandMetadataCollection);
+		CommandName = wordToken.RawText;
 
-		switch (commandsAnalysis.FullMatches.Count)
+		List<CommandMetadata> namedCommands = metadataContext.Commands.GetAllByName(wordToken.RawText, cliSyntax.NameComparer)
+			.ToList();
+
+		if (namedCommands.Count > 0)
 		{
-			case 0:
-				switch (commandsAnalysis.PartialMatches.Count)
-				{
-					case 0:
-						if (commandsAnalysis.NameMatches.Count > 0)
-						{
-							MatchType = RequestMatchType.OnlyName;
-							UnmatchedMandatoryParameters.AddRange(commandsAnalysis.NameMatches.First().UnmatchedMandatoryParameters);
-						}
-						else
-						{
-							MatchType = RequestMatchType.NoMatch;
-						}
-						break;
+			List<CommandLineToken> argumentTokens = tokens
+				.Skip(1)
+				.ToList();
 
-					case 1:
-						matchedCommandMatch = commandsAnalysis.PartialMatches.Single();
-						MatchType = RequestMatchType.Partial;
-						break;
-
-					default:
-						MatchType = RequestMatchType.Multiple;
-						break;
-				}
-				break;
-
-			case 1:
-				matchedCommandMatch = commandsAnalysis.FullMatches.Single();
-				MatchType = RequestMatchType.Full;
-				break;
-
-			default:
-				MatchType = RequestMatchType.Multiple;
-				break;
+			Analyze(argumentTokens, namedCommands);
+			return;
 		}
+
+		List<CommandMetadata> anonymousCommands = metadataContext.Commands.GetAllAnonymous()
+			.Where(HasFirstOperand)
+			.ToList();
+
+		if (anonymousCommands.Count == 0)
+			return;
+
+		CommandName = null;
+		Analyze(tokens, anonymousCommands);
+	}
+
+	private void Analyze(IReadOnlyList<CommandLineToken> tokens, IEnumerable<CommandMetadata> commandMetadataCollection)
+	{
+		CommandsAnalysis commandsAnalysis = new(CommandName, tokens, commandMetadataCollection, cliSyntax);
+
+		if (commandsAnalysis.FullMatches.Count == 1)
+		{
+			matchedCommandMatch = commandsAnalysis.FullMatches[0];
+			MatchType = RequestMatchType.Full;
+		}
+		else if (commandsAnalysis.FullMatches.Count > 1)
+		{
+			MatchType = RequestMatchType.Multiple;
+		}
+		else if (commandsAnalysis.PartialMatches.Count == 1)
+		{
+			matchedCommandMatch = commandsAnalysis.PartialMatches[0];
+			MatchType = RequestMatchType.Partial;
+		}
+		else if (commandsAnalysis.PartialMatches.Count > 1)
+		{
+			MatchType = RequestMatchType.Multiple;
+		}
+		else if (commandsAnalysis.Matches.Count > 0)
+		{
+			CommandMatch firstMatch = commandsAnalysis.Matches[0];
+
+			if (firstMatch.Error != null)
+			{
+				MatchType = RequestMatchType.InvalidArguments;
+				Error = firstMatch.Error;
+			}
+			else
+			{
+				MatchType = RequestMatchType.OnlyName;
+				MissingParameterNames = firstMatch.MissingParameterNames;
+			}
+		}
+		else
+		{
+			MatchType = RequestMatchType.NoMatch;
+		}
+	}
+
+	private static bool HasFirstOperand(CommandMetadata commandMetadata)
+	{
+		return commandMetadata.EnumerateParameters()
+			.Any(x => x.Order == 1);
 	}
 
 	public void SetParameters(object consoleCommand)

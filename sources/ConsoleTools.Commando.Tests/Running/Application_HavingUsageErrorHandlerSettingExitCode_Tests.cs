@@ -18,8 +18,9 @@ public class Application_HavingUsageErrorHandlerSettingExitCode_Tests : IAsyncLi
 		MetadataContext metadataContext = new();
 		metadataContext.Commands.Add(new CommandMetadata(typeof(PriceCommand)));
 
-		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub());
-		Application application = new(new CliSyntax(), commandRouter, metadataContext);
+		PosixSyntax cliSyntax = new();
+		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub(), cliSyntax);
+		Application application = new(cliSyntax, commandRouter, metadataContext);
 		application.UsageError += (_, e) =>
 		{
 			e.IsHandled = true;

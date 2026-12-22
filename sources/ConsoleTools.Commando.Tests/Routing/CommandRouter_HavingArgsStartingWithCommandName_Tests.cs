@@ -21,13 +21,14 @@ public class CommandRouter_HavingArgsStartingWithCommandName_Tests : IAsyncLifet
 		metadataContext.Commands.Add(new CommandMetadata(typeof(DummyCommand)));
 		metadataContext.Commands.Add(new CommandMetadata(typeof(DefaultCommand)));
 
-		CommandRouter commandRouter = new(metadataContext, commandFactory);
+		PosixSyntax cliSyntax = new();
+		CommandRouter commandRouter = new(metadataContext, commandFactory, cliSyntax);
 		commandRouter.CommandCreated += (_, e) => commandCreatedEventArgs = e;
 
 		string[] args = { "dummy", "-t", "hello" };
-		XCommand xCommand = new CliSyntax().Parse(args);
+		TokenizedCommandLine commandLine = cliSyntax.Tokenize(args);
 
-		await commandRouter.Execute(xCommand);
+		await commandRouter.Execute(commandLine);
 	}
 
 	public ValueTask DisposeAsync()
@@ -49,9 +50,9 @@ public class CommandRouter_HavingArgsStartingWithCommandName_Tests : IAsyncLifet
 	}
 
 	[Fact]
-	public void WhenExecuted_ThenNoOperandRemainsUnused()
+	public void WhenExecuted_ThenNoArgumentRemainsUnused()
 	{
-		commandCreatedEventArgs.UnusedOperands.Should().BeEmpty();
+		commandCreatedEventArgs.UnusedArguments.Should().BeEmpty();
 	}
 
 	[NamedCommand("dummy")]

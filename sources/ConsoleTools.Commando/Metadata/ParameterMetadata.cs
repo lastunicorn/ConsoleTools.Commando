@@ -1,4 +1,5 @@
-﻿using System.ComponentModel;
+﻿using System.Collections;
+using System.ComponentModel;
 using System.Reflection;
 using System.Text;
 
@@ -50,21 +51,66 @@ public class ParameterMetadata
 
 	public Type ParameterType => propertyInfo.PropertyType;
 
+	/// <summary>
+	/// Gets a value that specifies if the parameter is a flag, a <c>bool</c> or a <c>bool?</c>. A flag given without
+	/// a value is set to <c>true</c>, and it never takes the next argument as its value.
+	/// </summary>
+	public bool IsFlag => ParameterType == typeof(bool) || ParameterType == typeof(bool?);
+
+	/// <summary>
+	/// Gets a value that specifies if the parameter is a list, a <c>List&lt;int&gt;</c> or a <c>List&lt;string&gt;</c>.
+	/// A list option can be given several times, and its values are added together.
+	/// </summary>
+	public bool IsList => ParameterType == typeof(List<int>) || ParameterType == typeof(List<string>);
+
 	public ParameterMetadata(PropertyInfo propertyInfo, CommandParameterAttribute customAttribute)
 	{
 		this.propertyInfo = propertyInfo ?? throw new ArgumentNullException(nameof(propertyInfo));
 		this.customAttribute = customAttribute ?? throw new ArgumentNullException(nameof(customAttribute));
 	}
 
+	/// <summary>
+	/// Converts the value given on the command line to the type of the parameter, and sets it to the property of the
+	/// command. A <c>null</c> value sets a flag to <c>true</c>.
+	/// </summary>
 	public void SetValue(object consoleCommand, string value)
 	{
-		bool isFlag = propertyInfo.PropertyType == typeof(bool) && value == null;
+		SetValues(consoleCommand, [value]);
+	}
 
-		object valueAsObject = isFlag
-			? true
-			: ParseValue(value);
+	/// <summary>
+	/// Converts the values given on the command line to the type of the parameter, and sets them to the property of
+	/// the command. A list takes the elements of all of them, any other type takes the last one. A <c>null</c> value
+	/// sets a flag to <c>true</c>.
+	/// </summary>
+	public void SetValues(object consoleCommand, IReadOnlyList<string> values)
+	{
+		if (values == null)
+			throw new ArgumentNullException(nameof(values));
+
+		if (values.Count == 0)
+			throw new ArgumentException("At least one value is needed.", nameof(values));
+
+		object valueAsObject = IsList
+			? ParseList(values)
+			: ParseScalar(values[^1]);
 
 		propertyInfo.SetValue(consoleCommand, valueAsObject);
+	}
+
+	private IList ParseList(IReadOnlyList<string> values)
+	{
+		IList list = (IList)Activator.CreateInstance(ParameterType);
+
+		foreach (string value in values)
+		{
+			IEnumerable items = (IEnumerable)ParseValue(value);
+
+			foreach (object item in items)
+				list.Add(item);
+		}
+
+		return list;
 	}
 
 	private object ParseValue(string value)
@@ -118,6 +164,14 @@ public class ParameterMetadata
 
 		TypeConverter typeConverter = TypeDescriptor.GetConverter(propertyInfo.PropertyType);
 		return typeConverter.ConvertFromString(value);
+	}
+
+	private object ParseScalar(string value)
+	{
+		if (IsFlag && value == null)
+			return true;
+
+		return ParseValue(value);
 	}
 
 	public override string ToString()

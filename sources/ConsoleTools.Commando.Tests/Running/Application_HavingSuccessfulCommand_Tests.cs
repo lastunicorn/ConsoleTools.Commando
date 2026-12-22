@@ -18,8 +18,9 @@ public class Application_HavingSuccessfulCommand_Tests : IAsyncLifetime
 		MetadataContext metadataContext = new();
 		metadataContext.Commands.Add(new CommandMetadata(typeof(PriceCommand)));
 
-		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub());
-		Application application = new(new CliSyntax(), commandRouter, metadataContext);
+		PosixSyntax cliSyntax = new();
+		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub(), cliSyntax);
+		Application application = new(cliSyntax, commandRouter, metadataContext);
 
 		string[] args = { "price", "--value", "10" };
 		exitCode = await application.RunAsync(args);

@@ -25,8 +25,9 @@ public class Application_HavingMultipleMatchingCommandsAndUsageErrorHandler_Test
 		metadataContext.Commands.Add(new CommandMetadata(typeof(OtherPriceCommand)));
 		metadataContext.Commands.Add(new CommandMetadata(typeof(HelpCommand)));
 
-		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub());
-		Application application = new(new CliSyntax(), commandRouter, metadataContext) { Name = "app" };
+		PosixSyntax cliSyntax = new();
+		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub(), cliSyntax);
+		Application application = new(cliSyntax, commandRouter, metadataContext) { Name = "app" };
 		application.UsageError += (_, e) =>
 		{
 			usageErrorEventArgs = e;

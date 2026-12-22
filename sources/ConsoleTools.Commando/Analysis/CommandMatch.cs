@@ -5,74 +5,83 @@ namespace DustInTheWind.ConsoleTools.Commando.Analysis;
 
 internal class CommandMatch
 {
-	private readonly List<ParameterMatch> parameterMatches = new();
+	private readonly string commandName;
+	private readonly ICliSyntax cliSyntax;
+	private readonly TokenBinding tokenBinding;
 
-	public CommandMatchType MatchType { get; private set; }
+	public CommandMatchType MatchType { get; }
 
 	public CommandMetadata Command { get; }
 
-	public List<ParameterMatch> UnmatchedMandatoryParameters { get; } = new();
+	/// <summary>
+	/// The mandatory parameters that the command line does not provide, written as the user types them.
+	/// </summary>
+	public List<string> MissingParameterNames { get; } = new();
 
-	public UnusedArguments UnusedArguments { get; }
+	public IReadOnlyList<string> UnusedArguments => tokenBinding.UnusedArguments;
 
-	public CommandMatch(XCommand xCommand, CommandMetadata commandMetadata)
+	/// <summary>
+	/// The usage error that stops the command line from being bound to the command, like an option given without
+	/// the value it needs, or <c>null</c> when there is none.
+	/// </summary>
+	public CommandUsageException Error => tokenBinding.Error;
+
+	/// <param name="commandName">The name of the command, as typed on the command line.</param>
+	/// <param name="tokens">The tokens that follow the command name.</param>
+	/// <param name="commandMetadata">The command to match.</param>
+	/// <param name="cliSyntax">The syntax of the command line.</param>
+	public CommandMatch(string commandName, IReadOnlyList<CommandLineToken> tokens, CommandMetadata commandMetadata, ICliSyntax cliSyntax)
 	{
-		if (xCommand == null)
-			throw new ArgumentNullException(nameof(xCommand));
+		if (tokens == null)
+			throw new ArgumentNullException(nameof(tokens));
+
 		Command = commandMetadata ?? throw new ArgumentNullException(nameof(commandMetadata));
+		this.cliSyntax = cliSyntax ?? throw new ArgumentNullException(nameof(cliSyntax));
+		this.commandName = commandName;
 
-		//xCommand.Reset();
-		UnusedArguments = new UnusedArguments(xCommand.Arguments);
+		List<ParameterMetadata> parameters = Command.EnumerateParameters().ToList();
+		tokenBinding = new TokenBinding(commandName, tokens, parameters, cliSyntax);
 
-		AnalyzeParameters();
+		MatchType = ComputeMatchType(parameters);
 	}
 
-	private void AnalyzeParameters()
+	private CommandMatchType ComputeMatchType(List<ParameterMetadata> parameters)
 	{
-		IEnumerable<ParameterMatch> parameterMatchEnumeration = Command.EnumerateParameters()
-			.Select(x => new ParameterMatch(x, UnusedArguments));
+		if (tokenBinding.Error != null)
+			return CommandMatchType.NoMatch;
 
-		bool hasUnmatchedMandatory = false;
-		bool hasUnmatchedOptional = false;
+		List<ParameterMetadata> unmatchedParameters = parameters
+			.Where(x => !tokenBinding.Values.ContainsKey(x))
+			.ToList();
 
-		foreach (ParameterMatch parameterMatch in parameterMatchEnumeration)
-		{
-			parameterMatches.Add(parameterMatch);
+		IEnumerable<string> missingParameterNames = unmatchedParameters
+			.Where(x => x.IsMandatory)
+			.Select(x => cliSyntax.FormatParameterName(x));
 
-			if (!parameterMatch.IsMatch)
-			{
-				if (parameterMatch.IsMandatory)
-				{
-					UnmatchedMandatoryParameters.Add(parameterMatch);
-					hasUnmatchedMandatory = true;
-				}
-				else
-				{
-					hasUnmatchedOptional = true;
-				}
-			}
-		}
+		MissingParameterNames.AddRange(missingParameterNames);
 
-		if (hasUnmatchedMandatory)
-			MatchType = CommandMatchType.NoMatch;
-		else if (hasUnmatchedOptional)
-			MatchType = CommandMatchType.Partial;
-		else
-			MatchType = CommandMatchType.Full;
+		if (MissingParameterNames.Count > 0)
+			return CommandMatchType.NoMatch;
+
+		if (unmatchedParameters.Count > 0)
+			return CommandMatchType.Partial;
+
+		return CommandMatchType.Full;
 	}
 
 	public void SetParameters(object consoleCommand)
 	{
-		IEnumerable<ParameterMatch> validParameters = parameterMatches.Where(x => x.IsMatch);
-
-		try
+		foreach ((ParameterMetadata parameter, List<string> values) in tokenBinding.Values)
 		{
-			foreach (ParameterMatch parameterMatch in validParameters)
-				parameterMatch.SetParameter(consoleCommand);
-		}
-		catch (InvalidParameterValueException ex) when (ex.CommandName == null && Command.Name != null)
-		{
-			throw new InvalidParameterValueException(Command.Name, ex.ParameterName, ex.Value, ex.InnerException);
+			try
+			{
+				parameter.SetValues(consoleCommand, values);
+			}
+			catch (InvalidParameterValueException ex) when (ex.CommandName == null)
+			{
+				string parameterName = cliSyntax.FormatParameterName(parameter);
+				throw new InvalidParameterValueException(commandName, parameterName, ex.Value, ex.InnerException);
+			}
 		}
 	}
 }

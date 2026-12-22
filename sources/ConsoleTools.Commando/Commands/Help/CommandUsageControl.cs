@@ -91,8 +91,8 @@ internal class CommandUsageControl
 
 		foreach (CommandParameterInfo parameter in NamedParameters)
 		{
-			string fullName = "--" + parameter.Name;
-			string shortName = "-" + parameter.ShortName;
+			string fullName = parameter.CommandLineName;
+			string shortName = parameter.CommandLineShortName;
 			string isOptional = parameter.IsMandatory
 				? null
 				: "(?)";
