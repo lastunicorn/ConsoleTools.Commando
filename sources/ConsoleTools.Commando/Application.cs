@@ -47,7 +47,17 @@ public class Application
 		}
 	}
 
-	public async Task RunAsync(string[] args)
+	/// <summary>
+	/// Runs the command selected by the command line, then displays its views.
+	/// </summary>
+	/// <param name="args">The arguments of the command line.</param>
+	/// <returns>
+	/// The exit code of the run, also written to <see cref="Environment.ExitCode"/> when the run fails.
+	/// A successful run returns the current <see cref="Environment.ExitCode"/>, 0 unless the command set it.
+	/// A failed run returns <see cref="UnhandledApplicationExceptionEventArgs.ExitCode"/>, 1 unless the
+	/// <see cref="UnhandledApplicationException"/> handler changed it.
+	/// </returns>
+	public async Task<int> RunAsync(string[] args)
 	{
 		try
 		{
@@ -55,6 +65,8 @@ public class Application
 
 			XCommand xCommand = cliSyntax.Parse(args);
 			await commandRouter.Execute(xCommand);
+
+			return Environment.ExitCode;
 		}
 		catch (Exception ex)
 		{
@@ -69,6 +81,9 @@ public class Application
 				CustomConsole.WriteLineError(ex.Message);
 #endif
 			}
+
+			Environment.ExitCode = eventArgs.ExitCode;
+			return eventArgs.ExitCode;
 		}
 		finally
 		{

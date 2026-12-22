@@ -47,6 +47,7 @@ To use another container, reference `ConsoleTools.Commando` and `ConsoleTools.Co
 - **Flexible syntax** - `--name value`, `--name=value`, `--name:value`, `/name`, `-n`, collapsed short flags like `-abc`, and `--` to treat the rest as operands.
 - **Replaceable parser** - the parsing is behind the `ICliSyntax` interface, implemented by the `ConsoleTools.Commando.Parsing` package.
 - **Application events** - `Starting`, `Ended` and `UnhandledApplicationException`.
+- **Exit code** - a failed run exits with code 1, or the code chosen by the `UnhandledApplicationException` handler. `RunAsync` returns it.
 
 ## Quick Start
 
@@ -104,7 +105,7 @@ Application application = ApplicationBuilder.Create()
     .RegisterCommandsFrom(typeof(ReadFileCommand).Assembly) // The assembly containing your commands.
     .Build();
 
-await application.RunAsync(args);
+return await application.RunAsync(args);
 ```
 
 Then run `app read --file notes.txt`, or `app help` to see the available commands.

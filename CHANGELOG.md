@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- [bugfix] A failed run exits with code 1 instead of 0, whether the UnhandledApplicationException
+  handler handles the exception or not: Application.RunAsync sets Environment.ExitCode.
+- [new] UnhandledApplicationExceptionEventArgs.ExitCode: the handler can choose the exit code of a
+  failed run, 1 by default. It replaces the Environment.ExitCode set by the handler, so a handler
+  that chose a code through Environment.ExitCode must set ExitCode instead.
+- [change] Application.RunAsync returns the exit code (Task<int> instead of Task), so Main can be
+  written as `return await application.RunAsync(args);`.
+
 ## v3.0.0-alpha.2
 
 - [none] The ConsoleTools.Commando.Setup.Microsoft package moved to its own repository:

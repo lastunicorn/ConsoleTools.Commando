@@ -79,6 +79,9 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
    - The `IConsoleCommand<T>` result (the view model) goes to every `IView<T>` whose type argument is exactly that view model type. `ViewMetadata.IsViewFor` ignores inheritance.
    - For a non-generic `IConsoleCommand`, the command object itself is passed as the view model.
    - `ViewBase<T>` extends `EnhancedConsole`, which provides the console output helpers.
+6. **Exit code**: `RunAsync` returns the exit code (`Task<int>`).
+   - A successful run returns `Environment.ExitCode` unchanged: 0, unless the command set it.
+   - `RunAsync` catches every exception, usage errors such as `UnknownCommandException` included. It raises `UnhandledApplicationException`, and writes the error to the console unless the handler sets `IsHandled`. Then it writes `UnhandledApplicationExceptionEventArgs.ExitCode` (1 unless the handler changes it) to `Environment.ExitCode`, and returns it.
 
 ### Declaring commands
 
@@ -104,13 +107,15 @@ The adapters are near-copies. Any change to the core that affects registration o
 
 ## Conventions
 
-- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the parser (`Tests/Parsing`) and the router (`Tests/Routing`). Each scenario is its own class.
+- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the parser (`Tests/Parsing`), the router (`Tests/Routing`) and the exit code of `Application.RunAsync` (`Tests/Running`). Each scenario is its own class.
   - Parser tests are named `CommandParser_Having<Scenario>_Tests`. The constructor parses the args, and the tests are named `WhenParsed_Then<Expectation>`.
   - Router tests are named `CommandRouter_Having<Scenario>_Tests`:
     - They implement `IAsyncLifetime`. `InitializeAsync` builds a `MetadataContext` by hand, adding `CommandMetadata` for private nested command classes, and runs `CommandRouter.Execute`.
     - Commands are created by `CommandFactoryStub` (plain `Activator.CreateInstance`), which keeps the created command for assertions.
     - Tests are named `WhenExecuted_Then<Expectation>`.
     - No help command is registered there, so an empty `XCommand` cannot be routed in these tests.
+  - Application tests are named `Application_Having<Scenario>_Tests`. They are built like the router tests, but `InitializeAsync` creates an `Application` over the router and runs `RunAsync`. The tests are named `WhenRun_Then<Expectation>`.
+    - `Environment.ExitCode` belongs to the whole process, so they all belong to `ExitCodeCollection`, which keeps them from running in parallel. They reset it to 0 in `InitializeAsync` and in `DisposeAsync`.
   - `Parsing` exposes its internals to the test assembly through `InternalsVisibleTo`.
 - **License**: MIT (`LICENSE`). Source and project files have no license header. Don't add one.
 

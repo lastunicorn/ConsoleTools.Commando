@@ -23,7 +23,7 @@ Application application = ApplicationBuilder.Create()
     .RegisterCommandsFrom(typeof(DummyCommand).Assembly) // Provide here the assembly containing your commands.
     .Build();
 
-await application.RunAsync(args);
+return await application.RunAsync(args);
 ```
 
 ## Step 3 - Create your commands.
