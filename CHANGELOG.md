@@ -1,4 +1,4 @@
-# ConsoleTools Commando
+# ConsoleTools.Commando
 
 ## Unreleased
 
@@ -35,6 +35,8 @@
 - [none] Removed the msbuild release project and the files that held the version (doc/readme.txt,
   doc/version-management.md): the version comes from the tag.
 - [none] Rewrote CLAUDE.md from the shared template. It imports doc/code-conventions.md.
+- [none] The product name is ConsoleTools.Commando, like the package ID, instead of
+  ConsoleTools Commando.
 
 ## v3.0.0-alpha
 

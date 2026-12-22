@@ -4,7 +4,7 @@
 		<AssemblyName>DustInTheWind.$(MSBuildProjectName)</AssemblyName>
 		<RootNamespace>DustInTheWind.$(MSBuildProjectName.Replace(" ", "_"))</RootNamespace>
 		<PackageId>$(MSBuildProjectName)</PackageId>
-		<Description>A plug-in package for Console Tools Commando. Contains the algorithm for parsing the console commands typed by the user.</Description>
+		<Description>A plug-in package for ConsoleTools.Commando. Contains the algorithm for parsing the console commands typed by the user.</Description>
 		<PackageTags>consoletools commando console cli command-line parsing csharp</PackageTags>
 	</PropertyGroup>
 

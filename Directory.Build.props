@@ -9,7 +9,7 @@
 	<PropertyGroup>
 		<Company>Dust in the Wind</Company>
 		<Authors>Dust in the Wind</Authors>
-		<Product>ConsoleTools Commando</Product>
+		<Product>ConsoleTools.Commando</Product>
 		<Copyright>Copyright © 2022-2026 Dust in the Wind</Copyright>
 		<Version>0.0.0.0</Version>
 		<NeutralLanguage>en</NeutralLanguage>
