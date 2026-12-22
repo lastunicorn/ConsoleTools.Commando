@@ -32,6 +32,8 @@
   on pull requests, with read-only permissions.
 - [none] The packages are published to nuget.org by a GitHub workflow when a version tag is pushed,
   like v3.0.0 or v3.0.0-alpha.2, together with their symbol packages (.snupkg).
+- [none] Removed the msbuild release project and the files that held the version (doc/readme.txt,
+  doc/version-management.md): the version comes from the tag.
 
 ## v3.0.0-alpha
 
