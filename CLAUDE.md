@@ -26,7 +26,8 @@ dotnet test sources/ConsoleTools.Commando.sln
 dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.csproj --filter "FullyQualifiedName~CommandParser_HavingTwoFlags_Tests"
 ```
 
-- Library projects set `GeneratePackageOnBuild=true`, so every build also writes `.nupkg` files to `bin/`.
+- Library projects set `GeneratePackageOnBuild=true`, so every build also writes `.nupkg` files to `bin/`. No `.csproj` sets a `<Version>`, so local packages come out as `1.0.0`. Only the release project passes the real version.
+- Shared package metadata (authors, license, icon) is in `sources/Directory.Build.props`.
 - CI (`.github/workflows/netframework.yml`) runs restore, then a Release build, then tests on `windows-latest`.
 - Release: on Windows, run `msbuild release/ConsoleTools.Commando.proj` from a VS Developer Command Prompt. It collects the packages into `release/output/`. Keep the version the same in three places: `release/ConsoleTools.Commando.proj`, `doc/readme.txt` and `doc/changelog.txt` (see `release/README.md`).
 
@@ -36,30 +37,35 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
 
 `Application.RunAsync(string[] args)` drives this pipeline:
 
-1. **Syntax (`ICliSyntax` → `XCommand`)**: `CliSyntax` (in the `Parsing` project) turns `args` into an `XCommand`. That holds `Name` (the verb), `Action` (a sub-verb) and an ordered list of `XArgument(name, value)`. Named arguments are options or flags. Unnamed arguments are operands. The core library defines only the `Syntax/` contract, so the parser can be replaced (`ApplicationBuilder.UseCommandParser`).
+1. **Syntax (`ICliSyntax` → `XCommand`)**: `CliSyntax` (in the `Parsing` project) turns `args` into an `XCommand`. That holds `Name` (the verb) and an ordered list of `XArgument(name, value)`. Named arguments are options or flags. Unnamed arguments are operands. There is no sub-verb: `XCommand.Action` and the half-built action detection were removed in 8c73efc. The core library defines only the `Syntax/` contract, so the parser can be replaced. Each adapter's `ApplicationBuilder` provides the hook.
    - Token rules (`ChunkAnalysis`, `ArgumentEnumerator`):
      - `--long`, `/long` and `-s` start a named argument. `-abc` expands into collapsed short flags.
      - A value can follow the name after `:`, `=` or a space.
      - A bare `--` makes every following token an operand.
-     - The first unnamed token becomes `XCommand.Name` and the second becomes `Action`.
+     - The first token becomes `XCommand.Name` only if it is unnamed and not forced to be an operand by `--` (`TextCommandAnalysis`). Every later unnamed token is an operand.
    - `doc/syntax.txt` gives the full syntax rules.
 2. **Metadata (`Metadata/`)**:
    - At setup, `MetadataContext` scans assemblies by reflection. A type is a command if it is a non-abstract class implementing `IConsoleCommand` (`CommandKind.WithoutResult`) or `IConsoleCommand<T>` (`CommandKind.WithResult`). A type is a view if it implements `IView<T>`.
-   - The Commando assembly is always loaded, so the built-in `Commands/Help/HelpCommand` is always registered.
+   - The built-in `Commands/Help/HelpCommand` lives in the Commando assembly. It is registered only if the setup loads that assembly too, which `MetadataContext` does not do on its own.
+   - A command class with no command attribute counts as anonymous (`Name == null`). `Enabled = false` hides a command entirely, as `Commands/Empty/EmptyConsoleCommand` does.
    - The context is `Freeze()`d when the app is built. Any later load or change throws `ObjectFrozenException`.
-3. **Analysis (`Analysis/`)**: `RequestAnalysis` checks every `CommandMetadata` against the `XCommand`.
-   - Each command gets a `CommandMatch`. A name or action mismatch means no match. Otherwise each parameter gets a `ParameterMatch`, which pops arguments out of a shared `UnusedArguments` pool:
+3. **Analysis (`Analysis/`)**: `RequestAnalysis` picks the candidates, then `CommandsAnalysis` matches each one against the `XCommand`.
+   - Candidates:
+     - If `XCommand.Name` is set, the candidates are the enabled commands with exactly that name.
+     - If it is not set, the candidates are the anonymous commands.
+     - So an anonymous command is reached only when the first token is not a bare word (for example `app --text x` or `app -- file.txt`). `app file.txt` looks for a command named `file.txt`.
+   - Each candidate gets a `CommandMatch`, with its own `UnusedArguments` pool. Each parameter gets a `ParameterMatch`. It first tries an option, then an operand:
      - named parameters match by `Name`, then by `ShortName`;
-     - anonymous parameters match by 1-based `Order` among the unnamed arguments.
+     - anonymous parameters match by 1-based `Order`, counted over the operands in their original order. A used operand keeps its slot, so the positions of the others do not shift.
    - Resolution order:
      1. exactly one full match wins;
      2. otherwise exactly one partial match (only optional parameters unmatched) wins;
      3. otherwise a name-only match throws `ParameterMissingException`;
      4. several candidates throw `MultipleCommandsMatchException`;
      5. no candidate throws `UnknownCommandException`.
-   - An empty `XCommand` is routed to the help command.
+   - An empty `XCommand` is routed to `Commands.GetHelpCommand()`, the first loaded `[HelpCommand]`.
 4. **Routing (`Routing/CommandRouter`)**:
-   - The router creates the command through `ICommandFactory`, which resolves it from the DI container.
+   - The router creates the command and its views through `ICommandFactory` (`Create` and `CreateView`), which resolves them from the DI container.
    - It sets the matched properties through `ParameterMetadata.SetValue`. That converts the string with a `TypeConverter`, with special handling for `Encoding` and lists.
    - It then raises `CommandCreated`. `Application` uses this event to warn about leftover arguments.
    - Finally it calls `Execute()`. For `IConsoleCommand<T>` it calls `Execute()` by reflection, because the type argument is unknown at compile time.
@@ -71,9 +77,9 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
 ### Declaring commands
 
 - Command attributes (all derive from `CommandAttribute`):
-  - `[NamedCommand("name", Action = ..., Description = ...)]`
+  - `[NamedCommand("name", Description = ..., Enabled = ...)]`
   - `[AnonymousCommand]`
-  - `[HelpCommand("help")]` replaces the built-in help command.
+  - `[HelpCommand("help")]` derives from `NamedCommand` and marks the help command. The built-in one uses it.
   - `[CommandOrder]` sets the order separately.
 - Parameter attributes (both derive from `CommandParameterAttribute`):
   - `[NamedParameter("name", ShortName = 'n')]`
@@ -92,8 +98,13 @@ The adapters are near-copies. Any change to the core that affects registration o
 
 ## Conventions
 
-- **Tests**: tests use xUnit with FluentAssertions. So far they cover only the parser (`Tests/Parsing`).
-  - Each scenario is its own class, named `CommandParser_Having<Scenario>_Tests`. The constructor parses the args, and the `[Fact]`s are named `WhenParsed_Then<Expectation>`.
+- **Tests**: tests use xUnit with FluentAssertions. They cover the parser (`Tests/Parsing`) and the router (`Tests/Routing`). Each scenario is its own class.
+  - Parser tests are named `CommandParser_Having<Scenario>_Tests`. The constructor parses the args, and the tests are named `WhenParsed_Then<Expectation>`.
+  - Router tests are named `CommandRouter_Having<Scenario>_Tests`:
+    - They implement `IAsyncLifetime`. `InitializeAsync` builds a `MetadataContext` by hand, adding `CommandMetadata` for private nested command classes, and runs `CommandRouter.Execute`.
+    - Commands are created by `CommandFactoryStub` (plain `Activator.CreateInstance`), which keeps the created command for assertions.
+    - Tests are named `WhenExecuted_Then<Expectation>`.
+    - No help command is registered there, so an empty `XCommand` cannot be routed in these tests.
   - `Parsing` exposes its internals to the test assembly through `InternalsVisibleTo`.
 - **License headers**: files in `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` have no GPL license header. The headers were removed on purpose (commit 34ff129). The Tests project still has them.
 - **Docs**: the Markdown docs in `doc/` predate several renames. They still use the old names `ICommand`, `ICommandParser`, `CommandRequest` and `DefaultCommandAttribute`. The current names are `IConsoleCommand`/`IConsoleCommand<T>`, `ICliSyntax`, `XCommand` and `AnonymousCommandAttribute`. Trust the code over the docs.
