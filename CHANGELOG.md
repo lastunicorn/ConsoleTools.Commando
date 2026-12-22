@@ -28,7 +28,7 @@
 - [none] The tests use xUnit v3.
 - [none] Replaced the Rider settings with the shared ConsoleTools.Commando.sln.DotSettings.
 - [none] Added doc/code-conventions.md with the C# conventions.
-- [none] The build workflow comes from the shared template: it runs on every push to main, no longer
+- [none] The build workflow comes from the shared template: it runs on every push to master, no longer
   on pull requests, with read-only permissions.
 - [none] The packages are published to nuget.org by a GitHub workflow when a version tag is pushed,
   like v3.0.0 or v3.0.0-alpha.2, together with their symbol packages (.snupkg).
@@ -39,6 +39,7 @@
   ConsoleTools Commando.
 - [none] Rewrote README.md from the shared template: badges, installation through the setup
   packages, runtime requirements, features, quick start, demo projects and license.
+- [none] The default branch is master instead of main, like in the setup repositories.
 
 ## v3.0.0-alpha
 
