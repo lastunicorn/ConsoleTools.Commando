@@ -27,6 +27,7 @@
   csharp.
 - [none] The tests use xUnit v3.
 - [none] Replaced the Rider settings with the shared ConsoleTools.Commando.sln.DotSettings.
+- [none] Added doc/code-conventions.md with the C# conventions.
 
 ## v3.0.0-alpha
 
