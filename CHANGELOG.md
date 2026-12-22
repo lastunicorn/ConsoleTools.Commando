@@ -21,6 +21,10 @@
 - [none] Reformatted the C# files with tabs, as .editorconfig asks.
 - [none] The packages also contain CHANGELOG.md, and their release notes come from releasenotes.txt.
 - [none] The packages show the repository README instead of their own outdated copy.
+- [none] The packages include SourceLink information, so a debugger can step into the library code.
+  A build no longer creates the packages: they are created by dotnet pack.
+- [none] New package tags: consoletools, commando, console, cli, command-line, mvvm (or parsing),
+  csharp.
 
 ## v3.0.0-alpha
 

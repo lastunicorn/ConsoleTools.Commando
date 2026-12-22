@@ -1,22 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-    <PropertyGroup>
-        <TargetFramework>net8.0</TargetFramework>
-        <AssemblyName>DustInTheWind.ConsoleTools.Commando.Parsing</AssemblyName>
-        <RootNamespace>DustInTheWind.ConsoleTools.Commando.Parsing</RootNamespace>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-        <PackageId>ConsoleTools.Commando.Parsing</PackageId>
-        <Description>A plug-in package for Console Tools Commando. Contains the algorithm for parsing the console commands typed by the user.</Description>
-        <PackageTags>console;mvvm;command;command-line;cli;command-line-interface;parsing;command-texts</PackageTags>
-    </PropertyGroup>
+	<PropertyGroup>
+		<AssemblyName>DustInTheWind.$(MSBuildProjectName)</AssemblyName>
+		<RootNamespace>DustInTheWind.$(MSBuildProjectName.Replace(" ", "_"))</RootNamespace>
+		<PackageId>$(MSBuildProjectName)</PackageId>
+		<Description>A plug-in package for Console Tools Commando. Contains the algorithm for parsing the console commands typed by the user.</Description>
+		<PackageTags>consoletools commando console cli command-line parsing csharp</PackageTags>
+	</PropertyGroup>
 
-    <ItemGroup>
-        <ProjectReference Include="..\ConsoleTools.Commando\ConsoleTools.Commando.csproj" />
-    </ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
+	</ItemGroup>
 
-    <ItemGroup>
-        <InternalsVisibleTo Include="DustInTheWind.ConsoleTools.Commando.Tests" />
-    </ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\ConsoleTools.Commando\ConsoleTools.Commando.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="DustInTheWind.ConsoleTools.Commando.Tests" />
+	</ItemGroup>
 
 </Project>

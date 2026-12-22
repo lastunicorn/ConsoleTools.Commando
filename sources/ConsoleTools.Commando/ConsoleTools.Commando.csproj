@@ -1,34 +1,32 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
-    <PropertyGroup>
-        <TargetFramework>net8.0</TargetFramework>
-        <AssemblyName>DustInTheWind.ConsoleTools.Commando</AssemblyName>
-        <RootNamespace>DustInTheWind.ConsoleTools.Commando</RootNamespace>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-        <PackageId>ConsoleTools.Commando</PackageId>
-        <Description>An MVVM presentation layer framework that helps you create a CLI (command line interface).</Description>
-        <PackageTags>console;mvvm;command;command-line;cli;command-line-interface</PackageTags>
-    </PropertyGroup>
+	<PropertyGroup>
+		<AssemblyName>DustInTheWind.$(MSBuildProjectName)</AssemblyName>
+		<RootNamespace>DustInTheWind.$(MSBuildProjectName.Replace(" ", "_"))</RootNamespace>
+		<PackageId>$(MSBuildProjectName)</PackageId>
+		<Description>An MVVM presentation layer framework that helps you create a CLI (command line interface).</Description>
+		<PackageTags>consoletools commando console cli command-line mvvm csharp</PackageTags>
+	</PropertyGroup>
 
-    <ItemGroup>
-        <PackageReference Include="ConsoleTools.Controls.Menus" />
-        <PackageReference Include="ConsoleTools.Controls.Tables" />
-    </ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="ConsoleTools.Controls.Menus" />
+		<PackageReference Include="ConsoleTools.Controls.Tables" />
+		<PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
+	</ItemGroup>
 
-    <ItemGroup>
-      <Compile Update="Resources.Designer.cs">
-        <DesignTime>True</DesignTime>
-        <AutoGen>True</AutoGen>
-        <DependentUpon>Resources.resx</DependentUpon>
-      </Compile>
-    </ItemGroup>
+	<ItemGroup>
+		<Compile Update="Resources.Designer.cs">
+			<DesignTime>True</DesignTime>
+			<AutoGen>True</AutoGen>
+			<DependentUpon>Resources.resx</DependentUpon>
+		</Compile>
+	</ItemGroup>
 
-    <ItemGroup>
-      <EmbeddedResource Update="Resources.resx">
-        <Generator>ResXFileCodeGenerator</Generator>
-        <LastGenOutput>Resources.Designer.cs</LastGenOutput>
-      </EmbeddedResource>
-    </ItemGroup>
+	<ItemGroup>
+		<EmbeddedResource Update="Resources.resx">
+			<Generator>ResXFileCodeGenerator</Generator>
+			<LastGenOutput>Resources.Designer.cs</LastGenOutput>
+		</EmbeddedResource>
+	</ItemGroup>
 
 </Project>

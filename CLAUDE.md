@@ -26,12 +26,12 @@ dotnet test ConsoleTools.Commando.slnx
 dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.csproj --filter "FullyQualifiedName~CommandParser_HavingTwoFlags_Tests"
 ```
 
-- Library projects set `GeneratePackageOnBuild=true`, so every build also writes `.nupkg` files to `bin/`. No `.csproj` sets a `<Version>`, so local packages come out as `1.0.0`. Only the release project passes the real version.
-- Shared package metadata (authors, license, icon) is in `Directory.Build.props`.
+- A build doesn't create packages: run `dotnet pack` on a library project. `Directory.Build.props` sets `Version` to `0.0.0.0`, so local packages come out as `0.0.0` unless `-p:Version=...` is passed.
+- `Directory.Build.props` holds the shared build settings (`net8.0`, nullable disabled, implicit usings) and the shared package metadata (authors, license, icon, README, changelog, release notes from `releasenotes.txt`). Each library `.csproj` sets only its names (`DustInTheWind.$(MSBuildProjectName)`, package ID `$(MSBuildProjectName)`), `Description`, `PackageTags` and references.
 - Package versions are managed centrally in `Directory.Packages.props`. A `PackageReference` in a `.csproj` has no `Version` (that is error NU1008).
 - `global.json` requires the .NET 10 SDK (any 10.0.x). It builds the `net8.0` projects too.
 - CI (`.github/workflows/build-master.yml`) runs on `ubuntu-latest` with .NET 8 and 10. It restores using the root `nuget.config` (nuget.org only), builds in Release, runs the tests against that build and uploads the `.trx` results as an artifact.
-- Release: on Windows, run `msbuild release/ConsoleTools.Commando.proj` from a VS Developer Command Prompt. It collects the packages into `release/output/`. Keep the version the same in three places: `release/ConsoleTools.Commando.proj`, `doc/readme.txt` and `CHANGELOG.md` (see `release/README.md`).
+- Release: the old `msbuild release/ConsoleTools.Commando.proj` process no longer works, because it collected the packages created by the build. Until a publish workflow replaces it, create the packages with `dotnet pack <library>.csproj -c Release -p:Version=<version>`.
 
 ## Architecture
 
