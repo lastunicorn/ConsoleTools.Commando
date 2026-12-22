@@ -28,6 +28,8 @@
 - [none] The tests use xUnit v3.
 - [none] Replaced the Rider settings with the shared ConsoleTools.Commando.sln.DotSettings.
 - [none] Added doc/code-conventions.md with the C# conventions.
+- [none] The build workflow comes from the shared template: it runs on every push to main, no longer
+  on pull requests, with read-only permissions.
 
 ## v3.0.0-alpha
 
