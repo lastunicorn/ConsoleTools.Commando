@@ -7,8 +7,8 @@
 /// </summary>
 public class HelpCommandAttribute : NamedCommandAttribute
 {
-    public HelpCommandAttribute(string name)
-        : base(name)
-    {
-    }
+	public HelpCommandAttribute(string name)
+		: base(name)
+	{
+	}
 }

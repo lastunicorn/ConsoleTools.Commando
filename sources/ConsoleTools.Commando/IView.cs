@@ -6,5 +6,5 @@
 /// <typeparam name="TViewModel">The data to be displayed.</typeparam>
 public interface IView<in TViewModel>
 {
-    void Display(TViewModel viewModel);
+	void Display(TViewModel viewModel);
 }

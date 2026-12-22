@@ -7,29 +7,29 @@ namespace DustInTheWind.ConsoleTools.Commando.Tests.Parsing;
 
 public class CommandParser_HavingNullArgsArray_Tests
 {
-    private readonly XCommand xCommand;
+	private readonly XCommand xCommand;
 
-    public CommandParser_HavingNullArgsArray_Tests()
-    {
-        CliSyntax cliSyntax = new();
-        xCommand = cliSyntax.Parse(null);
-    }
+	public CommandParser_HavingNullArgsArray_Tests()
+	{
+		CliSyntax cliSyntax = new();
+		xCommand = cliSyntax.Parse(null);
+	}
 
-    [Fact]
-    public void WhenParsed_ThenGenericCommandContainsNullVerb()
-    {
-        xCommand.Name.Should().BeNull();
-    }
+	[Fact]
+	public void WhenParsed_ThenGenericCommandContainsNullVerb()
+	{
+		xCommand.Name.Should().BeNull();
+	}
 
-    [Fact]
-    public void WhenParsed_ThenGenericCommandContainsEmptyOptionsList()
-    {
-        xCommand.NamedArguments.Should().BeEmpty();
-    }
+	[Fact]
+	public void WhenParsed_ThenGenericCommandContainsEmptyOptionsList()
+	{
+		xCommand.NamedArguments.Should().BeEmpty();
+	}
 
-    [Fact]
-    public void WhenParsed_ThenGenericCommandContainsEmptyOperandsList()
-    {
-        xCommand.UnnamedArguments.Should().BeEmpty();
-    }
+	[Fact]
+	public void WhenParsed_ThenGenericCommandContainsEmptyOperandsList()
+	{
+		xCommand.UnnamedArguments.Should().BeEmpty();
+	}
 }

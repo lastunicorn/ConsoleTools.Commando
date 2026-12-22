@@ -5,10 +5,10 @@
 /// </summary>
 public class MultipleCommandsMatchException : Exception
 {
-    private const string DefaultMessage = "Multiple commands match the provided parameters.";
+	private const string DefaultMessage = "Multiple commands match the provided parameters.";
 
-    public MultipleCommandsMatchException()
-        : base(DefaultMessage)
-    {
-    }
+	public MultipleCommandsMatchException()
+		: base(DefaultMessage)
+	{
+	}
 }

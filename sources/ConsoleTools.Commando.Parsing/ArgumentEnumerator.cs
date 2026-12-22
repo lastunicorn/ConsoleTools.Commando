@@ -4,140 +4,140 @@ namespace DustInTheWind.ConsoleTools.Commando.Parsing;
 
 internal class ArgumentEnumerator : IEnumerator<Argument>
 {
-    private readonly IEnumerable<string> args;
+	private readonly IEnumerable<string> args;
 
-    private IEnumerator<string> argsEnumerator;
+	private IEnumerator<string> argsEnumerator;
 
-    private readonly Queue<Argument> extractedArguments = new();
+	private readonly Queue<Argument> extractedArguments = new();
 
-    private bool forceToBeOperand;
+	private bool forceToBeOperand;
 
-    private Argument previousArgument;
+	private Argument previousArgument;
 
-    public ArgumentEnumerator(IEnumerable<string> args)
-    {
-        this.args = args ?? throw new ArgumentNullException(nameof(args));
-        argsEnumerator = this.args.GetEnumerator();
-    }
+	public ArgumentEnumerator(IEnumerable<string> args)
+	{
+		this.args = args ?? throw new ArgumentNullException(nameof(args));
+		argsEnumerator = this.args.GetEnumerator();
+	}
 
-    public bool MoveNext()
-    {
-        while (true)
-        {
-            if (!TryExtractNextArgument(out Argument argument))
-            {
-                if (previousArgument != null)
-                {
-                    Current = previousArgument;
-                    previousArgument = null;
-                    return true;
-                }
+	public bool MoveNext()
+	{
+		while (true)
+		{
+			if (!TryExtractNextArgument(out Argument argument))
+			{
+				if (previousArgument != null)
+				{
+					Current = previousArgument;
+					previousArgument = null;
+					return true;
+				}
 
-                Current = null;
-                return false;
-            }
+				Current = null;
+				return false;
+			}
 
-            if (argument.IsNamedArgument)
-            {
-                if (previousArgument != null)
-                {
-                    Current = previousArgument;
-                    previousArgument = argument.Value == null ? argument : null;
+			if (argument.IsNamedArgument)
+			{
+				if (previousArgument != null)
+				{
+					Current = previousArgument;
+					previousArgument = argument.Value == null ? argument : null;
 
-                    if (argument.Value != null)
-                        extractedArguments.Enqueue(argument);
+					if (argument.Value != null)
+						extractedArguments.Enqueue(argument);
 
-                    return true;
-                }
+					return true;
+				}
 
-                if (argument.Value != null)
-                {
-                    Current = argument;
-                    return true;
-                }
+				if (argument.Value != null)
+				{
+					Current = argument;
+					return true;
+				}
 
-                previousArgument = argument;
-            }
-            else
-            {
-                if (previousArgument != null)
-                {
-                    Current = new Argument
-                    {
-                        Name = previousArgument.Name,
-                        Value = argument.Value
-                    };
-                    previousArgument = null;
-                    return true;
-                }
+				previousArgument = argument;
+			}
+			else
+			{
+				if (previousArgument != null)
+				{
+					Current = new Argument
+					{
+						Name = previousArgument.Name,
+						Value = argument.Value
+					};
+					previousArgument = null;
+					return true;
+				}
 
-                Current = argument;
-                return true;
-            }
-        }
-    }
+				Current = argument;
+				return true;
+			}
+		}
+	}
 
-    public void Reset()
-    {
-        argsEnumerator.Dispose();
-        argsEnumerator = args.GetEnumerator();
-        extractedArguments.Clear();
-        forceToBeOperand = false;
-        previousArgument = null;
-        Current = null;
-    }
+	public void Reset()
+	{
+		argsEnumerator.Dispose();
+		argsEnumerator = args.GetEnumerator();
+		extractedArguments.Clear();
+		forceToBeOperand = false;
+		previousArgument = null;
+		Current = null;
+	}
 
-    public Argument Current { get; private set; }
+	public Argument Current { get; private set; }
 
-    object IEnumerator.Current => Current;
+	object IEnumerator.Current => Current;
 
-    public void Dispose()
-    {
-        argsEnumerator.Dispose();
-    }
+	public void Dispose()
+	{
+		argsEnumerator.Dispose();
+	}
 
-    private bool TryExtractNextArgument(out Argument argument)
-    {
-        if (extractedArguments.Count > 0)
-        {
-            argument = extractedArguments.Dequeue();
-            return true;
-        }
+	private bool TryExtractNextArgument(out Argument argument)
+	{
+		if (extractedArguments.Count > 0)
+		{
+			argument = extractedArguments.Dequeue();
+			return true;
+		}
 
-        while (argsEnumerator.MoveNext())
-        {
-            string arg = argsEnumerator.Current;
+		while (argsEnumerator.MoveNext())
+		{
+			string arg = argsEnumerator.Current;
 
-            if (arg == "--")
-            {
-                forceToBeOperand = true;
-                continue;
-            }
+			if (arg == "--")
+			{
+				forceToBeOperand = true;
+				continue;
+			}
 
-            if (forceToBeOperand)
-            {
-                argument = new Argument
-                {
-                    Value = arg,
-                    IsForcedToBeAnonymous = true
-                };
-                return true;
-            }
+			if (forceToBeOperand)
+			{
+				argument = new Argument
+				{
+					Value = arg,
+					IsForcedToBeAnonymous = true
+				};
+				return true;
+			}
 
-            ChunkAnalysis chunkAnalysis = new(arg);
-            chunkAnalysis.Analyze();
+			ChunkAnalysis chunkAnalysis = new(arg);
+			chunkAnalysis.Analyze();
 
-            foreach (Argument newArgument in chunkAnalysis)
-                extractedArguments.Enqueue(newArgument);
+			foreach (Argument newArgument in chunkAnalysis)
+				extractedArguments.Enqueue(newArgument);
 
-            if (extractedArguments.Count > 0)
-            {
-                argument = extractedArguments.Dequeue();
-                return true;
-            }
-        }
+			if (extractedArguments.Count > 0)
+			{
+				argument = extractedArguments.Dequeue();
+				return true;
+			}
+		}
 
-        argument = null;
-        return false;
-    }
+		argument = null;
+		return false;
+	}
 }

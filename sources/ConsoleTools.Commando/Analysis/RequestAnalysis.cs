@@ -5,86 +5,88 @@ namespace DustInTheWind.ConsoleTools.Commando.Analysis;
 
 internal class RequestAnalysis
 {
-    private CommandMatch matchedCommandMatch;
+	private CommandMatch matchedCommandMatch;
 
-    public CommandMetadata MatchedCommand => matchedCommandMatch.Command;
-    
-    public UnusedArguments UnusedArguments => matchedCommandMatch.UnusedArguments;
+	public CommandMetadata MatchedCommand => matchedCommandMatch.Command;
 
-    public RequestMatchType MatchType { get; private set; }
+	public UnusedArguments UnusedArguments => matchedCommandMatch.UnusedArguments;
 
-    public List<ParameterMatch> UnmatchedMandatoryParameters { get; } = new();
+	public RequestMatchType MatchType { get; private set; }
 
-    public RequestAnalysis(XCommand xCommand, MetadataContext metadataContext)
-    {
-        if (xCommand == null) throw new ArgumentNullException(nameof(xCommand));
-        if (metadataContext == null) throw new ArgumentNullException(nameof(metadataContext));
+	public List<ParameterMatch> UnmatchedMandatoryParameters { get; } = new();
 
-        matchedCommandMatch = null;
-        MatchType = RequestMatchType.NoMatch;
+	public RequestAnalysis(XCommand xCommand, MetadataContext metadataContext)
+	{
+		if (xCommand == null)
+			throw new ArgumentNullException(nameof(xCommand));
+		if (metadataContext == null)
+			throw new ArgumentNullException(nameof(metadataContext));
 
-        if (xCommand.IsEmpty)
-        {
-            CommandMetadata commandMetadata = metadataContext.Commands.GetHelpCommand();
+		matchedCommandMatch = null;
+		MatchType = RequestMatchType.NoMatch;
 
-            matchedCommandMatch = new CommandMatch(xCommand, commandMetadata);
-            MatchType = RequestMatchType.Help;
-        }
-        else
-        {
-            IEnumerable<CommandMetadata> commandMetadataCollection = string.IsNullOrEmpty(xCommand.Name)
-                ? metadataContext.Commands.GetAllAnonymous()
-                : metadataContext.Commands.GetAllByName(xCommand.Name).ToList();
+		if (xCommand.IsEmpty)
+		{
+			CommandMetadata commandMetadata = metadataContext.Commands.GetHelpCommand();
 
-            Analyze(xCommand, commandMetadataCollection);
-        }
-    }
+			matchedCommandMatch = new CommandMatch(xCommand, commandMetadata);
+			MatchType = RequestMatchType.Help;
+		}
+		else
+		{
+			IEnumerable<CommandMetadata> commandMetadataCollection = string.IsNullOrEmpty(xCommand.Name)
+				? metadataContext.Commands.GetAllAnonymous()
+				: metadataContext.Commands.GetAllByName(xCommand.Name).ToList();
 
-    private void Analyze(XCommand xCommand, IEnumerable<CommandMetadata> commandMetadataCollection)
-    {
-        CommandsAnalysis commandsAnalysis = new(xCommand, commandMetadataCollection);
+			Analyze(xCommand, commandMetadataCollection);
+		}
+	}
 
-        switch (commandsAnalysis.FullMatches.Count)
-        {
-            case 0:
-                switch (commandsAnalysis.PartialMatches.Count)
-                {
-                    case 0:
-                        if (commandsAnalysis.NameMatches.Count > 0)
-                        {
-                            MatchType = RequestMatchType.OnlyName;
-                            UnmatchedMandatoryParameters.AddRange(commandsAnalysis.NameMatches.First().UnmatchedMandatoryParameters);
-                        }
-                        else
-                        {
-                            MatchType = RequestMatchType.NoMatch;
-                        }
-                        break;
+	private void Analyze(XCommand xCommand, IEnumerable<CommandMetadata> commandMetadataCollection)
+	{
+		CommandsAnalysis commandsAnalysis = new(xCommand, commandMetadataCollection);
 
-                    case 1:
-                        matchedCommandMatch = commandsAnalysis.PartialMatches.Single();
-                        MatchType = RequestMatchType.Partial;
-                        break;
+		switch (commandsAnalysis.FullMatches.Count)
+		{
+			case 0:
+				switch (commandsAnalysis.PartialMatches.Count)
+				{
+					case 0:
+						if (commandsAnalysis.NameMatches.Count > 0)
+						{
+							MatchType = RequestMatchType.OnlyName;
+							UnmatchedMandatoryParameters.AddRange(commandsAnalysis.NameMatches.First().UnmatchedMandatoryParameters);
+						}
+						else
+						{
+							MatchType = RequestMatchType.NoMatch;
+						}
+						break;
 
-                    default:
-                        MatchType = RequestMatchType.Multiple;
-                        break;
-                }
-                break;
+					case 1:
+						matchedCommandMatch = commandsAnalysis.PartialMatches.Single();
+						MatchType = RequestMatchType.Partial;
+						break;
 
-            case 1:
-                matchedCommandMatch = commandsAnalysis.FullMatches.Single();
-                MatchType = RequestMatchType.Full;
-                break;
+					default:
+						MatchType = RequestMatchType.Multiple;
+						break;
+				}
+				break;
 
-            default:
-                MatchType = RequestMatchType.Multiple;
-                break;
-        }
-    }
+			case 1:
+				matchedCommandMatch = commandsAnalysis.FullMatches.Single();
+				MatchType = RequestMatchType.Full;
+				break;
 
-    public void SetParameters(object consoleCommand)
-    {
-        matchedCommandMatch?.SetParameters(consoleCommand);
-    }
+			default:
+				MatchType = RequestMatchType.Multiple;
+				break;
+		}
+	}
+
+	public void SetParameters(object consoleCommand)
+	{
+		matchedCommandMatch?.SetParameters(consoleCommand);
+	}
 }

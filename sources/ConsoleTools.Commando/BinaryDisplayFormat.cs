@@ -2,6 +2,6 @@
 
 public enum BinaryDisplayFormat
 {
-    Hexadecimal,
-    Base64
+	Hexadecimal,
+	Base64
 }

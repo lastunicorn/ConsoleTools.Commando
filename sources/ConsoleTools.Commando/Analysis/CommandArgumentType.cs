@@ -2,7 +2,7 @@
 
 internal enum CommandArgumentType
 {
-    Unknown,
-    Option,
-    Operand
+	Unknown,
+	Option,
+	Operand
 }

@@ -2,7 +2,7 @@
 
 public class AnonymousParameterAttribute : CommandParameterAttribute
 {
-    public string DisplayName { get; set; }
+	public string DisplayName { get; set; }
 
-    public int Order { get; set; }
+	public int Order { get; set; }
 }

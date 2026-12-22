@@ -2,5 +2,5 @@
 
 public interface ICliSyntax
 {
-    XCommand Parse(string[] args);
+	XCommand Parse(string[] args);
 }

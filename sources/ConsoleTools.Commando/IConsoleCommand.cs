@@ -7,9 +7,9 @@
 /// </summary>
 public interface IConsoleCommand
 {
-    /// <summary>
-    /// When implemented by an inheritor, it executes asynchronously the actions needed for handling
-    /// the user's request.
-    /// </summary>
-    Task Execute();
+	/// <summary>
+	/// When implemented by an inheritor, it executes asynchronously the actions needed for handling
+	/// the user's request.
+	/// </summary>
+	Task Execute();
 }

@@ -1,5 +1,5 @@
 <Solution>
-  <Project Path="sources/ConsoleTools.Commando.Parsing/ConsoleTools.Commando.Parsing.csproj" />
-  <Project Path="sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.csproj" />
-  <Project Path="sources/ConsoleTools.Commando/ConsoleTools.Commando.csproj" />
+	<Project Path="sources/ConsoleTools.Commando.Parsing/ConsoleTools.Commando.Parsing.csproj" />
+	<Project Path="sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.csproj" />
+	<Project Path="sources/ConsoleTools.Commando/ConsoleTools.Commando.csproj" />
 </Solution>

@@ -2,7 +2,7 @@
 
 public enum CommandKind
 {
-    None,
-    WithoutResult,
-    WithResult
+	None,
+	WithoutResult,
+	WithResult
 }

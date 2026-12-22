@@ -18,6 +18,7 @@
 - [none] The package versions are managed centrally, in Directory.Packages.props.
 - [delete] ObjectFrozenException is no longer serializable: removed its serialization constructor,
   obsolete since .NET 8.
+- [none] Reformatted the C# files with tabs, as .editorconfig asks.
 
 ## v3.0.0-alpha
 

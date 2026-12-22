@@ -2,8 +2,8 @@
 
 public class UnknownCommandException : Exception
 {
-    public UnknownCommandException()
-        : base(Resources.ErrorMessage_UnknownCommand)
-    {
-    }
+	public UnknownCommandException()
+		: base(Resources.ErrorMessage_UnknownCommand)
+	{
+	}
 }

@@ -2,164 +2,164 @@
 
 public partial class EnhancedConsole
 {
-    public void WriteTitle(string title)
-    {
-        Console.WriteLine();
-        WriteLineWithColor(ConsoleColor.DarkYellow, new string('-', 79));
+	public void WriteTitle(string title)
+	{
+		Console.WriteLine();
+		WriteLineWithColor(ConsoleColor.DarkYellow, new string('-', 79));
 
-        if (title != null)
-        {
-            WriteLineWithColor(ConsoleColor.DarkYellow, $"-> {title}");
-            WriteLineWithColor(ConsoleColor.DarkYellow, new string('-', 79));
-        }
+		if (title != null)
+		{
+			WriteLineWithColor(ConsoleColor.DarkYellow, $"-> {title}");
+			WriteLineWithColor(ConsoleColor.DarkYellow, new string('-', 79));
+		}
 
-        Console.WriteLine();
-    }
+		Console.WriteLine();
+	}
 
-    public void WriteType(string name, object obj)
-    {
-        DisplayIndentation();
-        DisplayValueInternal(name + " (type)", obj?.GetType().FullName);
-    }
+	public void WriteType(string name, object obj)
+	{
+		DisplayIndentation();
+		DisplayValueInternal(name + " (type)", obj?.GetType().FullName);
+	}
 
-    private void DisplayValueInternal(string name, object value)
-    {
-        if (name != null)
-        {
-            WriteWithColor(DataKeyColor, name + ":");
-            Console.Write(" ");
-        }
+	private void DisplayValueInternal(string name, object value)
+	{
+		if (name != null)
+		{
+			WriteWithColor(DataKeyColor, name + ":");
+			Console.Write(" ");
+		}
 
-        switch (value)
-        {
-            case null:
-                WriteNullValue();
-                Console.WriteLine();
-                break;
+		switch (value)
+		{
+			case null:
+				WriteNullValue();
+				Console.WriteLine();
+				break;
 
-            case string { Length: 0 }:
-                WriteEmptyValue();
-                Console.WriteLine();
-                break;
+			case string { Length: 0 }:
+				WriteEmptyValue();
+				Console.WriteLine();
+				break;
 
-            default:
-                WriteLineWithColor(DataValueColor, value.ToString());
-                break;
-        }
-    }
+			default:
+				WriteLineWithColor(DataValueColor, value.ToString());
+				break;
+		}
+	}
 
-    public void WriteValue(string name, byte[] bytes, BinaryDisplayFormat? format = null)
-    {
-        DisplayIndentation();
+	public void WriteValue(string name, byte[] bytes, BinaryDisplayFormat? format = null)
+	{
+		DisplayIndentation();
 
-        BinaryDisplayFormat computedFormat = format ?? BinaryFormat;
+		BinaryDisplayFormat computedFormat = format ?? BinaryFormat;
 
-        string encodingName = computedFormat switch
-        {
-            BinaryDisplayFormat.Base64 => "base64",
-            BinaryDisplayFormat.Hexadecimal => "hexa",
-            _ => "?"
-        };
+		string encodingName = computedFormat switch
+		{
+			BinaryDisplayFormat.Base64 => "base64",
+			BinaryDisplayFormat.Hexadecimal => "hexa",
+			_ => "?"
+		};
 
-        WriteWithColor(DataKeyColor, $"{name} ({encodingName}):");
-        Console.Write(" ");
+		WriteWithColor(DataKeyColor, $"{name} ({encodingName}):");
+		Console.Write(" ");
 
-        if (bytes == null)
-        {
-            WriteNullValue();
-            Console.WriteLine();
-        }
-        else
-        {
-            string text = BinaryToString(bytes, computedFormat);
-            WriteLineWithColor(DataValueColor, text);
-        }
-    }
+		if (bytes == null)
+		{
+			WriteNullValue();
+			Console.WriteLine();
+		}
+		else
+		{
+			string text = BinaryToString(bytes, computedFormat);
+			WriteLineWithColor(DataValueColor, text);
+		}
+	}
 
-    private string BinaryToString(byte[] bytes, BinaryDisplayFormat displayBinaryFormat)
-    {
-        switch (displayBinaryFormat)
-        {
-            case BinaryDisplayFormat.Hexadecimal:
-            {
-                if (BinaryMaxLength is > 0)
-                {
-                    int maxLength = BinaryMaxLength.Value;
+	private string BinaryToString(byte[] bytes, BinaryDisplayFormat displayBinaryFormat)
+	{
+		switch (displayBinaryFormat)
+		{
+			case BinaryDisplayFormat.Hexadecimal:
+			{
+				if (BinaryMaxLength is > 0)
+				{
+					int maxLength = BinaryMaxLength.Value;
 
-                    IEnumerable<string> list = bytes
-                        .Take(maxLength)
-                        .Select(b => $"{b:x2}");
+					IEnumerable<string> list = bytes
+						.Take(maxLength)
+						.Select(b => $"{b:x2}");
 
-                    string text = string.Join(" ", list);
+					string text = string.Join(" ", list);
 
-                    if (bytes.Length > maxLength)
-                    {
-                        int remainedBytes = bytes.Length - maxLength;
-                        text = $"{text}... (+{remainedBytes} bytes)";
-                    }
+					if (bytes.Length > maxLength)
+					{
+						int remainedBytes = bytes.Length - maxLength;
+						text = $"{text}... (+{remainedBytes} bytes)";
+					}
 
-                    return text;
-                }
-                else
-                {
-                    IEnumerable<string> list = bytes.Select(b => $"{b:x2}");
-                    return string.Join(" ", list);
-                }
-            }
+					return text;
+				}
+				else
+				{
+					IEnumerable<string> list = bytes.Select(b => $"{b:x2}");
+					return string.Join(" ", list);
+				}
+			}
 
-            case BinaryDisplayFormat.Base64:
-            {
-                string text = Convert.ToBase64String(bytes);
+			case BinaryDisplayFormat.Base64:
+			{
+				string text = Convert.ToBase64String(bytes);
 
-                if (BinaryMaxLength is > 0)
-                {
-                    int maxLength = BinaryMaxLength.Value;
+				if (BinaryMaxLength is > 0)
+				{
+					int maxLength = BinaryMaxLength.Value;
 
-                    if (text.Length > maxLength)
-                    {
-                        int remainedLength = text.Length - maxLength;
-                        text = text[..maxLength] + "... (+" + remainedLength + " chars)";
-                    }
-                }
+					if (text.Length > maxLength)
+					{
+						int remainedLength = text.Length - maxLength;
+						text = text[..maxLength] + "... (+" + remainedLength + " chars)";
+					}
+				}
 
-                return text;
-            }
+				return text;
+			}
 
-            default:
-                throw new ArgumentOutOfRangeException();
-        }
-    }
+			default:
+				throw new ArgumentOutOfRangeException();
+		}
+	}
 
-    public void WriteValueBelowName(string name, object value)
-    {
-        DisplayIndentation();
-        WriteLineWithColor(DataKeyColor, name + ":");
+	public void WriteValueBelowName(string name, object value)
+	{
+		DisplayIndentation();
+		WriteLineWithColor(DataKeyColor, name + ":");
 
-        switch (value)
-        {
-            case null:
-                WriteNullValue();
-                Console.WriteLine();
-                break;
+		switch (value)
+		{
+			case null:
+				WriteNullValue();
+				Console.WriteLine();
+				break;
 
-            case string { Length: 0 }:
-                WriteEmptyValue();
-                Console.WriteLine();
-                break;
+			case string { Length: 0 }:
+				WriteEmptyValue();
+				Console.WriteLine();
+				break;
 
-            default:
-                WriteLineWithColor(DataValueColor, value.ToString());
-                break;
-        }
-    }
+			default:
+				WriteLineWithColor(DataValueColor, value.ToString());
+				break;
+		}
+	}
 
-    private void WriteNullValue()
-    {
-        WriteWithColor(NullOrEmptyColor, "<null>");
-    }
+	private void WriteNullValue()
+	{
+		WriteWithColor(NullOrEmptyColor, "<null>");
+	}
 
-    private void WriteEmptyValue()
-    {
-        WriteWithColor(NullOrEmptyColor, "<empty>");
-    }
+	private void WriteEmptyValue()
+	{
+		WriteWithColor(NullOrEmptyColor, "<empty>");
+	}
 }

@@ -4,7 +4,7 @@ namespace DustInTheWind.ConsoleTools.Commando.Routing;
 
 public interface ICommandFactory
 {
-    object Create(CommandMetadata commandMetadata);
+	object Create(CommandMetadata commandMetadata);
 
-    object CreateView(Type viewType);
+	object CreateView(Type viewType);
 }
