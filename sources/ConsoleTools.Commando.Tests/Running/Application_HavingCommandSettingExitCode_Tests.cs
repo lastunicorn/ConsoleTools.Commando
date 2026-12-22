@@ -6,7 +6,7 @@ using FluentAssertions;
 
 namespace DustInTheWind.ConsoleTools.Commando.Tests.Running;
 
-[Collection(nameof(ExitCodeCollection))]
+[Collection(nameof(ProcessStateCollection))]
 public class Application_HavingCommandSettingExitCode_Tests : IAsyncLifetime
 {
 	private int exitCode;
@@ -19,7 +19,7 @@ public class Application_HavingCommandSettingExitCode_Tests : IAsyncLifetime
 		metadataContext.Commands.Add(new CommandMetadata(typeof(ListCommand)));
 
 		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub());
-		Application application = new(new CliSyntax(), commandRouter);
+		Application application = new(new CliSyntax(), commandRouter, metadataContext);
 
 		string[] args = { "list" };
 		exitCode = await application.RunAsync(args);

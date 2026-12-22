@@ -1,0 +1,75 @@
+using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Parsing;
+using DustInTheWind.ConsoleTools.Commando.Routing;
+using FluentAssertions;
+
+namespace DustInTheWind.ConsoleTools.Commando.Tests.Running;
+
+[Collection(nameof(ProcessStateCollection))]
+public class Application_HavingHelpForUnknownCommand_Tests : IAsyncLifetime
+{
+	private readonly StringWriter errorWriter = new();
+	private TextWriter originalErrorWriter;
+	private int exitCode;
+	private bool unhandledExceptionRaised;
+
+	public async ValueTask InitializeAsync()
+	{
+		Environment.ExitCode = 0;
+		originalErrorWriter = Console.Error;
+		Console.SetError(errorWriter);
+
+		MetadataContext metadataContext = new();
+		metadataContext.LoadFromAssemblyContaining<MetadataContext>();
+
+		HelpCommandFactory commandFactory = new(metadataContext);
+		CommandRouter commandRouter = new(metadataContext, commandFactory);
+		Application application = new(new CliSyntax(), commandRouter, metadataContext) { Name = "app" };
+		application.UnhandledApplicationException += (_, _) => unhandledExceptionRaised = true;
+		commandFactory.Application = application;
+
+		string[] args = { "help", "nosuch" };
+		exitCode = await application.RunAsync(args);
+	}
+
+	public ValueTask DisposeAsync()
+	{
+		Console.SetError(originalErrorWriter);
+		Environment.ExitCode = 0;
+		return ValueTask.CompletedTask;
+	}
+
+	[Fact]
+	public void WhenRun_ThenTheUnhandledExceptionHandlerIsNotCalled()
+	{
+		unhandledExceptionRaised.Should().BeFalse();
+	}
+
+	[Fact]
+	public void WhenRun_ThenTheReturnedExitCodeIs2()
+	{
+		exitCode.Should().Be(2);
+	}
+
+	[Fact]
+	public void WhenRun_ThenOnlyTheMessageAndAHintToTheHelpCommandAreWrittenToStderr()
+	{
+		string[] lines = errorWriter.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+		lines.Should().Equal("The command \"nosuch\" does not exist.", "Run 'app help' for the list of commands.");
+	}
+
+	private class HelpCommandFactory(MetadataContext metadataContext) : ICommandFactory
+	{
+		public Application Application { get; set; }
+
+		public object Create(CommandMetadata commandMetadata)
+		{
+			return Activator.CreateInstance(commandMetadata.Type, metadataContext, Application);
+		}
+
+		public object CreateView(Type viewType)
+		{
+			return Activator.CreateInstance(viewType);
+		}
+	}
+}

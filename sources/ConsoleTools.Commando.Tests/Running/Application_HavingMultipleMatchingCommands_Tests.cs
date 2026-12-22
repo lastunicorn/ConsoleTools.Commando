@@ -1,0 +1,86 @@
+using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Parsing;
+using DustInTheWind.ConsoleTools.Commando.Routing;
+using DustInTheWind.ConsoleTools.Commando.Tests.Routing;
+using FluentAssertions;
+
+namespace DustInTheWind.ConsoleTools.Commando.Tests.Running;
+
+[Collection(nameof(ProcessStateCollection))]
+public class Application_HavingMultipleMatchingCommands_Tests : IAsyncLifetime
+{
+	private readonly StringWriter errorWriter = new();
+	private TextWriter originalErrorWriter;
+	private int exitCode;
+
+	public async ValueTask InitializeAsync()
+	{
+		Environment.ExitCode = 0;
+		originalErrorWriter = Console.Error;
+		Console.SetError(errorWriter);
+
+		MetadataContext metadataContext = new();
+		metadataContext.Commands.Add(new CommandMetadata(typeof(PriceCommand)));
+		metadataContext.Commands.Add(new CommandMetadata(typeof(OtherPriceCommand)));
+		metadataContext.Commands.Add(new CommandMetadata(typeof(HelpCommand)));
+
+		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub());
+		Application application = new(new CliSyntax(), commandRouter, metadataContext) { Name = "app" };
+
+		string[] args = { "price" };
+		exitCode = await application.RunAsync(args);
+	}
+
+	public ValueTask DisposeAsync()
+	{
+		Console.SetError(originalErrorWriter);
+		Environment.ExitCode = 0;
+		return ValueTask.CompletedTask;
+	}
+
+	[Fact]
+	public void WhenRun_ThenTheReturnedExitCodeIs2()
+	{
+		exitCode.Should().Be(2);
+	}
+
+	[Fact]
+	public void WhenRun_ThenEnvironmentExitCodeIs2()
+	{
+		Environment.ExitCode.Should().Be(2);
+	}
+
+	[Fact]
+	public void WhenRun_ThenOnlyTheMessageAndAHintToTheHelpCommandAreWrittenToStderr()
+	{
+		string[] lines = errorWriter.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+		lines.Should().Equal("Multiple commands match the provided parameters.", "Run 'app help price' for its parameters.");
+	}
+
+	[NamedCommand("price")]
+	private class PriceCommand : IConsoleCommand
+	{
+		public Task Execute()
+		{
+			return Task.CompletedTask;
+		}
+	}
+
+	[NamedCommand("price")]
+	private class OtherPriceCommand : IConsoleCommand
+	{
+		public Task Execute()
+		{
+			return Task.CompletedTask;
+		}
+	}
+
+	[HelpCommand("help")]
+	private class HelpCommand : IConsoleCommand
+	{
+		public Task Execute()
+		{
+			return Task.CompletedTask;
+		}
+	}
+}

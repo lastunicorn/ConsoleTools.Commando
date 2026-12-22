@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using System.Runtime.ExceptionServices;
 using DustInTheWind.ConsoleTools.Commando.Analysis;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
@@ -25,7 +26,7 @@ public class CommandRouter
 		switch (requestAnalysis.MatchedCommand.CommandKind)
 		{
 			case CommandKind.None:
-				throw new UnknownCommandException();
+				throw new TypeIsNotCommandException(requestAnalysis.MatchedCommand.Type);
 
 			case CommandKind.WithoutResult:
 				await ExecuteCommandWithoutResult(xCommand, requestAnalysis);
@@ -47,7 +48,7 @@ public class CommandRouter
 		switch (requestAnalysis.MatchType)
 		{
 			case RequestMatchType.NoMatch:
-				throw new UnknownCommandException();
+				throw new UnknownCommandException(xCommand.Name);
 
 			case RequestMatchType.Partial:
 			case RequestMatchType.Full:
@@ -58,10 +59,10 @@ public class CommandRouter
 				string[] parameterNames = requestAnalysis.UnmatchedMandatoryParameters
 					.Select(x => x.Name)
 					.ToArray();
-				throw new ParameterMissingException(parameterNames);
+				throw new ParameterMissingException(xCommand.Name, parameterNames);
 
 			case RequestMatchType.Multiple:
-				throw new MultipleCommandsMatchException();
+				throw new MultipleCommandsMatchException(xCommand.Name);
 
 			default:
 				throw new Exception("Invalid RequestMatchType. The analysis of the command failed in an unexpected way.");
@@ -74,7 +75,7 @@ public class CommandRouter
 		IConsoleCommand consoleCommand = commandFactory.Create(commandMetadata) as IConsoleCommand;
 
 		if (consoleCommand == null)
-			throw new UnknownCommandException();
+			throw new InvalidOperationException($"The command factory did not create the command {commandMetadata.Type.FullName}.");
 
 		requestAnalysis.SetParameters(consoleCommand);
 		RaiseCommandCreatedEvent(xCommand, requestAnalysis.UnusedArguments, consoleCommand);
@@ -90,7 +91,7 @@ public class CommandRouter
 			object consoleCommand = commandFactory.Create(commandMetadata);
 
 			if (consoleCommand == null)
-				throw new UnknownCommandException();
+				throw new InvalidOperationException($"The command factory did not create the command {commandMetadata.Type.FullName}.");
 
 			requestAnalysis.SetParameters(consoleCommand);
 			RaiseCommandCreatedEvent(xCommand, requestAnalysis.UnusedArguments, consoleCommand);
@@ -103,6 +104,9 @@ public class CommandRouter
 		}
 		catch (TargetInvocationException ex)
 		{
+			if (ex.InnerException is CommandUsageException)
+				ExceptionDispatchInfo.Throw(ex.InnerException);
+
 			if (ex.InnerException != null)
 				throw new Exception("Command execution error. " + ex.InnerException.Message, ex);
 

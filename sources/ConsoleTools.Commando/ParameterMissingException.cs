@@ -1,15 +1,19 @@
 ﻿namespace DustInTheWind.ConsoleTools.Commando;
 
-internal class ParameterMissingException : Exception
+/// <summary>
+/// Exception thrown when the command line has the name of a command, but not all its mandatory parameters.
+/// </summary>
+public class ParameterMissingException(string commandName, IReadOnlyList<string> parameterNames)
+	: CommandUsageException(commandName, BuildMessage(parameterNames))
 {
-	public ParameterMissingException(ICollection<string> parameterNames)
-		: base(BuildMessage(parameterNames))
-	{
-	}
+	/// <summary>
+	/// The names of the mandatory parameters that the command line does not provide.
+	/// </summary>
+	public IReadOnlyList<string> ParameterNames { get; } = parameterNames ?? [];
 
-	private static string BuildMessage(ICollection<string> parameterNames)
+	private static string BuildMessage(IReadOnlyList<string> parameterNames)
 	{
-		switch (parameterNames.Count)
+		switch (parameterNames?.Count ?? 0)
 		{
 			case 0:
 				return Resources.ErrorMessage_ParameterMissing_0;

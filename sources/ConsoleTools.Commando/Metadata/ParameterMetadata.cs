@@ -69,6 +69,19 @@ public class ParameterMetadata
 
 	private object ParseValue(string value)
 	{
+		try
+		{
+			return ConvertValue(value);
+		}
+		catch (Exception ex)
+		{
+			string parameterDisplayName = Name ?? DisplayName;
+			throw new InvalidParameterValueException(null, parameterDisplayName, value, ex);
+		}
+	}
+
+	private object ConvertValue(string value)
+	{
 		bool isListOfNumbers = propertyInfo.PropertyType.IsGenericType && propertyInfo.PropertyType == typeof(List<int>);
 		if (isListOfNumbers)
 		{
@@ -101,29 +114,10 @@ public class ParameterMetadata
 		//}
 
 		if (propertyInfo.PropertyType == typeof(Encoding))
-		{
-			try
-			{
-				return Encoding.GetEncoding(value);
-			}
-			catch (Exception ex)
-			{
-				string parameterDisplayName = Name ?? DisplayName;
-				throw new InvalidParameterValueException(parameterDisplayName, value, ex);
-			}
-		}
+			return Encoding.GetEncoding(value);
 
 		TypeConverter typeConverter = TypeDescriptor.GetConverter(propertyInfo.PropertyType);
-
-		try
-		{
-			return typeConverter.ConvertFromString(value);
-		}
-		catch (Exception ex)
-		{
-			string parameterDisplayName = Name ?? DisplayName;
-			throw new InvalidParameterValueException(parameterDisplayName, value, ex);
-		}
+		return typeConverter.ConvertFromString(value);
 	}
 
 	public override string ToString()

@@ -46,8 +46,9 @@ To use another container, reference `ConsoleTools.Commando` and `ConsoleTools.Co
 - **Built-in help** - the `help` command describes the available commands and their parameters. It also runs when the command line is empty.
 - **Flexible syntax** - `--name value`, `--name=value`, `--name:value`, `/name`, `-n`, collapsed short flags like `-abc`, and `--` to treat the rest as operands.
 - **Replaceable parser** - the parsing is behind the `ICliSyntax` interface, implemented by the `ConsoleTools.Commando.Parsing` package.
-- **Application events** - `Starting`, `Ended` and `UnhandledApplicationException`.
-- **Exit code** - a failed run exits with code 1, or the code chosen by the `UnhandledApplicationException` handler. `RunAsync` returns it.
+- **Application events** - `Starting`, `Ended`, `UsageError` and `UnhandledApplicationException`.
+- **Usage errors** - a mistake on the command line, like an unknown command, a missing parameter or an invalid value, is written to stderr with a hint to the help command, and exits with code 2. The `UsageError` event lets the application report it in its own words.
+- **Exit code** - any other failure exits with code 1, or the code chosen by the `UnhandledApplicationException` handler. `RunAsync` returns it.
 
 ## Quick Start
 

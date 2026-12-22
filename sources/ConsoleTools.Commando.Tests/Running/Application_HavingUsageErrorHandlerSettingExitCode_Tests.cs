@@ -1,0 +1,62 @@
+using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Parsing;
+using DustInTheWind.ConsoleTools.Commando.Routing;
+using DustInTheWind.ConsoleTools.Commando.Tests.Routing;
+using FluentAssertions;
+
+namespace DustInTheWind.ConsoleTools.Commando.Tests.Running;
+
+[Collection(nameof(ProcessStateCollection))]
+public class Application_HavingUsageErrorHandlerSettingExitCode_Tests : IAsyncLifetime
+{
+	private int exitCode;
+
+	public async ValueTask InitializeAsync()
+	{
+		Environment.ExitCode = 0;
+
+		MetadataContext metadataContext = new();
+		metadataContext.Commands.Add(new CommandMetadata(typeof(PriceCommand)));
+
+		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub());
+		Application application = new(new CliSyntax(), commandRouter, metadataContext);
+		application.UsageError += (_, e) =>
+		{
+			e.IsHandled = true;
+			e.ExitCode = 64;
+		};
+
+		string[] args = { "price" };
+		exitCode = await application.RunAsync(args);
+	}
+
+	public ValueTask DisposeAsync()
+	{
+		Environment.ExitCode = 0;
+		return ValueTask.CompletedTask;
+	}
+
+	[Fact]
+	public void WhenRun_ThenTheReturnedExitCodeIsTheOneSetByTheHandler()
+	{
+		exitCode.Should().Be(64);
+	}
+
+	[Fact]
+	public void WhenRun_ThenEnvironmentExitCodeIsTheOneSetByTheHandler()
+	{
+		Environment.ExitCode.Should().Be(64);
+	}
+
+	[NamedCommand("price")]
+	private class PriceCommand : IConsoleCommand
+	{
+		[NamedParameter("value")]
+		public int Value { get; set; }
+
+		public Task Execute()
+		{
+			return Task.CompletedTask;
+		}
+	}
+}

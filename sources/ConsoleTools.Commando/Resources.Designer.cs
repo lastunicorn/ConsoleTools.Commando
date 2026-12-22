@@ -104,5 +104,23 @@ namespace DustInTheWind.ConsoleTools.Commando {
                 return ResourceManager.GetString("ErrorMessage_UnknownCommand", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Run &apos;{0}&apos; for its parameters..
+        /// </summary>
+        internal static string UsageHint_CommandHelp {
+            get {
+                return ResourceManager.GetString("UsageHint_CommandHelp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Run &apos;{0}&apos; for the list of commands..
+        /// </summary>
+        internal static string UsageHint_Help {
+            get {
+                return ResourceManager.GetString("UsageHint_Help", resourceCulture);
+            }
+        }
     }
 }

@@ -132,4 +132,10 @@
   <data name="ErrorMessage_ParameterMissing_N" xml:space="preserve">
     <value>Invalid command. Mandatory parameters were not provided: {0}</value>
   </data>
+  <data name="UsageHint_CommandHelp" xml:space="preserve">
+    <value>Run '{0}' for its parameters.</value>
+  </data>
+  <data name="UsageHint_Help" xml:space="preserve">
+    <value>Run '{0}' for the list of commands.</value>
+  </data>
 </root>

@@ -69,19 +69,22 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
      3. otherwise a name-only match throws `ParameterMissingException`;
      4. several candidates throw `MultipleCommandsMatchException`;
      5. no candidate throws `UnknownCommandException`.
+   - These are usage errors: they derive from `CommandUsageException`, whose `CommandName` is the name typed on the command line (`XCommand.Name`). The help command's `CommandNotFoundException` (`app help nosuch`) is one too.
    - An empty `XCommand` is routed to `Commands.GetHelpCommand()`, the first loaded `[HelpCommand]`.
 4. **Routing (`Routing/CommandRouter`)**:
    - The router creates the command and its views through `ICommandFactory` (`Create` and `CreateView`), which resolves them from the DI container.
-   - It sets the matched properties through `ParameterMetadata.SetValue`. That converts the string with a `TypeConverter`, with special handling for `Encoding` and lists.
+   - It sets the matched properties through `ParameterMetadata.SetValue`. That converts the string with a `TypeConverter`, with special handling for `Encoding` and lists. Any conversion failure throws `InvalidParameterValueException`, and `CommandMatch.SetParameters` adds the command name to it.
    - It then raises `CommandCreated`. `Application` uses this event to warn about leftover arguments.
-   - Finally it calls `Execute()`. For `IConsoleCommand<T>` it calls `Execute()` by reflection, because the type argument is unknown at compile time.
+   - Finally it calls `Execute()`. For `IConsoleCommand<T>` it calls `Execute()` by reflection, because the type argument is unknown at compile time. The reflection call wraps the exceptions of the command and of its views in a generic `Exception` ("Command execution error."), except a `CommandUsageException`, which is rethrown as it is.
 5. **Views**:
    - The `IConsoleCommand<T>` result (the view model) goes to every `IView<T>` whose type argument is exactly that view model type. `ViewMetadata.IsViewFor` ignores inheritance.
    - For a non-generic `IConsoleCommand`, the command object itself is passed as the view model.
    - `ViewBase<T>` extends `EnhancedConsole`, which provides the console output helpers.
 6. **Exit code**: `RunAsync` returns the exit code (`Task<int>`).
    - A successful run returns `Environment.ExitCode` unchanged: 0, unless the command set it.
-   - `RunAsync` catches every exception, usage errors such as `UnknownCommandException` included. It raises `UnhandledApplicationException`, and writes the error to the console unless the handler sets `IsHandled`. Then it writes `UnhandledApplicationExceptionEventArgs.ExitCode` (1 unless the handler changes it) to `Environment.ExitCode`, and returns it.
+   - A `CommandUsageException` raises `UsageError`. Unless the handler sets `IsHandled`, `RunAsync` writes the message to stderr, with no stack trace, followed by a hint built from the help command: `Run 'app help price' for its parameters.` when the command exists, `Run 'app help' for the list of commands.` otherwise, and nothing when no help command is loaded. The exit code is `UsageErrorEventArgs.ExitCode`, 2 unless the handler changes it.
+   - Any other exception raises `UnhandledApplicationException`. Unless the handler sets `IsHandled`, `RunAsync` writes the error to stdout, with its stack trace in Debug builds. The exit code is `UnhandledApplicationExceptionEventArgs.ExitCode`, 1 unless the handler changes it.
+   - In both cases `RunAsync` writes the exit code to `Environment.ExitCode` and returns it.
 
 ### Declaring commands
 
@@ -115,7 +118,8 @@ The adapters are near-copies. Any change to the core that affects registration o
     - Tests are named `WhenExecuted_Then<Expectation>`.
     - No help command is registered there, so an empty `XCommand` cannot be routed in these tests.
   - Application tests are named `Application_Having<Scenario>_Tests`. They are built like the router tests, but `InitializeAsync` creates an `Application` over the router and runs `RunAsync`. The tests are named `WhenRun_Then<Expectation>`.
-    - `Environment.ExitCode` belongs to the whole process, so they all belong to `ExitCodeCollection`, which keeps them from running in parallel. They reset it to 0 in `InitializeAsync` and in `DisposeAsync`.
+    - `Environment.ExitCode` and `Console.Error` belong to the whole process, so they all belong to `ProcessStateCollection`, which keeps them from running in parallel. They reset the exit code to 0 in `InitializeAsync` and in `DisposeAsync`. The tests that check the usage error report redirect `Console.Error` to a `StringWriter` and restore it in `DisposeAsync`.
+    - The hint tests set `Application.Name` to `app` and register a private nested `[HelpCommand("help")]` class.
   - `Parsing` exposes its internals to the test assembly through `InternalsVisibleTo`.
 - **License**: MIT (`LICENSE`). Source and project files have no license header. Don't add one.
 

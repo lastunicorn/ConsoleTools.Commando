@@ -9,6 +9,26 @@
   that chose a code through Environment.ExitCode must set ExitCode instead.
 - [change] Application.RunAsync returns the exit code (Task<int> instead of Task), so Main can be
   written as `return await application.RunAsync(args);`.
+- [change] Usage errors are reported apart from bugs. An unknown command, a missing parameter, an
+  invalid value, several matching commands, or help asked for a command that does not exist, is
+  written to stderr without a stack trace, in Debug builds too, followed by a hint to the help
+  command, like `Run 'app help price' for its parameters.` The run exits with code 2. These errors
+  no longer reach the UnhandledApplicationException handler.
+- [new] Application.UsageError event, with UsageErrorEventArgs (Exception, IsHandled, ExitCode), so
+  that the application can report usage errors in its own words or choose another exit code.
+- [new] CommandUsageException, the base class of UnknownCommandException, ParameterMissingException,
+  InvalidParameterValueException, MultipleCommandsMatchException and CommandNotFoundException. Its
+  CommandName is the command name typed on the command line.
+- [change] ParameterMissingException and InvalidParameterValueException are public, with the data
+  needed to build another message: ParameterNames, ParameterName and Value. InvalidParameterValueException
+  moved from the Metadata namespace to the root one.
+- [change] The constructor of Application takes the MetadataContext too, to find the help command.
+  The setup packages resolve it from the container, which already holds it.
+- [bugfix] An invalid item in a List<int> parameter, or a missing value for a list parameter, is
+  reported as an invalid value instead of a FormatException or a NullReferenceException.
+- [bugfix] A command factory that does not create the command throws InvalidOperationException
+  instead of UnknownCommandException, and a command type that is not a command throws
+  TypeIsNotCommandException: they are bugs, not usage errors.
 
 ## v3.0.0-alpha.2
 

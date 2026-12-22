@@ -1,26 +1,58 @@
 ﻿using System.Reflection;
+using DustInTheWind.ConsoleTools.Commando.Metadata;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 
 namespace DustInTheWind.ConsoleTools.Commando;
 
+/// <summary>
+/// A command line application: it parses the command line, runs the command it selects and displays its views.
+/// </summary>
 public class Application
 {
 	private readonly CommandRouter commandRouter;
 	private readonly ICliSyntax cliSyntax;
+	private readonly MetadataContext metadataContext;
 
+	/// <summary>
+	/// The name of the application, as typed on the command line. It defaults to the name of the entry assembly.
+	/// </summary>
 	public string Name { get; set; }
 
+	/// <summary>
+	/// Raised when a run starts.
+	/// </summary>
 	public event EventHandler Starting;
 
+	/// <summary>
+	/// Raised when a run ends, whether it succeeded or failed.
+	/// </summary>
 	public event EventHandler Ended;
 
+	/// <summary>
+	/// Raised when a run fails because of a mistake on the command line, like an unknown command, a missing
+	/// parameter or an invalid value. Without a handler that sets <see cref="UsageErrorEventArgs.IsHandled"/>,
+	/// the application writes the error to stderr, followed by a hint to the help command.
+	/// </summary>
+	public event EventHandler<UsageErrorEventArgs> UsageError;
+
+	/// <summary>
+	/// Raised when a run fails because of any other exception, like one thrown by a command. Usage errors are
+	/// raised through <see cref="UsageError"/> instead.
+	/// </summary>
 	public event EventHandler<UnhandledApplicationExceptionEventArgs> UnhandledApplicationException;
 
-	public Application(ICliSyntax cliSyntax, CommandRouter commandRouter)
+	/// <summary>
+	/// Initializes a new instance of the <see cref="Application"/> class.
+	/// </summary>
+	/// <param name="cliSyntax">Parses the command line.</param>
+	/// <param name="commandRouter">Runs the command selected by the command line.</param>
+	/// <param name="metadataContext">The commands and views, used to point usage errors to the help command.</param>
+	public Application(ICliSyntax cliSyntax, CommandRouter commandRouter, MetadataContext metadataContext)
 	{
 		this.cliSyntax = cliSyntax ?? throw new ArgumentNullException(nameof(cliSyntax));
 		this.commandRouter = commandRouter ?? throw new ArgumentNullException(nameof(commandRouter));
+		this.metadataContext = metadataContext ?? throw new ArgumentNullException(nameof(metadataContext));
 
 		commandRouter.CommandCreated += HandleCommandCreated;
 
@@ -54,8 +86,9 @@ public class Application
 	/// <returns>
 	/// The exit code of the run, also written to <see cref="Environment.ExitCode"/> when the run fails.
 	/// A successful run returns the current <see cref="Environment.ExitCode"/>, 0 unless the command set it.
-	/// A failed run returns <see cref="UnhandledApplicationExceptionEventArgs.ExitCode"/>, 1 unless the
-	/// <see cref="UnhandledApplicationException"/> handler changed it.
+	/// A usage error returns <see cref="UsageErrorEventArgs.ExitCode"/>, 2 unless the <see cref="UsageError"/>
+	/// handler changed it. Any other failure returns <see cref="UnhandledApplicationExceptionEventArgs.ExitCode"/>,
+	/// 1 unless the <see cref="UnhandledApplicationException"/> handler changed it.
 	/// </returns>
 	public async Task<int> RunAsync(string[] args)
 	{
@@ -67,6 +100,17 @@ public class Application
 			await commandRouter.Execute(xCommand);
 
 			return Environment.ExitCode;
+		}
+		catch (CommandUsageException ex)
+		{
+			UsageErrorEventArgs eventArgs = new(ex);
+			OnUsageError(eventArgs);
+
+			if (!eventArgs.IsHandled)
+				WriteUsageError(ex);
+
+			Environment.ExitCode = eventArgs.ExitCode;
+			return eventArgs.ExitCode;
 		}
 		catch (Exception ex)
 		{
@@ -96,13 +140,58 @@ public class Application
 		Starting?.Invoke(this, EventArgs.Empty);
 	}
 
-	protected virtual void OnEnded()
+	protected virtual void OnUsageError(UsageErrorEventArgs e)
 	{
-		Ended?.Invoke(this, EventArgs.Empty);
+		UsageError?.Invoke(this, e);
+	}
+
+	private void WriteUsageError(CommandUsageException ex)
+	{
+		ConsoleColor initialForegroundColor = Console.ForegroundColor;
+
+		Console.ForegroundColor = CustomConsole.ErrorColor;
+		Console.Error.WriteLine(ex.Message);
+		Console.ForegroundColor = initialForegroundColor;
+
+		string helpHint = BuildHelpHint(ex.CommandName);
+
+		if (helpHint != null)
+			Console.Error.WriteLine(helpHint);
+	}
+
+	private string BuildHelpHint(string commandName)
+	{
+		CommandMetadata helpCommand = metadataContext.Commands.GetHelpCommand();
+
+		if (helpCommand is not { IsEnabled: true })
+			return null;
+
+		bool commandExists = commandName != null && metadataContext.Commands.GetByName(commandName) != null;
+
+		if (commandExists)
+		{
+			string helpCommandLine = BuildCommandLine(Name, helpCommand.Name, commandName);
+			return string.Format(Resources.UsageHint_CommandHelp, helpCommandLine);
+		}
+		else
+		{
+			string helpCommandLine = BuildCommandLine(Name, helpCommand.Name);
+			return string.Format(Resources.UsageHint_Help, helpCommandLine);
+		}
+	}
+
+	private static string BuildCommandLine(params string[] parts)
+	{
+		return string.Join(" ", parts.Where(x => !string.IsNullOrEmpty(x)));
 	}
 
 	protected virtual void OnUnhandledException(UnhandledApplicationExceptionEventArgs e)
 	{
 		UnhandledApplicationException?.Invoke(this, e);
+	}
+
+	protected virtual void OnEnded()
+	{
+		Ended?.Invoke(this, EventArgs.Empty);
 	}
 }

@@ -6,11 +6,12 @@ using FluentAssertions;
 
 namespace DustInTheWind.ConsoleTools.Commando.Tests.Running;
 
-[Collection(nameof(ExitCodeCollection))]
+[Collection(nameof(ProcessStateCollection))]
 public class Application_HavingThrowingCommandAndHandler_Tests : IAsyncLifetime
 {
 	private int exitCode;
 	private Exception handledException;
+	private bool usageErrorRaised;
 
 	public async ValueTask InitializeAsync()
 	{
@@ -20,12 +21,13 @@ public class Application_HavingThrowingCommandAndHandler_Tests : IAsyncLifetime
 		metadataContext.Commands.Add(new CommandMetadata(typeof(FailCommand)));
 
 		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub());
-		Application application = new(new CliSyntax(), commandRouter);
+		Application application = new(new CliSyntax(), commandRouter, metadataContext);
 		application.UnhandledApplicationException += (_, e) =>
 		{
 			handledException = e.Exception;
 			e.IsHandled = true;
 		};
+		application.UsageError += (_, _) => usageErrorRaised = true;
 
 		string[] args = { "fail" };
 		exitCode = await application.RunAsync(args);
@@ -41,6 +43,12 @@ public class Application_HavingThrowingCommandAndHandler_Tests : IAsyncLifetime
 	public void WhenRun_ThenTheHandlerReceivesTheExceptionOfTheCommand()
 	{
 		handledException.Should().BeOfType<InvalidOperationException>();
+	}
+
+	[Fact]
+	public void WhenRun_ThenTheUsageErrorHandlerIsNotCalled()
+	{
+		usageErrorRaised.Should().BeFalse();
 	}
 
 	[Fact]

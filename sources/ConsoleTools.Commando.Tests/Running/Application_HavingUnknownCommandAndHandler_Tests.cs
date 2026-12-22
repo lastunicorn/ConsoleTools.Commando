@@ -6,26 +6,27 @@ using FluentAssertions;
 
 namespace DustInTheWind.ConsoleTools.Commando.Tests.Running;
 
-[Collection(nameof(ExitCodeCollection))]
+[Collection(nameof(ProcessStateCollection))]
 public class Application_HavingUnknownCommandAndHandler_Tests : IAsyncLifetime
 {
+	private readonly StringWriter errorWriter = new();
+	private TextWriter originalErrorWriter;
 	private int exitCode;
-	private Exception handledException;
+	private bool unhandledExceptionRaised;
 
 	public async ValueTask InitializeAsync()
 	{
 		Environment.ExitCode = 0;
+		originalErrorWriter = Console.Error;
+		Console.SetError(errorWriter);
 
 		MetadataContext metadataContext = new();
 		metadataContext.Commands.Add(new CommandMetadata(typeof(PriceCommand)));
+		metadataContext.Commands.Add(new CommandMetadata(typeof(HelpCommand)));
 
 		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub());
-		Application application = new(new CliSyntax(), commandRouter);
-		application.UnhandledApplicationException += (_, e) =>
-		{
-			handledException = e.Exception;
-			e.IsHandled = true;
-		};
+		Application application = new(new CliSyntax(), commandRouter, metadataContext) { Name = "app" };
+		application.UnhandledApplicationException += (_, _) => unhandledExceptionRaised = true;
 
 		string[] args = { "nosuchcommand" };
 		exitCode = await application.RunAsync(args);
@@ -33,30 +34,40 @@ public class Application_HavingUnknownCommandAndHandler_Tests : IAsyncLifetime
 
 	public ValueTask DisposeAsync()
 	{
+		Console.SetError(originalErrorWriter);
 		Environment.ExitCode = 0;
 		return ValueTask.CompletedTask;
 	}
 
 	[Fact]
-	public void WhenRun_ThenTheHandlerReceivesAnUnknownCommandException()
+	public void WhenRun_ThenTheUnhandledExceptionHandlerIsNotCalled()
 	{
-		handledException.Should().BeOfType<UnknownCommandException>();
+		unhandledExceptionRaised.Should().BeFalse();
 	}
 
 	[Fact]
-	public void WhenRun_ThenTheReturnedExitCodeIs1()
+	public void WhenRun_ThenTheReturnedExitCodeIs2()
 	{
-		exitCode.Should().Be(1);
+		exitCode.Should().Be(2);
 	}
 
 	[Fact]
-	public void WhenRun_ThenEnvironmentExitCodeIs1()
+	public void WhenRun_ThenEnvironmentExitCodeIs2()
 	{
-		Environment.ExitCode.Should().Be(1);
+		Environment.ExitCode.Should().Be(2);
 	}
 
 	[NamedCommand("price")]
 	private class PriceCommand : IConsoleCommand
+	{
+		public Task Execute()
+		{
+			return Task.CompletedTask;
+		}
+	}
+
+	[HelpCommand("help")]
+	private class HelpCommand : IConsoleCommand
 	{
 		public Task Execute()
 		{

@@ -65,7 +65,14 @@ internal class CommandMatch
 	{
 		IEnumerable<ParameterMatch> validParameters = parameterMatches.Where(x => x.IsMatch);
 
-		foreach (ParameterMatch parameterMatch in validParameters)
-			parameterMatch.SetParameter(consoleCommand);
+		try
+		{
+			foreach (ParameterMatch parameterMatch in validParameters)
+				parameterMatch.SetParameter(consoleCommand);
+		}
+		catch (InvalidParameterValueException ex) when (ex.CommandName == null && Command.Name != null)
+		{
+			throw new InvalidParameterValueException(Command.Name, ex.ParameterName, ex.Value, ex.InnerException);
+		}
 	}
 }

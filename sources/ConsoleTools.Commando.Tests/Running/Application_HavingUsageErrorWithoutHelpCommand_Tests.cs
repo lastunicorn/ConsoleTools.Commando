@@ -1,0 +1,56 @@
+using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Parsing;
+using DustInTheWind.ConsoleTools.Commando.Routing;
+using DustInTheWind.ConsoleTools.Commando.Tests.Routing;
+using FluentAssertions;
+
+namespace DustInTheWind.ConsoleTools.Commando.Tests.Running;
+
+[Collection(nameof(ProcessStateCollection))]
+public class Application_HavingUsageErrorWithoutHelpCommand_Tests : IAsyncLifetime
+{
+	private readonly StringWriter errorWriter = new();
+	private TextWriter originalErrorWriter;
+
+	public async ValueTask InitializeAsync()
+	{
+		Environment.ExitCode = 0;
+		originalErrorWriter = Console.Error;
+		Console.SetError(errorWriter);
+
+		MetadataContext metadataContext = new();
+		metadataContext.Commands.Add(new CommandMetadata(typeof(PriceCommand)));
+
+		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub());
+		Application application = new(new CliSyntax(), commandRouter, metadataContext) { Name = "app" };
+
+		string[] args = { "price" };
+		await application.RunAsync(args);
+	}
+
+	public ValueTask DisposeAsync()
+	{
+		Console.SetError(originalErrorWriter);
+		Environment.ExitCode = 0;
+		return ValueTask.CompletedTask;
+	}
+
+	[Fact]
+	public void WhenRun_ThenOnlyTheMessageIsWrittenToStderr()
+	{
+		string[] lines = errorWriter.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+		lines.Should().Equal("Invalid command. Mandatory parameter \"value\" was not provided.");
+	}
+
+	[NamedCommand("price")]
+	private class PriceCommand : IConsoleCommand
+	{
+		[NamedParameter("value")]
+		public int Value { get; set; }
+
+		public Task Execute()
+		{
+			return Task.CompletedTask;
+		}
+	}
+}

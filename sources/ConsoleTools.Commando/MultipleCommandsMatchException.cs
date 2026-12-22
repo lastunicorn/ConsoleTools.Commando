@@ -3,12 +3,8 @@
 /// <summary>
 /// Exception thrown when multiple commands match the parameters from the command line.
 /// </summary>
-public class MultipleCommandsMatchException : Exception
+public class MultipleCommandsMatchException(string commandName = null)
+	: CommandUsageException(commandName, DefaultMessage)
 {
 	private const string DefaultMessage = "Multiple commands match the provided parameters.";
-
-	public MultipleCommandsMatchException()
-		: base(DefaultMessage)
-	{
-	}
 }
