@@ -16,6 +16,8 @@
 - [none] Added .editorconfig with the code style settings.
 - [none] Added global.json: the repository builds with the .NET 10 SDK.
 - [none] The package versions are managed centrally, in Directory.Packages.props.
+- [delete] ObjectFrozenException is no longer serializable: removed its serialization constructor,
+  obsolete since .NET 8.
 
 ## v3.0.0-alpha
 
