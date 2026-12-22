@@ -19,6 +19,8 @@
 - [delete] ObjectFrozenException is no longer serializable: removed its serialization constructor,
   obsolete since .NET 8.
 - [none] Reformatted the C# files with tabs, as .editorconfig asks.
+- [none] The packages also contain CHANGELOG.md, and their release notes come from releasenotes.txt.
+- [none] The packages show the repository README instead of their own outdated copy.
 
 ## v3.0.0-alpha
 

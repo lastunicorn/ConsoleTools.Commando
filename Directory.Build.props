@@ -1,28 +1,35 @@
 <Project>
 
-    <PropertyGroup>
-        <Product>ConsoleTools Commando</Product>
-        <Company>Dust in the Wind</Company>
-        <Copyright>Copyright © Dust in the Wind 2022-2026</Copyright>
-        <Authors>Dust in the Wind</Authors>
-        <Owners>Dust in the Wind</Owners>
-        <NeutralLanguage>en</NeutralLanguage>
-        <RepositoryType>git</RepositoryType>
-        <PackageLicenseFile>LICENSE</PackageLicenseFile>
-        <PackageIcon>icon.png</PackageIcon>
-        <PackageProjectUrl>https://github.com/lastunicorn/ConsoleTools.Commando</PackageProjectUrl>
-        <RepositoryUrl>https://github.com/lastunicorn/ConsoleTools.Commando</RepositoryUrl>
-    </PropertyGroup>
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<Nullable>disable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+	</PropertyGroup>
 
-    <ItemGroup>
-        <None Include="$(MSBuildThisFileDirectory)LICENSE" Link="LICENSE" Pack="true" PackagePath="" />
-    </ItemGroup>
+	<PropertyGroup>
+		<Company>Dust in the Wind</Company>
+		<Authors>Dust in the Wind</Authors>
+		<Product>ConsoleTools Commando</Product>
+		<Copyright>Copyright © 2022-2026 Dust in the Wind</Copyright>
+		<Version>0.0.0.0</Version>
+		<NeutralLanguage>en</NeutralLanguage>
+		<PackageReleaseNotes>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)releasenotes.txt'))</PackageReleaseNotes>
+		<RepositoryType>git</RepositoryType>
+		<PublishRepositoryUrl>true</PublishRepositoryUrl>
+		<EmbedUntrackedSources>true</EmbedUntrackedSources>
+		<PackageLicenseFile>LICENSE</PackageLicenseFile>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageIcon>icon.png</PackageIcon>
 
-    <ItemGroup>
-        <None Include="$(MSBuildThisFileDirectory)icon.png" Link="icon.png">
-            <Pack>True</Pack>
-            <PackagePath>\</PackagePath>
-        </None>
-    </ItemGroup>
+		<PackageProjectUrl>https://github.com/lastunicorn/ConsoleTools.Commando</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/lastunicorn/ConsoleTools.Commando</RepositoryUrl>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<None Include="$(MSBuildThisFileDirectory)LICENSE"      Pack="true" PackagePath="" Link="LICENSE" />
+		<None Include="$(MSBuildThisFileDirectory)README.md"    Pack="true" PackagePath="" Link="README.md" />
+		<None Include="$(MSBuildThisFileDirectory)CHANGELOG.md" Pack="true" PackagePath="" Link="CHANGELOG.md" />
+		<None Include="$(MSBuildThisFileDirectory)icon.png"     Pack="true" PackagePath="" Link="icon.png" />
+	</ItemGroup>
 
 </Project>
