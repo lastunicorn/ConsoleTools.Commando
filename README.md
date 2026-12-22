@@ -1,22 +1,60 @@
-# Console Tools Commando
+# ConsoleTools.Commando
 
-This is a presentation layer framework that helps you create a CLI (command line interface) applications.
+[![GitHub Repo](https://img.shields.io/badge/github-repo-blue?logo=github)](https://github.com/lastunicorn/ConsoleTools.Commando) [![GitHub Build](https://img.shields.io/github/actions/workflow/status/lastunicorn/ConsoleTools.Commando/build-master.yml?logo=github)](https://github.com/lastunicorn/ConsoleTools.Commando/actions/workflows/build-master.yml) [![NuGet Version](https://img.shields.io/nuget/v/ConsoleTools.Commando?logo=nuget)](https://www.nuget.org/packages/ConsoleTools.Commando) [![NuGet Downloads](https://img.shields.io/nuget/dt/ConsoleTools.Commando?logo=nuget)](https://www.nuget.org/packages/ConsoleTools.Commando)
 
-## Quick Start (with Autofac)
+`ConsoleTools.Commando` is a .NET library that helps you build CLI applications with an MVVM presentation layer.
 
-### 1) Include the NuGet package:
+Each command is a class, and its parameters are properties. Commando parses the command line, finds the command that matches it, fills in its parameters, runs it and passes its result, the view model, to the views that display it.
 
-- `ConsoleTools.Commando.Setup.Autofac`
-- Note:
-  - The `ConsoleTools.Commando` package will be automatically included.
+## Installation
 
-### 2) Create your command
+Install the setup package of your dependency injection container. It brings in `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing`.
 
-#### Command Class
+| Container | Package | Repository |
+|---|---|---|
+| Autofac | `ConsoleTools.Commando.Setup.Autofac` | [consoletools-commando-setup-autofac](https://github.com/lastunicorn/consoletools-commando-setup-autofac) |
+| Microsoft Dependency Injection | `ConsoleTools.Commando.Setup.Microsoft` | [consoletools-commando-setup-microsoft](https://github.com/lastunicorn/consoletools-commando-setup-microsoft) |
+| Ninject | `ConsoleTools.Commando.Setup.Ninject` | [consoletools-commando-setup-ninject](https://github.com/lastunicorn/consoletools-commando-setup-ninject) |
 
-The public properties are automatically populated by the router with arguments from the user's CLI command.
+For example, with Autofac:
 
-When executed, the command returns a View Model instance.
+Package Manager:
+
+```powershell
+Install-Package ConsoleTools.Commando.Setup.Autofac
+```
+
+.NET CLI:
+
+```bash
+dotnet add package ConsoleTools.Commando.Setup.Autofac
+```
+
+To use another container, reference `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` directly and do what the setup packages do: register the Commando services in the container and implement `ICommandFactory`.
+
+## Runtime Requirements
+
+- Library target framework: `.NET 8.0` (`net8.0`)
+
+## Features
+
+- **Commands as classes** - a command implements `IConsoleCommand`, or `IConsoleCommand<TViewModel>` when it returns a view model for its views.
+- **Named and anonymous commands** - a `[NamedCommand("read")]` command runs with `app read ...`. An `[AnonymousCommand]` runs when the command line starts with an option or with `--`. Several commands can share a name: the one whose parameters match the arguments runs.
+- **Parameters as properties** - `[NamedParameter("file", ShortName = 'f')]` takes `--file <value>` or `-f <value>`, and `[AnonymousParameter(Order = 1)]` takes the first operand. A parameter is mandatory unless it sets `IsMandatory = false`.
+- **Value conversion** - argument values are converted to the type of the property, including `Encoding`, `List<string>` and `List<int>`.
+- **Views** - each `IView<TViewModel>` of the returned view model displays it. `ViewBase<TViewModel>` adds helpers for writing to the console.
+- **Built-in help** - the `help` command describes the available commands and their parameters. It also runs when the command line is empty.
+- **Flexible syntax** - `--name value`, `--name=value`, `--name:value`, `/name`, `-n`, collapsed short flags like `-abc`, and `--` to treat the rest as operands.
+- **Replaceable parser** - the parsing is behind the `ICliSyntax` interface, implemented by the `ConsoleTools.Commando.Parsing` package.
+- **Application events** - `Starting`, `Ended` and `UnhandledApplicationException`.
+
+## Quick Start
+
+The examples use Autofac. The other setup packages work the same way.
+
+### 1) Create a command
+
+The router fills in the public properties with the arguments of the command line. When executed, the command returns a view model.
 
 ```c#
 [NamedCommand("read", Description = "Display the content of a text file.")]
@@ -24,17 +62,17 @@ internal class ReadFileCommand : IConsoleCommand<ReadFileViewModel>
 {
     [NamedParameter("file", ShortName = 'f', Description = "The full path of the file.")]
     public string FilePath { get; set; }
-    
-	public Task<ReadFileViewModel> Execute()
-	{
-		...
-	}
+
+    public Task<ReadFileViewModel> Execute()
+    {
+        ...
+    }
 }
 ```
 
-#### View Model Class
+### 2) Create the view model
 
-The View Model class is a POCO containing the data to be displayed by the View.
+A POCO with the data displayed by the view.
 
 ```c#
 internal class ReadFileViewModel
@@ -45,11 +83,9 @@ internal class ReadFileViewModel
 }
 ```
 
-#### View Class
+### 3) Create the view
 
-The View Class must implement the `IView<TViewModel>` interface.
-
-Alternatively, it may implement the base class `ViewBase<TViewModel>` which provide a number of helper methods to help display data in the console.
+A view implements `IView<TViewModel>`, or extends `ViewBase<TViewModel>`, which provides helper methods for displaying data in the console.
 
 ```c#
 internal class ReadFileView : ViewBase<ReadFileViewModel>
@@ -61,15 +97,27 @@ internal class ReadFileView : ViewBase<ReadFileViewModel>
 }
 ```
 
-### 3) Run the `Application`
+### 4) Build and run the `Application`
 
 ```c#
 Application application = ApplicationBuilder.Create()
-    .RegisterCommandsFrom(typeof(ReadFileCommand).Assembly) // Provide the assembly containing your commands.
+    .RegisterCommandsFrom(typeof(ReadFileCommand).Assembly) // The assembly containing your commands.
     .Build();
 
 await application.RunAsync(args);
 ```
 
+Then run `app read --file notes.txt`, or `app help` to see the available commands.
 
+## Demo Projects
 
+Each setup repository includes two sample CLI projects, one for each way to set up the application:
+
+- `Demo.Builder`: sets up the application with the `ApplicationBuilder`, the recommended approach.
+- `Demo.DependencyInjection`: registers Commando into the container of an existing application.
+
+See them in the [Autofac](https://github.com/lastunicorn/consoletools-commando-setup-autofac), [Microsoft Dependency Injection](https://github.com/lastunicorn/consoletools-commando-setup-microsoft) and [Ninject](https://github.com/lastunicorn/consoletools-commando-setup-ninject) repositories. You can use them as reference implementations.
+
+## License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.

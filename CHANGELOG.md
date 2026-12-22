@@ -37,6 +37,8 @@
 - [none] Rewrote CLAUDE.md from the shared template. It imports doc/code-conventions.md.
 - [none] The product name is ConsoleTools.Commando, like the package ID, instead of
   ConsoleTools Commando.
+- [none] Rewrote README.md from the shared template: badges, installation through the setup
+  packages, runtime requirements, features, quick start, demo projects and license.
 
 ## v3.0.0-alpha
 
