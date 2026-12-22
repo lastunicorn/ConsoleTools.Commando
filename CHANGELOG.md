@@ -9,7 +9,7 @@
 - [none] The ConsoleTools.Commando.Setup.Ninject package moved to its own repository:
   https://github.com/lastunicorn/consoletools-commando-setup-ninject
 - [change] Targets .NET 8.0 instead of .NET 6.0.
-- [change] Licensed under MIT instead of GPL v3.
+- [change] Licensed under MIT instead of GPL v3. The source files no longer carry the GPL header.
 - [none] The changelog moved from doc/changelog.txt to CHANGELOG.md.
 - [none] All text files use LF line endings on every OS (.gitattributes).
 - [none] Replaced .gitignore with the shared template.
