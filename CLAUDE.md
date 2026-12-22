@@ -150,22 +150,22 @@ The Markdown docs except `code-conventions.md` predate several renames. They sti
 
 ## Changelog
 
-`CHANGELOG.md` and `releasenotes.txt` are read by the users of the packages, not by the developers of the library. They list the changes the users notice, not every change made:
+`CHANGELOG.md` and `releasenotes.txt` are written for the users of the packages: the changelog is packed into each of them, and the release notes are shown on nuget.org. Record only what they need to know.
 
-- A change the users notice (a public type or member, a behavior, a message, the content or the metadata of a package) gets an entry under `## Unreleased` at the top of `CHANGELOG.md`, in the same commit as the change.
-- A change they don't notice gets no entry: internal code, tests, CI, the repository docs, CLAUDE.md.
-- An entry says briefly what changed for the users, not how it was done.
-- The entries describe the changes since the last release, not since the last commit. When a change alters something still unreleased, rewrite its entry instead of adding another one: a type added, then moved before the release, is just new, in its final place.
+A change that affects the users gets an entry under `## Unreleased` at the top of `CHANGELOG.md`, in the same commit as the change: a change to the public API or to its behavior, a fix of a bug in a released version, a change to the target frameworks, to the package dependencies or to the license. Any other change gets no entry: refactoring, non-public code, tests, the demos, build, CI, documentation, code style.
+
+Describe what the users see, not how it was done: `- [bugfix] Loading a missing file returns NotFound instead of throwing.`, not `- [bugfix] Added a check in the file loader.`
+
+The users see only the difference between two releases. A change to something already in the `Unreleased` section updates its entry instead of adding one: fixing a feature that was not released yet is not a `[bugfix]`, and removing it deletes its entry.
 
 An entry is a list item that starts with its tag:
 
 - `[new]`: a new feature
-- `[change]`: changed behavior
-- `[bugfix]`: a bug fix
+- `[change]`: changed behavior, target frameworks, dependencies or license
+- `[bugfix]`: a fix of a bug in a released version
 - `[delete]`: a removed feature
-- `[none]`: a change outside the code that the users notice, like the content of the package
 
-For example: `- [bugfix] Loading a missing file returns NotFound instead of throwing.` A long entry continues on the next lines, indented with 2 spaces.
+A long entry continues on the next lines, indented with 2 spaces.
 
 Don't rename the `Unreleased` section or edit `releasenotes.txt`: the `dotnet-lib-release` skill does both at release time.
 
