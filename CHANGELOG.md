@@ -2,108 +2,85 @@
 
 ## Unreleased
 
+## v3.0.0-alpha.3
+
+- [change] Application.RunAsync returns the exit code (Task<int> instead of Task), so Main can be
+  written as `return await application.RunAsync(args);`.
 - [bugfix] A failed run exits with code 1 instead of 0, whether the UnhandledApplicationException
   handler handles the exception or not: Application.RunAsync sets Environment.ExitCode.
 - [new] UnhandledApplicationExceptionEventArgs.ExitCode: the handler can choose the exit code of a
-  failed run, 1 by default. It replaces the Environment.ExitCode set by the handler, so a handler
-  that chose a code through Environment.ExitCode must set ExitCode instead.
-- [change] Application.RunAsync returns the exit code (Task<int> instead of Task), so Main can be
-  written as `return await application.RunAsync(args);`.
-- [change] Usage errors are reported apart from bugs. An unknown command, a missing parameter, an
-  invalid value, several matching commands, or help asked for a command that does not exist, is
-  written to stderr without a stack trace, in Debug builds too, followed by a hint to the help
-  command, like `Run 'app help price' for its parameters.` The run exits with code 2. These errors
-  no longer reach the UnhandledApplicationException handler.
-- [new] Application.UsageError event, with UsageErrorEventArgs (Exception, IsHandled, ExitCode), so
-  that the application can report usage errors in its own words or choose another exit code.
-- [new] CommandUsageException, the base class of UnknownCommandException, ParameterMissingException,
-  InvalidParameterValueException, MultipleCommandsMatchException and CommandNotFoundException. Its
-  CommandName is the command name typed on the command line.
-- [change] ParameterMissingException and InvalidParameterValueException are public, with the data
-  needed to build another message: ParameterNames, ParameterName and Value. InvalidParameterValueException
-  moved from the Metadata namespace to the root one.
-- [change] The constructor of Application takes the MetadataContext too, to find the help command.
-  The setup packages resolve it from the container, which already holds it.
+  failed run, 1 by default. A handler that chose it through Environment.ExitCode must set ExitCode
+  instead.
+- [change] Usage errors are reported apart from bugs: an unknown command, a missing parameter or an
+  invalid value is written to stderr, without a stack trace, followed by a hint like
+  `Run 'app help price' for its parameters.`, and the run exits with code 2. These errors no longer
+  reach the UnhandledApplicationException handler.
+- [new] Application.UsageError event, so that the application can report the usage errors in its
+  own words or choose another exit code.
+- [new] CommandUsageException, the base class of the usage errors, with the CommandName typed on the
+  command line. ParameterMissingException and InvalidParameterValueException are public, with the
+  names and the value needed to build another message.
+- [change] The usage errors name the parameters as they are typed on the command line, like
+  `Mandatory parameter "--value" was not provided.`
+- [new] PosixSyntax, the default syntax: `--name`, `-n`, `-abc`, an inline value after `=` or `:`,
+  and `--` to end the options. Names are case-sensitive. It is in the ConsoleTools.Commando package,
+  in the DustInTheWind.ConsoleTools.Commando.Syntax namespace, like WindowsSyntax.
+- [new] WindowsSyntax: `/name`, an inline value after `:` or `=`, names compared without regard to
+  case, and `/v` matching a name or a short name. The help and the usage errors write the
+  parameters as `/value`.
+- [new] PosixSyntaxOptions and WindowsSyntaxOptions choose the separators, the case sensitivity and
+  the help option. WindowsSyntaxOptions.AcceptPosixForms accepts `--name` and `-n` too.
+- [change] CliSyntax is obsolete, and is now the POSIX syntax: an argument starting with `/`, like
+  an absolute path, is no longer an option. Use WindowsSyntax for `/name`. The
+  ConsoleTools.Commando.Parsing package, which holds CliSyntax, is no longer needed and will be
+  retired.
+- [bugfix] A flag (`bool` or `bool?`) no longer takes the next word as its value:
+  `copy --force notes.txt` sets the flag and the operand. `--force=false` still works,
+  `--force false` no longer does.
+- [bugfix] An option that is not a flag takes the next argument as its value, whatever it looks
+  like: `--by -5`, `--value /home/me`.
+- [bugfix] `--` ends the options: `--force -- notes.txt` sets the flag and the operand.
+- [bugfix] A value may contain the other separator: `--value=12:30`, `--value=C:\data`,
+  `/path:C:\data`.
+- [bugfix] The arguments are no longer trimmed: `--value "  padded  "` keeps its spaces.
 - [bugfix] An invalid item in a List<int> parameter, or a missing value for a list parameter, is
   reported as an invalid value instead of a FormatException or a NullReferenceException.
-- [bugfix] A command factory that does not create the command throws InvalidOperationException
-  instead of UnknownCommandException, and a command type that is not a command throws
-  TypeIsNotCommandException: they are bugs, not usage errors.
-- [change] A syntax only splits the command line into tokens: ICliSyntax.Tokenize returns a
-  TokenizedCommandLine of WordToken, LiteralToken, OptionToken and ShortOptionsToken. The core
-  decides which word is the command name and which token is the value of an option, from the
-  parameters of each candidate command, the same way for every syntax.
-- [delete] ICliSyntax.Parse, XCommand and XArgument, replaced by ICliSyntax.Tokenize and the tokens.
-- [new] ICliSyntax.NameComparer compares the names typed on the command line, of commands and of
-  options, with the declared ones. ICliSyntax.FormatName and FormatShortName write the names of the
-  parameters in the help and in the usage errors, so the help shows `/value /v` with WindowsSyntax.
-- [new] PosixSyntax, the default syntax: `--name`, `-n`, `-abc`, an inline value after `=` or `:`,
-  and `--` to end the options. Names are case-sensitive. PosixSyntaxOptions chooses the separators
-  and the case sensitivity.
-- [new] WindowsSyntax: `/name`, an inline value after `:` or `=`, names compared without regard to
-  case, and `/v` matching the name, then the short name. WindowsSyntaxOptions chooses the
-  separators and the case sensitivity, and AcceptPosixForms accepts the POSIX forms too.
-- [change] CliSyntax is obsolete, and is now the POSIX syntax: an argument starting with `/`, like
-  an absolute path, is a word instead of an option. An application that wants `/name` uses
-  WindowsSyntax, with AcceptPosixForms to keep `--name` too.
-- [bugfix] A flag no longer takes the next word as its value: `copy --force notes.txt` sets the flag
-  and the operand. `--force=false` still works, `--force false` no longer does. A `bool?` is a flag too.
-- [bugfix] An option that is not a flag takes the next argument as its value, whatever it looks
-  like: `--by -5`, `--value /home/me`, `--value --literal`.
-- [bugfix] `--` ends the options: the flag before it no longer takes the operand after it
-  (`--force -- notes.txt`), and an option waiting for a value before it gets none.
-- [change] An option that needs a value and has none is a usage error, OptionValueMissingException
-  (`Option '--value' needs a value.`), instead of running the command with a null value.
-- [bugfix] The name of an option ends at the first separator, so a value may contain the other one:
-  `--value=12:30`, `--value=C:\data`, `/path:C:\data`.
-- [bugfix] The arguments are no longer trimmed: `--value "  padded  "` keeps its spaces.
-- [new] In a group of short options, the first letter that takes a value takes the rest of the
-  argument: `-n5`, `-fn5`, `-Dkey=value`. The last letter takes the inline value or the next argument.
-- [change] A short option matches only a short name and a long option only a name: `--v` no longer
-  sets the short name `v`, and `-x` no longer sets a parameter named `x`. `-value` is the short
-  options v, a, l, u and e, as before.
-- [new] A list option can be given several times, by its name or its short name, and gets the values
-  of all of them: `-n a --name b,c` gives a, b and c.
+- [new] In a group of short options, a letter that takes a value takes the rest of the argument:
+  `-n5`, `-fn5`, `-Dkey=value`.
+- [new] A list option can be given several times and gets all the values: `-n a --name b,c` gives
+  a, b and c.
+- [change] An option given without its value is a usage error, OptionValueMissingException, instead
+  of running the command with a null value.
 - [change] A scalar option given several times with different values is a usage error,
-  OptionRepeatedException, instead of the first value winning and the others being unknown. The same
-  value given several times is accepted, as in `-vvv`.
+  OptionRepeatedException, instead of the first value winning. The same value given several times
+  is accepted, as in `-vvv`.
+- [change] A short option matches only a short name, and a long option only a name: `--v` no longer
+  sets the short name `v`, and `-x` no longer sets a parameter named `x`.
 - [change] A first word that names no command is the first operand of an anonymous command, when an
-  anonymous command takes operands: `app notes.txt` reaches it. Otherwise it is still an unknown command.
-- [change] The usage errors name the parameters as typed: `Mandatory parameter "--value" was not
-  provided.`, `'abc' is not a valid value for '--value'.`. ParameterMissingException.ParameterNames
-  and InvalidParameterValueException.ParameterName hold these names.
+  anonymous command takes operands: `app notes.txt` reaches it.
 - [change] CommandCreatedEventArgs.UnusedArguments replaces UnusedOptions and UnusedOperands: the
-  unused arguments as typed, in their order. An unknown option takes the word after it, and both are
-  reported, as in `Unknown argument: --vlaue`.
+  unused arguments as typed, in their order. An unknown option is reported with the word after it.
+- [new] The help option: `app price --help` or `app price -h` runs as `app help price`, and
+  `app --help` as `app help`. With WindowsSyntax it is `/?`. Asking for the help no longer runs the
+  command or reports a missing parameter. A command that declares a parameter with the same name or
+  short name keeps it, as `-h` for `--host`. It needs an enabled help command.
 - [bugfix] The help shows nothing for an option without a short name, instead of `-` followed by a
   NUL character.
-- [change] CommandRouter takes the ICliSyntax and its Execute takes a TokenizedCommandLine. The help
-  command takes the ICliSyntax too, and CommandParameterInfo takes it to fill the new CommandLineName
-  and CommandLineShortName. The setup packages resolve it from the container, which already holds it.
-- [new] CommandMetadataCollection.GetByName and GetAllByName take an optional name comparer.
-- [new] ParameterMetadata.IsFlag, IsList and SetValues, which sets the values of all the occurrences.
-- [new] The help option: `app price --help` or `app price -h` runs as `app help price`, and
-  `app --help` as `app help`. With WindowsSyntax it is `/?`. It wins over every other mistake on the
-  command line, so asking for the help no longer runs the command or reports a missing parameter. A
-  command that declares a parameter with the same name or short name keeps it, as `-h` for `--host`.
-  It needs an enabled help command, and is an unknown option otherwise.
-- [new] ICliSyntax.HelpOptionName and HelpOptionShortName declare the help option of a syntax. They
-  have default implementations returning none, so a custom syntax keeps compiling. PosixSyntaxOptions
-  and WindowsSyntaxOptions choose them, or turn them off.
-- [none] doc/syntax.md, which replaces doc/syntax.txt, describes the token rules of each syntax and
-  the binding rules.
-- [change] PosixSyntax, PosixSyntaxOptions, WindowsSyntax and WindowsSyntaxOptions moved from the
-  ConsoleTools.Commando.Parsing package into ConsoleTools.Commando, in the
-  DustInTheWind.ConsoleTools.Commando.Syntax namespace, next to ICliSyntax and the tokens. An
-  application needs only the core package, and `using DustInTheWind.ConsoleTools.Commando.Syntax;`
-  instead of `using DustInTheWind.ConsoleTools.Commando.Parsing;`.
-- [change] ConsoleTools.Commando.Parsing is a compatibility package, to be retired. It holds only the
-  obsolete CliSyntax, a PosixSyntax, in its DustInTheWind.ConsoleTools.Commando.Parsing namespace,
-  for the setup packages that default to it.
-- [none] CLAUDE.md and README.md describe the syntaxes in the core package. The syntax tests moved
-  to Tests/Syntax, and the tests no longer reference the Parsing project.
-- [none] The comment of the publish workflow describes the Parsing package as the compatibility
-  package. The workflow still packs and publishes it.
+- [change] A syntax only splits the command line into tokens: ICliSyntax.Tokenize returns a
+  TokenizedCommandLine of WordToken, LiteralToken, OptionToken and ShortOptionsToken, and the core
+  binds them to the parameters. ICliSyntax.NameComparer compares the command and option names, and
+  FormatName and FormatShortName write them. HelpOptionName and HelpOptionShortName declare the help
+  option, and return none by default.
+- [delete] ICliSyntax.Parse, XCommand and XArgument, replaced by ICliSyntax.Tokenize and the tokens.
+- [change] New constructor parameters: Application takes the MetadataContext, and CommandRouter,
+  HelpCommand and CommandParameterInfo take the ICliSyntax. CommandRouter.Execute takes a
+  TokenizedCommandLine. The setup packages resolve them from the container.
+- [bugfix] A command factory that does not create the command throws InvalidOperationException
+  instead of UnknownCommandException, and a command type that is not a command throws
+  TypeIsNotCommandException: they are reported as bugs, not as usage errors.
+- [new] CommandParameterInfo.CommandLineName and CommandLineShortName, ParameterMetadata.IsFlag,
+  IsList and SetValues, and an optional name comparer for CommandMetadataCollection.GetByName and
+  GetAllByName.
 
 ## v3.0.0-alpha.2
 

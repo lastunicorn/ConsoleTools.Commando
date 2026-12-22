@@ -150,13 +150,20 @@ The Markdown docs except `code-conventions.md` predate several renames. They sti
 
 ## Changelog
 
-Every change gets an entry under `## Unreleased` at the top of `CHANGELOG.md`, in the same commit as the change. An entry is a list item that starts with its tag:
+`CHANGELOG.md` and `releasenotes.txt` are read by the users of the packages, not by the developers of the library. They list the changes the users notice, not every change made:
+
+- A change the users notice (a public type or member, a behavior, a message, the content or the metadata of a package) gets an entry under `## Unreleased` at the top of `CHANGELOG.md`, in the same commit as the change.
+- A change they don't notice gets no entry: internal code, tests, CI, the repository docs, CLAUDE.md.
+- An entry says briefly what changed for the users, not how it was done.
+- The entries describe the changes since the last release, not since the last commit. When a change alters something still unreleased, rewrite its entry instead of adding another one: a type added, then moved before the release, is just new, in its final place.
+
+An entry is a list item that starts with its tag:
 
 - `[new]`: a new feature
 - `[change]`: changed behavior
 - `[bugfix]`: a bug fix
 - `[delete]`: a removed feature
-- `[none]`: a change outside the code (build, CI, docs)
+- `[none]`: a change outside the code that the users notice, like the content of the package
 
 For example: `- [bugfix] Loading a missing file returns NotFound instead of throwing.` A long entry continues on the next lines, indented with 2 spaces.
 
