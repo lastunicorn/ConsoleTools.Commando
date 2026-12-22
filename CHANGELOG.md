@@ -30,6 +30,8 @@
 - [none] Added doc/code-conventions.md with the C# conventions.
 - [none] The build workflow comes from the shared template: it runs on every push to main, no longer
   on pull requests, with read-only permissions.
+- [none] The packages are published to nuget.org by a GitHub workflow when a version tag is pushed,
+  like v3.0.0 or v3.0.0-alpha.2, together with their symbol packages (.snupkg).
 
 ## v3.0.0-alpha
 

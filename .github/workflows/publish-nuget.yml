@@ -1,0 +1,154 @@
+name: Publish NuGet package
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      package_version:
+        description: "Package version, like 1.2.3 or 1.2.3-alpha.1 (required for manual runs)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write # Trusted Publishing: the OIDC token exchanged for a NuGet API key.
+
+jobs:
+  publish-nuget:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Restore (nuget.org only)
+        run: dotnet restore ./ConsoleTools.Commando.slnx --configfile ./nuget.config
+
+      - name: Resolve package version
+        id: version
+        shell: bash
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_PACKAGE_VERSION: ${{ github.event.inputs.package_version }}
+        run: |
+          # A prerelease identifier: a number without leading zeros, or letters, digits and hyphens.
+          identifier='(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'
+          semver="(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-$identifier(\.$identifier)*)?"
+          tag_pattern="^v${semver}\$"
+          version_pattern="^${semver}\$"
+
+          if [ "$EVENT_NAME" = "push" ]; then
+            if ! [[ "$REF_NAME" =~ $tag_pattern ]]; then
+              echo "Expected tag format vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-PRERELEASE, got '$REF_NAME'."
+              exit 1
+            fi
+            version="${REF_NAME#v}"
+          else
+            version="$INPUT_PACKAGE_VERSION"
+          fi
+
+          if [ -z "$version" ]; then
+            echo "No package version resolved. Use a vMAJOR.MINOR.PATCH[-PRERELEASE] tag or set workflow input 'package_version'."
+            exit 1
+          fi
+
+          if ! [[ "$version" =~ $version_pattern ]]; then
+            echo "Invalid version '$version'. Expected MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-PRERELEASE."
+            exit 1
+          fi
+
+          echo "package_version=$version" >> "$GITHUB_OUTPUT"
+          # Assembly and file versions must be numeric, so they drop the prerelease label.
+          echo "assembly_version=${version%%-*}" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: |
+          dotnet build ./ConsoleTools.Commando.slnx -c Release --no-restore \
+            -p:ContinuousIntegrationBuild=true \
+            -p:Version="${{ steps.version.outputs.package_version }}" \
+            -p:PackageVersion="${{ steps.version.outputs.package_version }}" \
+            -p:AssemblyVersion="${{ steps.version.outputs.assembly_version }}" \
+            -p:FileVersion="${{ steps.version.outputs.assembly_version }}" \
+            -p:InformationalVersion="${{ steps.version.outputs.package_version }}" \
+            -p:IncludeSourceRevisionInInformationalVersion=false
+
+      - name: Test
+        run: dotnet test ./ConsoleTools.Commando.slnx -c Release --no-build --logger "trx;LogFileName=test-results.trx"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: "**/TestResults/*.trx"
+
+      # The repository publishes two packages: the library and its parser.
+      - name: Pack
+        run: |
+          for project in ConsoleTools.Commando ConsoleTools.Commando.Parsing; do
+            dotnet pack "./sources/$project/$project.csproj" \
+              -c Release \
+              --no-build \
+              --include-symbols \
+              -o ./artifacts \
+              -p:SymbolPackageFormat=snupkg \
+              -p:Version="${{ steps.version.outputs.package_version }}" \
+              -p:PackageVersion="${{ steps.version.outputs.package_version }}" \
+              -p:AssemblyVersion="${{ steps.version.outputs.assembly_version }}" \
+              -p:FileVersion="${{ steps.version.outputs.assembly_version }}" \
+              -p:InformationalVersion="${{ steps.version.outputs.package_version }}" \
+              -p:IncludeSourceRevisionInInformationalVersion=false
+          done
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-package
+          path: |
+            ./artifacts/*.nupkg
+            ./artifacts/*.snupkg
+
+      - name: Validate packed version
+        shell: bash
+        run: |
+          expected_version="${{ steps.version.outputs.package_version }}"
+          for package in ConsoleTools.Commando ConsoleTools.Commando.Parsing; do
+            for extension in nupkg snupkg; do
+              file="./artifacts/$package.$expected_version.$extension"
+              if [ ! -f "$file" ]; then
+                echo "Missing $file."
+                exit 1
+              fi
+            done
+          done
+
+      # Trusted Publishing: exchanges the OIDC token for an API key valid for 1 hour, so it is
+      # requested right before the push.
+      - name: NuGet login
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push to NuGet.org
+        env:
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push "./artifacts/*.nupkg" \
+            --api-key "$NUGET_API_KEY" \
+            --source "https://api.nuget.org/v3/index.json" \
+            --skip-duplicate
+          dotnet nuget push "./artifacts/*.snupkg" \
+            --api-key "$NUGET_API_KEY" \
+            --source "https://api.nuget.org/v3/index.json" \
+            --skip-duplicate

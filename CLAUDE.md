@@ -31,7 +31,7 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
 - Package versions are managed centrally in `Directory.Packages.props`. A `PackageReference` in a `.csproj` has no `Version` (that is error NU1008).
 - `global.json` requires the .NET 10 SDK (any 10.0.x). It builds the `net8.0` projects too.
 - CI (`.github/workflows/build-master.yml`) runs on every push to `main` (not on pull requests), on `ubuntu-latest` with .NET 8 and 10. It restores using the root `nuget.config` (nuget.org only), builds in Release, runs the tests against that build and uploads the `.trx` results as an artifact.
-- Release: the old `msbuild release/ConsoleTools.Commando.proj` process no longer works, because it collected the packages created by the build. Until a publish workflow replaces it, create the packages with `dotnet pack <library>.csproj -c Release -p:Version=<version>`.
+- Release: the `dotnet-lib-release` skill picks the version, turns the `Unreleased` section of `CHANGELOG.md` into that version and writes `releasenotes.txt`. After the commit is pushed, creating the tag `v<version>` (like `v3.0.0` or `v3.0.0-alpha.2`) on GitHub starts `.github/workflows/publish-nuget.yml`. It builds and tests the solution with that version, packs both libraries with their symbol packages (`.snupkg`) and pushes them to nuget.org with Trusted Publishing: it needs a Trusted Publishing policy on nuget.org for this repository and `publish-nuget.yml`, and the `NUGET_USER` repository secret. The version is never written in the code.
 
 ## Architecture
 
