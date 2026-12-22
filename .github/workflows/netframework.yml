@@ -19,10 +19,10 @@ jobs:
         uses: actions/setup-dotnet@v4
         
       - name: Install dependencies
-        run: dotnet restore "sources/ConsoleTools.Commando.sln"
+        run: dotnet restore "ConsoleTools.Commando.slnx"
         
       - name: Build 
-        run: dotnet build --configuration Release --no-restore "sources/ConsoleTools.Commando.sln"
+        run: dotnet build --configuration Release --no-restore "ConsoleTools.Commando.slnx"
         
       - name: Test
-        run: dotnet test --no-restore --verbosity normal "sources/ConsoleTools.Commando.sln"
+        run: dotnet test --no-restore --verbosity normal "ConsoleTools.Commando.slnx"

@@ -14,20 +14,20 @@ The dependency injection adapters moved to their own repositories:
 
 They reference `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` as NuGet packages.
 
-All code lives under `sources/`. The library projects target `net6.0`. The tests target `net8.0`.
+All code lives under `sources/`. The solution (`ConsoleTools.Commando.slnx`), `Directory.Build.props`, the package icon and the ReSharper settings are in the repo root. The library projects target `net6.0`. The tests target `net8.0`.
 
 ## Commands
 
 Run these from the repo root:
 
 ```bash
-dotnet build sources/ConsoleTools.Commando.sln
-dotnet test sources/ConsoleTools.Commando.sln
+dotnet build ConsoleTools.Commando.slnx
+dotnet test ConsoleTools.Commando.slnx
 dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.csproj --filter "FullyQualifiedName~CommandParser_HavingTwoFlags_Tests"
 ```
 
 - Library projects set `GeneratePackageOnBuild=true`, so every build also writes `.nupkg` files to `bin/`. No `.csproj` sets a `<Version>`, so local packages come out as `1.0.0`. Only the release project passes the real version.
-- Shared package metadata (authors, license, icon) is in `sources/Directory.Build.props`.
+- Shared package metadata (authors, license, icon) is in `Directory.Build.props`.
 - CI (`.github/workflows/netframework.yml`) runs restore, then a Release build, then tests on `windows-latest`.
 - Release: on Windows, run `msbuild release/ConsoleTools.Commando.proj` from a VS Developer Command Prompt. It collects the packages into `release/output/`. Keep the version the same in three places: `release/ConsoleTools.Commando.proj`, `doc/readme.txt` and `doc/changelog.txt` (see `release/README.md`).
 

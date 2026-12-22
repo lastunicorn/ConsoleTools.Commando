@@ -15,11 +15,11 @@
 		<!-- Build the solution. -->
 		
 		<MSBuild
-			Projects="..\sources\ConsoleTools.Commando.sln"
+			Projects="..\ConsoleTools.Commando.slnx"
 			Targets="Restore" />
 		
 		<MSBuild
-			Projects="..\sources\ConsoleTools.Commando.sln"
+			Projects="..\ConsoleTools.Commando.slnx"
 			Properties="Configuration=Release;Platform=Any CPU;Version=$(Version)" />
 		
 		<!-- Copy the nuget package files. -->

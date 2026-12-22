@@ -1,1 +1,15 @@
-﻿.idea/
+.vs/
+.idea/
+bin/
+obj/
+
+*.user
+*.suo
+*.TMP
+
+packages/
+*.nupkg
+ExternalLibraries/
+
+CoverageReport/
+TestResults/
