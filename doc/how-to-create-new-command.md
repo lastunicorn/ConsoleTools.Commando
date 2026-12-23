@@ -242,7 +242,8 @@ internal class SearchViewModel : IHasExitCode
 
 The code is read once the views have displayed the view model. A command that implements `IConsoleCommand` is its
 own view model, so it implements `IHasExitCode` itself. A command can still set `Environment.ExitCode`, which counts
-when its view model does not implement `IHasExitCode`.
+when its view model does not implement `IHasExitCode`. Each run starts from 0, so a run never returns the code left
+by a previous one, as in an application that runs several command lines.
 
 An exception thrown by the command, or by a view, ends the run with exit code 1, and a usage error with exit code 2. The handlers set by
 `HandleExceptions` and `HandleUsageErrors` can choose other codes. They receive the exception as it was thrown, so they

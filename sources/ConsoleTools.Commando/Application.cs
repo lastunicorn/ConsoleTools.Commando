@@ -85,7 +85,8 @@ public class Application
 	}
 
 	/// <summary>
-	/// Runs the command selected by the command line, then displays its views.
+	/// Runs the command selected by the command line, then displays its views. The run starts by setting
+	/// <see cref="Environment.ExitCode"/> to 0, so that it never returns the exit code left by a previous run.
 	/// </summary>
 	/// <param name="args">The arguments of the command line.</param>
 	/// <returns>
@@ -98,6 +99,8 @@ public class Application
 	/// </returns>
 	public async Task<int> RunAsync(string[] args)
 	{
+		Environment.ExitCode = 0;
+
 		try
 		{
 			OnStarting();

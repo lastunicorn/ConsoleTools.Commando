@@ -88,6 +88,10 @@
   read once the views have displayed it, like 1 for a search that found nothing. A command that
   implements IConsoleCommand is its own view model, so it can implement it too. A command no longer
   has to set Environment.ExitCode, which still counts when the view model does not implement it.
+- [change] Application.RunAsync sets Environment.ExitCode to 0 when a run starts. A successful run no
+  longer returns the exit code left by a previous run in the same process, like a failed one, or
+  set before RunAsync was called. Set it from the Starting event, or have the view model implement
+  IHasExitCode, instead.
 
 ## v3.0.0-alpha.4
 
