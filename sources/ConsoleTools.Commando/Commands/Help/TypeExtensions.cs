@@ -1,15 +1,12 @@
-﻿namespace DustInTheWind.ConsoleTools.Commando.Commands.Help;
+﻿using DustInTheWind.ConsoleTools.Commando.Conversion;
+
+namespace DustInTheWind.ConsoleTools.Commando.Commands.Help;
 
 internal static class TypeExtensions
 {
 	public static bool IsText(this Type type)
 	{
 		return type == typeof(string);
-	}
-
-	public static bool IsListOfTexts(this Type type)
-	{
-		return type.GetInterfaces().Contains(typeof(IEnumerable<string>));
 	}
 
 	public static bool IsInteger(this Type type)
@@ -26,36 +23,6 @@ internal static class TypeExtensions
 	{
 		return type == typeof(float) ||
 			   type == typeof(double);
-	}
-
-	public static bool IsNumber(this Type type)
-	{
-		return IsInteger(type) || IsReal(type);
-	}
-
-	public static bool IsListOfIntegers(this Type type)
-	{
-		Type[] interfaces = type.GetInterfaces();
-
-		return interfaces.Contains(typeof(IEnumerable<int>)) ||
-			   interfaces.Contains(typeof(IEnumerable<uint>)) ||
-			   interfaces.Contains(typeof(IEnumerable<long>)) ||
-			   interfaces.Contains(typeof(IEnumerable<ulong>)) ||
-			   interfaces.Contains(typeof(IEnumerable<short>)) ||
-			   interfaces.Contains(typeof(IEnumerable<ushort>));
-	}
-
-	public static bool IsListOfReal(this Type type)
-	{
-		Type[] interfaces = type.GetInterfaces();
-
-		return interfaces.Contains(typeof(IEnumerable<float>)) ||
-			   interfaces.Contains(typeof(IEnumerable<double>));
-	}
-
-	public static bool IsListOfNumbers(this Type type)
-	{
-		return IsListOfIntegers(type) || IsListOfReal(type);
 	}
 
 	public static bool IsBoolean(this Type type)
@@ -90,8 +57,15 @@ internal static class TypeExtensions
 		return genericType == typeof(Nullable<>);
 	}
 
+	/// <summary>
+	/// Names the type of a parameter for the help. A collection is named by the type of its elements, the way the
+	/// values are converted.
+	/// </summary>
 	public static string ToUserFriendlyName(this Type type)
 	{
+		if (CollectionType.TryGetElementType(type, out Type elementType))
+			return ToListName(elementType);
+
 		if (type.IsText())
 			return "text";
 
@@ -100,15 +74,6 @@ internal static class TypeExtensions
 
 		if (type.IsReal())
 			return "real";
-
-		if (type.IsListOfIntegers())
-			return "list-of-integers";
-
-		if (type.IsListOfReal())
-			return "list-of-real";
-
-		if (type.IsListOfTexts())
-			return "list-of-texts";
 
 		if (type.IsBoolean())
 			return "flag";
@@ -120,5 +85,21 @@ internal static class TypeExtensions
 			return underlyingType.ToUserFriendlyName();
 
 		return type.Name;
+	}
+
+	private static string ToListName(Type elementType)
+	{
+		Type actualType = Nullable.GetUnderlyingType(elementType) ?? elementType;
+
+		if (actualType.IsText())
+			return "list-of-texts";
+
+		if (actualType.IsInteger())
+			return "list-of-integers";
+
+		if (actualType.IsReal())
+			return "list-of-real";
+
+		return "list-of-" + actualType.ToUserFriendlyName();
 	}
 }

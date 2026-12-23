@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using System.Text;
+using DustInTheWind.ConsoleTools.Commando.Conversion;
 
 namespace DustInTheWind.ConsoleTools.Commando.Metadata;
 
@@ -61,10 +62,12 @@ public class ParameterMetadata
 	public bool IsFlag => ParameterType == typeof(bool) || ParameterType == typeof(bool?);
 
 	/// <summary>
-	/// Gets a value that specifies if the parameter is a list, a <c>List&lt;int&gt;</c> or a <c>List&lt;string&gt;</c>.
-	/// A list option can be given several times, and its values are added together.
+	/// Gets a value that specifies if the parameter is a collection of any element type: an array, a
+	/// <c>List&lt;T&gt;</c>, a <c>HashSet&lt;T&gt;</c>, or one of their interfaces, like <c>IEnumerable&lt;T&gt;</c>,
+	/// <c>IReadOnlyList&lt;T&gt;</c> or <c>ISet&lt;T&gt;</c>. A list option can be given several times, and its values
+	/// are added together.
 	/// </summary>
-	public bool IsList => ParameterType == typeof(List<int>) || ParameterType == typeof(List<string>);
+	public bool IsList => CollectionType.TryGetElementType(ParameterType, out _);
 
 	public ParameterMetadata(PropertyInfo propertyInfo, CommandParameterAttribute customAttribute)
 	{

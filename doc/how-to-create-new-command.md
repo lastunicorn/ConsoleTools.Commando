@@ -131,8 +131,11 @@ with `UseParsingCulture`.
 - `Encoding`, by its name, like `utf-8`;
 - `bool` and `bool?`: a flag. `--force` alone sets it to `true`, and `--force=false` sets it to `false`. A flag never
   takes the next argument as its value;
-- `List<string>` and `List<int>`: the option can be given several times, and a value can hold several items separated
-  by `,` or `;`. `-n a --name b,c` gives `a`, `b` and `c`.
+- a collection of any element type: an array, a `List<T>`, a `HashSet<T>`, or one of their interfaces, like
+  `IEnumerable<T>`, `IReadOnlyList<T>` or `ISet<T>`. The option can be given several times, and a value can hold
+  several elements separated by `,` or `;`: `-n a --name b,c` gives `a`, `b` and `c`. Each element is converted like
+  a single value, so `--prices 1.5;2` fills a `List<decimal>`. The help names it by its elements, like
+  `list-of-texts`.
 
 A value that cannot be converted is a usage error. An argument that matches no parameter is reported as a warning, and
 the command still runs, unless the application handles the unknown arguments as an error, with

@@ -88,7 +88,7 @@ The binding is the same for every syntax.
 | `tool --value`           | A usage error: `Option '--value' needs a value.`      |
 | `tool --value -- x`      | The same usage error.                                 |
 
-- A list option (`List<string>`, `List<int>`) can be given several times. It gets the values of all of them, each one split at `,` and `;`: `-n a --name b,c` gives `a`, `b` and `c`.
+- A collection option can be given several times: an array, a `List<T>`, a `HashSet<T>`, or one of their interfaces, like `IEnumerable<T>`, `IReadOnlyList<T>` or `ISet<T>`, of any element type. It gets the values of all of them, each one split at `,` and `;`: `-n a --name b,c` gives `a`, `b` and `c`. Each element is converted like a single value, and a set drops the repeated ones.
 - Any other option given several times must have the same value each time, as in `-vvv`. Otherwise it is a usage error: `Option '--date' is given more than once.`
 
 ### Short options

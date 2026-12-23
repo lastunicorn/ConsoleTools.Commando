@@ -55,6 +55,13 @@
   to UTC, with the Utc kind, instead of to the local time of the machine. A DateTime without an
   offset is kept as typed, as before. A DateTimeOffset given without an offset is taken as UTC,
   instead of with the offset of the machine.
+- [new] A parameter can be a collection of any element type: an array, a List<T>, a HashSet<T>, or
+  one of their interfaces, like IEnumerable<T>, IReadOnlyList<T> or ISet<T>, not only List<string>
+  and List<int>. Each element is converted like a single value: `--prices 1.5;2` fills a
+  List<decimal>, `--days 2026-01-15,2026-01-16` a DateOnly[]. An element that cannot be converted
+  is named alone: `'x' is not a valid value for '--ids'.`, instead of the whole value `1,x`. The
+  help names a collection by the type of its elements, and no longer calls `list-of-texts` a type
+  that cannot be converted, like a class derived from List<string>.
 
 ## v3.0.0-alpha.4
 

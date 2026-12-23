@@ -1,4 +1,3 @@
-using System.Collections;
 using System.ComponentModel;
 using System.Globalization;
 using System.Text;
@@ -39,15 +38,16 @@ public class ValueConverter
 
 	/// <summary>
 	/// Converts the values given to a parameter on the command line to the type of the parameter, in the
-	/// <see cref="Culture"/>. A list takes the elements of all of them, split at <c>,</c> and <c>;</c>. Any other type
-	/// takes the last one. A flag given without a value, which has a <c>null</c> value, is <c>true</c>. An empty value
+	/// <see cref="Culture"/>. A collection takes the elements of all of them, split at <c>,</c> and <c>;</c>, each one
+	/// converted to the element type, and is built as an array, a <see cref="List{T}"/> or a <see cref="HashSet{T}"/>,
+	/// as its type asks. Any other type takes the last one. A flag given without a value, which has a <c>null</c> value, is <c>true</c>. An empty value
 	/// of a nullable type, like <c>int?</c>, is <c>null</c>.
 	/// </summary>
 	/// <param name="parameter">The parameter that the values are given to.</param>
 	/// <param name="values">The values, as typed, in the order they were given. There is at least one.</param>
 	/// <returns>The value to set to the property of the command.</returns>
 	/// <exception cref="InvalidParameterValueException">
-	/// A value cannot be converted. The exception has no <see cref="CommandUsageException.CommandName"/>, and its
+	/// A value, or an element of a collection, cannot be converted. The exception has no <see cref="CommandUsageException.CommandName"/>, and its
 	/// <see cref="InvalidParameterValueException.ParameterName"/> is the declared name of the parameter: the caller,
 	/// which knows the command line, writes them as the user typed them.
 	/// </exception>
@@ -67,26 +67,28 @@ public class ValueConverter
 			: ConvertScalar(parameter, values[^1]);
 	}
 
-	private IList ConvertList(ParameterMetadata parameter, IReadOnlyList<string> values)
+	private object ConvertList(ParameterMetadata parameter, IReadOnlyList<string> values)
 	{
-		IList list = (IList)Activator.CreateInstance(parameter.ParameterType);
+		CollectionType.TryGetElementType(parameter.ParameterType, out Type elementType);
 
-		foreach (string value in values)
-		{
-			IEnumerable items = (IEnumerable)ConvertValue(parameter, value);
+		List<object> elements = values
+			.SelectMany(SplitList)
+			.Select(x => ConvertValue(parameter, elementType, x))
+			.ToList();
 
-			foreach (object item in items)
-				list.Add(item);
-		}
-
-		return list;
+		return CollectionType.Create(parameter.ParameterType, elementType, elements);
 	}
 
-	private object ConvertValue(ParameterMetadata parameter, string value)
+	private static string[] SplitList(string value)
+	{
+		return value.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+	}
+
+	private object ConvertValue(ParameterMetadata parameter, Type type, string value)
 	{
 		try
 		{
-			return ConvertText(parameter.ParameterType, value);
+			return ConvertText(type, value);
 		}
 		catch (Exception ex)
 		{
@@ -106,19 +108,6 @@ public class ValueConverter
 				: ConvertText(underlyingType, value);
 		}
 
-		if (type == typeof(List<int>))
-		{
-			return SplitList(value)
-				.Select(x => int.Parse(x, Culture))
-				.ToList();
-		}
-
-		if (type == typeof(List<string>))
-		{
-			return SplitList(value)
-				.ToList();
-		}
-
 		if (type == typeof(Encoding))
 			return Encoding.GetEncoding(value);
 
@@ -130,11 +119,6 @@ public class ValueConverter
 
 		TypeConverter typeConverter = TypeDescriptor.GetConverter(type);
 		return typeConverter.ConvertFromString(null, Culture, value);
-	}
-
-	private static string[] SplitList(string value)
-	{
-		return value.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 	}
 
 	/// <summary>
@@ -161,6 +145,6 @@ public class ValueConverter
 		if (parameter.IsFlag && value == null)
 			return true;
 
-		return ConvertValue(parameter, value);
+		return ConvertValue(parameter, parameter.ParameterType, value);
 	}
 }

@@ -67,7 +67,7 @@ parameter uses. It creates and converts nothing, so it can be used without runni
 
 - it decides which word is an operand and which one is the value of an option;
 - it knows the type of each parameter, so a flag never takes the next word as its value;
-- it collects the values of a list option given several times.
+- it collects the values of a collection option given several times.
 
 The candidate whose parameters match the arguments wins. When none does, when several do, or when no command is named,
 the resolver throws a usage error, a `CommandUsageException`. The help option, and an empty command line, send the run
