@@ -28,9 +28,9 @@ internal static class Program
 that runs it itself: `return await application.RunAsync(args);`.
 
 The builder registers the built-in commands, like `help`, by itself. The other ways to find the commands are
-`RegisterCommandsFromAssemblyContaining(type)`, `RegisterCommandsFromCurrentAssembly()`,
-`RegisterCommandsFromEntryAssembly()`, and `RegisterCommandsFrom` with several assemblies or with a function that
-returns them. Each one registers the commands and the views found in the assemblies.
+`RegisterCommandsFromAssemblyContaining<T>()` and `RegisterCommandsFromAssemblyContaining(type)`,
+`RegisterCommandsFromCurrentAssembly()`, `RegisterCommandsFromEntryAssembly()`, and `RegisterCommandsFrom` with several
+assemblies or with a function that returns them. Each one registers the commands and the views found in the assemblies.
 
 ## Step 3 - Write the commands
 
@@ -80,7 +80,8 @@ with its options:
 .UseSyntax(new PosixSyntax(new PosixSyntaxOptions { IgnoreCase = true }))
 ```
 
-`UseSyntax<TSyntax>()` lets the container create the syntax, for one that has dependencies. The syntaxes are in the
+`UseSyntax<TSyntax>()` lets the container create the syntax, for one that has dependencies. `UseSyntax(Type)` does the
+same with a type known only at run time, like one read from the configuration. The syntaxes are in the
 `DustInTheWind.ConsoleTools.Commando.Syntax` namespace. See [syntax](syntax.md).
 
 ### The culture

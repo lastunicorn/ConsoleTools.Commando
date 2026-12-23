@@ -97,6 +97,10 @@
   renamed CreateCommand, like CreateView.
 - [change] CommandKind.WithResult and CommandKind.WithoutResult are renamed WithViewModel and
   WithoutViewModel.
+- [new] UseSyntax(Type) chooses the syntax by a type known only at run time, like one read from
+  the configuration. The container creates it once, as with UseSyntax<TSyntax>().
+- [new] RegisterCommandsFromAssemblyContaining<T>() registers the commands and views of the
+  assembly that contains T.
 
 ## v3.0.0-alpha.4
 

@@ -122,7 +122,7 @@ return await ApplicationBuilder.Create()
     .RunAsync(args);
 ```
 
-A syntax takes its options in its constructor, like `new WindowsSyntax(new WindowsSyntaxOptions { AcceptPosixForms = true })`, which accepts `--file` too. `UseSyntax<TSyntax>()` lets the container create the syntax, for one that has dependencies.
+A syntax takes its options in its constructor, like `new WindowsSyntax(new WindowsSyntaxOptions { AcceptPosixForms = true })`, which accepts `--file` too. `UseSyntax<TSyntax>()` lets the container create the syntax, for one that has dependencies, and `UseSyntax(Type)` does the same with a type known only at run time.
 
 ## Demo Projects
 

@@ -90,6 +90,17 @@ public abstract class ApplicationBuilderBase<TBuilder>
 	}
 
 	/// <summary>
+	/// Registers the commands and views found in the assembly that contains the type <typeparamref name="T"/>.
+	/// </summary>
+	/// <typeparam name="T">A type of the assembly, like one of its commands.</typeparam>
+	public TBuilder RegisterCommandsFromAssemblyContaining<T>()
+	{
+		metadataContext.LoadFrom(typeof(T).Assembly);
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
 	/// Registers the commands and views found in the assembly that calls this method.
 	/// </summary>
 	[MethodImpl(MethodImplOptions.NoInlining)]
@@ -137,6 +148,25 @@ public abstract class ApplicationBuilderBase<TBuilder>
 		where TSyntax : class, ICliSyntax
 	{
 		syntaxRegistration = CommandoServices.CreateSyntaxRegistration(typeof(TSyntax));
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
+	/// Replaces the default command line syntax, a <see cref="PosixSyntax"/>, with one of the specified type, created
+	/// by the dependency injection container, which resolves the parameters of its constructor. It is created once: the
+	/// application and the help command use the same instance. It serves a type known only at run time, like one read
+	/// from the configuration: <see cref="UseSyntax{TSyntax}"/> checks the type when the application is compiled.
+	/// </summary>
+	/// <param name="syntaxType">The type of the syntax: a non-abstract class that implements <see cref="ICliSyntax"/>.</param>
+	/// <exception cref="ArgumentNullException"><paramref name="syntaxType"/> is <c>null</c>.</exception>
+	/// <exception cref="ArgumentException"><paramref name="syntaxType"/> is abstract, or does not implement <see cref="ICliSyntax"/>.</exception>
+	public TBuilder UseSyntax(Type syntaxType)
+	{
+		if (syntaxType == null)
+			throw new ArgumentNullException(nameof(syntaxType));
+
+		syntaxRegistration = CommandoServices.CreateSyntaxRegistration(syntaxType);
 
 		return (TBuilder)this;
 	}
