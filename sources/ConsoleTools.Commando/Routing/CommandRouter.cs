@@ -1,6 +1,5 @@
 ﻿using System.Reflection;
 using System.Runtime.ExceptionServices;
-using DustInTheWind.ConsoleTools.Commando.Analysis;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 
@@ -11,6 +10,7 @@ public class CommandRouter
 	private readonly MetadataContext metadataContext;
 	private readonly ICommandFactory commandFactory;
 	private readonly ICliSyntax cliSyntax;
+	private readonly CommandResolver commandResolver;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="CommandRouter"/> class.
@@ -23,6 +23,8 @@ public class CommandRouter
 		this.metadataContext = metadataContext ?? throw new ArgumentNullException(nameof(metadataContext));
 		this.commandFactory = commandFactory ?? throw new ArgumentNullException(nameof(commandFactory));
 		this.cliSyntax = cliSyntax ?? throw new ArgumentNullException(nameof(cliSyntax));
+
+		commandResolver = new CommandResolver(metadataContext, cliSyntax);
 	}
 
 	public event EventHandler<CommandCreatedEventArgs> CommandCreated;
@@ -32,19 +34,19 @@ public class CommandRouter
 	/// </summary>
 	public async Task Execute(TokenizedCommandLine commandLine)
 	{
-		RequestAnalysis requestAnalysis = AnalyzeRequest(commandLine);
+		CommandBinding commandBinding = commandResolver.Resolve(commandLine);
 
-		switch (requestAnalysis.MatchedCommand.CommandKind)
+		switch (commandBinding.Command.CommandKind)
 		{
 			case CommandKind.None:
-				throw new TypeIsNotCommandException(requestAnalysis.MatchedCommand.Type);
+				throw new TypeIsNotCommandException(commandBinding.Command.Type);
 
 			case CommandKind.WithoutResult:
-				await ExecuteCommandWithoutResult(commandLine, requestAnalysis);
+				await ExecuteCommandWithoutResult(commandLine, commandBinding);
 				break;
 
 			case CommandKind.WithResult:
-				await ExecuteCommandWithResult(commandLine, requestAnalysis);
+				await ExecuteCommandWithResult(commandLine, commandBinding);
 				break;
 
 			default:
@@ -52,60 +54,48 @@ public class CommandRouter
 		}
 	}
 
-	private RequestAnalysis AnalyzeRequest(TokenizedCommandLine commandLine)
+	private async Task ExecuteCommandWithoutResult(TokenizedCommandLine commandLine, CommandBinding commandBinding)
 	{
-		RequestAnalysis requestAnalysis = new(commandLine, metadataContext, cliSyntax);
-
-		switch (requestAnalysis.MatchType)
-		{
-			case RequestMatchType.NoMatch:
-				throw new UnknownCommandException(requestAnalysis.CommandName);
-
-			case RequestMatchType.Partial:
-			case RequestMatchType.Full:
-			case RequestMatchType.Help:
-				return requestAnalysis;
-
-			case RequestMatchType.OnlyName:
-				throw new ParameterMissingException(requestAnalysis.CommandName, requestAnalysis.MissingParameterNames);
-
-			case RequestMatchType.InvalidArguments:
-				throw requestAnalysis.Error;
-
-			case RequestMatchType.Multiple:
-				throw new MultipleCommandsMatchException(requestAnalysis.CommandName);
-
-			default:
-				throw new Exception("Invalid RequestMatchType. The analysis of the command failed in an unexpected way.");
-		}
-	}
-
-	private async Task ExecuteCommandWithoutResult(TokenizedCommandLine commandLine, RequestAnalysis requestAnalysis)
-	{
-		CommandMetadata commandMetadata = requestAnalysis.MatchedCommand;
+		CommandMetadata commandMetadata = commandBinding.Command;
 		IConsoleCommand consoleCommand = commandFactory.Create(commandMetadata) as IConsoleCommand;
 
 		if (consoleCommand == null)
 			throw new InvalidOperationException($"The command factory did not create the command {commandMetadata.Type.FullName}.");
 
-		requestAnalysis.SetParameters(consoleCommand);
-		RaiseCommandCreatedEvent(commandLine, requestAnalysis.UnusedArguments, consoleCommand);
+		SetParameters(commandBinding, consoleCommand);
+		RaiseCommandCreatedEvent(commandLine, commandBinding.UnusedArguments, consoleCommand);
 		await consoleCommand.Execute();
 		ExecuteViewsFor(consoleCommand);
 	}
 
-	private async Task ExecuteCommandWithResult(TokenizedCommandLine commandLine, RequestAnalysis requestAnalysis)
+	private void SetParameters(CommandBinding commandBinding, object consoleCommand)
+	{
+		foreach ((ParameterMetadata parameter, IReadOnlyList<string> values) in commandBinding.Values)
+		{
+			try
+			{
+				parameter.SetValues(consoleCommand, values);
+			}
+			catch (InvalidParameterValueException ex) when (ex.CommandName == null)
+			{
+				string parameterName = cliSyntax.FormatParameterName(parameter);
+				throw new InvalidParameterValueException(commandBinding.CommandName, parameterName, ex.Value, ex.InnerException);
+			}
+		}
+	}
+
+	private async Task ExecuteCommandWithResult(TokenizedCommandLine commandLine, CommandBinding commandBinding)
 	{
 		try
 		{
-			CommandMetadata commandMetadata = requestAnalysis.MatchedCommand;
+			CommandMetadata commandMetadata = commandBinding.Command;
 			object consoleCommand = commandFactory.Create(commandMetadata);
 
 			if (consoleCommand == null)
 				throw new InvalidOperationException($"The command factory did not create the command {commandMetadata.Type.FullName}.");
 
-			requestAnalysis.SetParameters(consoleCommand);
-			RaiseCommandCreatedEvent(commandLine, requestAnalysis.UnusedArguments, consoleCommand);
+			SetParameters(commandBinding, consoleCommand);
+			RaiseCommandCreatedEvent(commandLine, commandBinding.UnusedArguments, consoleCommand);
 
 			Type commandType = consoleCommand.GetType();
 			MethodInfo executeMemberInfo = commandType.GetMethod(nameof(IConsoleCommand<object>.Execute));

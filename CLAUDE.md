@@ -26,7 +26,7 @@ They reference `ConsoleTools.Commando` as a NuGet package, and no longer `Consol
 ```bash
 dotnet build ConsoleTools.Commando.slnx -c Release
 dotnet test ConsoleTools.Commando.slnx -c Release --no-build
-dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.csproj --filter "FullyQualifiedName~CommandRouter_HavingFlagFollowedByWord_Tests"
+dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.csproj --filter "FullyQualifiedName~CommandResolver_HavingFlagFollowedByWord_Tests"
 ```
 
 - A build doesn't create packages: run `dotnet pack` on the library project. `Directory.Build.props` sets `Version` to `0.0.0.0`, so local packages come out as `0.0.0` unless `-p:Version=...` is passed.
@@ -66,9 +66,15 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
      - a `[HelpCommand]` class of the application replaces the built-in one, which is removed;
      - `CommandDeclarationValidator` checks the commands. Any mistake throws `CommandDeclarationException`, which lists them all, and the context stays unfrozen: two parameters with the same name or short name (compared ordinally, since the metadata doesn't know the syntax), two operands with the same `Order`, an operand whose `Order` is below 1 (0 when not set), a property with several parameter attributes, a class that implements `IConsoleCommand<T>` for several `T`, several `[HelpCommand]` classes.
    - Once frozen, any load or change throws `ObjectFrozenException`. A second `Freeze()` does nothing.
-3. **Analysis (`Analysis/`)**: `RequestAnalysis` picks the candidates, then `CommandsAnalysis` matches each one against the tokens.
+3. **Resolution (`Routing/CommandResolver`, over `Analysis/`)**: `CommandResolver.Resolve(TokenizedCommandLine)` finds the command and binds the tokens to its parameters. It returns a `CommandBinding`, or throws the usage error. It creates and converts nothing, so it needs no factory.
+   - `CommandBinding` holds:
+     - the `Command` (the help command when the help is asked for);
+     - the `CommandName` as typed (the help command's name when the help option sends the run there, `null` for an anonymous command or an empty command line);
+     - the `Values` of each bound parameter, as typed, keyed by the `ParameterMetadata` objects of the command (a flag given without a value has a `null` value);
+     - the `UnusedArguments`.
+   - The internal `Analysis/` classes do the work: `RequestAnalysis` picks the candidates, then `CommandsAnalysis` matches each one against the tokens. `CommandMatch.CreateBinding` makes the binding of the winner.
    - Candidates:
-     - An empty command line is routed to `Commands.GetHelpCommand()`, the `[HelpCommand]`: a frozen context has at most one.
+     - An empty command line is routed to `Commands.GetHelpCommand()`, the `[HelpCommand]` (a frozen context has at most one), when it is enabled. Otherwise the candidates are the anonymous commands, as for a line that starts with an option.
      - If the first token is a word that names enabled commands (compared with `NameComparer`), they are the candidates, and the other tokens are their arguments.
      - If it is a word that names no command, it is the first operand of the anonymous commands that have an `Order = 1` operand. When there is none, it is an unknown command.
      - If the first token is anything else (an option, a literal), the candidates are the anonymous commands.
@@ -86,11 +92,12 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
      3. otherwise, when a candidate asks for the help, `RouteToHelp` runs the help command with the typed command name as its operand (none for an anonymous command, which shows the help of all the commands). With no candidate at all, the help option is looked for in the tokens alone, so `app --help` and `app nosuch --help` reach the help command too;
      4. otherwise the first candidate's binding error is thrown, or else `ParameterMissingException` with its missing mandatory parameters;
      5. no candidate throws `UnknownCommandException`.
+   - `CommandResolver` turns the `RequestMatchType` of the analysis into the binding or into these exceptions.
    - These are usage errors: they derive from `CommandUsageException`, whose `CommandName` is the name typed on the command line (`RequestAnalysis.CommandName`). The help command's `CommandNotFoundException` (`app help nosuch`) is one too. They name the parameters through the syntax: `--value`, or the display name of an operand.
 4. **Routing (`Routing/CommandRouter`)**:
-   - `CommandRouter` takes the `ICliSyntax` too, and its `Execute` takes the `TokenizedCommandLine`.
+   - `CommandRouter` takes the `ICliSyntax` too, and its `Execute` takes the `TokenizedCommandLine`, which it resolves with a `CommandResolver` of its own.
    - The router creates the command and its views through `ICommandFactory` (`Create` and `CreateView`), which resolves them from the DI container.
-   - It sets the bound properties through `ParameterMetadata.SetValues`. That converts each string with a `TypeConverter`, with special handling for `Encoding` and lists, and gives `true` to a flag given without a value. Any conversion failure throws `InvalidParameterValueException`, and `CommandMatch.SetParameters` adds the command name and the formatted parameter name to it.
+   - It sets the bound properties through `ParameterMetadata.SetValues`. That converts each string with a `TypeConverter`, with special handling for `Encoding` and lists, and gives `true` to a flag given without a value. Any conversion failure throws `InvalidParameterValueException`, and the router adds the command name and the formatted parameter name to it.
    - It then raises `CommandCreated`. `Application` uses this event to warn about the `UnusedArguments`.
    - Finally it calls `Execute()`. For `IConsoleCommand<T>` it calls `Execute()` by reflection, because the type argument is unknown at compile time. The reflection call wraps the exceptions of the command and of its views in a generic `Exception` ("Command execution error."), except a `CommandUsageException`, which is rethrown as it is.
 5. **Views**:
@@ -135,15 +142,14 @@ A new builder setting goes in the base class, with no change in the adapters. On
 
 ## Conventions
 
-- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the syntaxes (`Tests/Syntax`), the metadata (`Tests/Metadata`), the router and the binding (`Tests/Routing`), the exit code of `Application.RunAsync` (`Tests/Running`), the names in the help (`Tests/Help`) and the setup (`Tests/Setup`). Each scenario is its own class.
+- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the syntaxes (`Tests/Syntax`), the metadata (`Tests/Metadata`), the resolution and the binding (`Tests/Routing`), the exit code of `Application.RunAsync` (`Tests/Running`), the names in the help (`Tests/Help`) and the setup (`Tests/Setup`). Each scenario is its own class.
   - Syntax tests (`Tests/Syntax/PosixSyntaxTests`, `Tests/Syntax/WindowsSyntaxTests`) are named `PosixSyntax_Having<Scenario>_Tests` or `WindowsSyntax_Having<Scenario>_Tests`. They tokenize the args, in the constructor or in a `[Theory]`, and compare the tokens, which are records, with `Should().Equal(...)`. The tests are named `WhenTokenized_Then<Expectation>`.
   - Metadata tests are named `MetadataContext_Having<Scenario>_Tests`, `CommandMetadata_Having<Scenario>_Tests` or `ViewMetadata_Having<Scenario>_Tests`. The constructor builds the metadata of private nested classes, and freezes it, catching the `CommandDeclarationException` when the scenario expects one. The tests are named `WhenFrozen_Then<Expectation>`, or `WhenInspected_Then<Expectation>` for a `ViewMetadata`.
-  - Router tests are named `CommandRouter_Having<Scenario>_Tests`:
-    - They implement `IAsyncLifetime`. `InitializeAsync` builds a `MetadataContext` by hand, adding `CommandMetadata` for private nested command classes, tokenizes the args with a `PosixSyntax` (or a `WindowsSyntax`), and runs `CommandRouter.Execute`. A scenario that expects a usage error catches it there, and asserts on it.
-    - Commands are created by `CommandFactoryStub` (plain `Activator.CreateInstance`), which keeps the created command for assertions.
-    - Tests are named `WhenExecuted_Then<Expectation>`.
-    - No help command is registered there, so an empty command line cannot be routed in these tests.
-  - Application tests are named `Application_Having<Scenario>_Tests`. They are built like the router tests, but `InitializeAsync` creates an `Application` over the router and runs `RunAsync`. The tests are named `WhenRun_Then<Expectation>`.
+  - Resolver tests are named `CommandResolver_Having<Scenario>_Tests`:
+    - The constructor builds a `MetadataContext` by hand, adding `CommandMetadata` for private nested command classes (and a private nested `[HelpCommand("help")]` class for the help scenarios), tokenizes the args with a `PosixSyntax` (or a `WindowsSyntax`), and calls `CommandResolver.Resolve`. A scenario that expects a usage error catches it there, and asserts on it.
+    - They assert on the `CommandBinding`: `Command.Type`, the values as typed, read with `GetOptionValues(name)` and `GetOperandValues(order)` from `CommandBindingExtensions`, and the `UnusedArguments`. A parameter that is not bound has `null` values, and a flag given without a value has a single `null` value.
+    - Tests are named `WhenResolved_Then<Expectation>`.
+  - Application tests are named `Application_Having<Scenario>_Tests`. `InitializeAsync` builds the metadata like the resolver tests, creates an `Application` over a `CommandRouter`, and runs `RunAsync`. The commands are created by `CommandFactoryStub` (plain `Activator.CreateInstance`). The tests are named `WhenRun_Then<Expectation>`.
     - `Environment.ExitCode` and `Console.Error` belong to the whole process, so they all belong to `ProcessStateCollection`, which keeps them from running in parallel. They reset the exit code to 0 in `InitializeAsync` and in `DisposeAsync`. The tests that check the usage error report redirect `Console.Error` to a `StringWriter` and restore it in `DisposeAsync`.
     - The hint tests set `Application.Name` to `app` and register a private nested `[HelpCommand("help")]` class.
   - Setup tests are named `ApplicationBuilder_Having<Scenario>_Tests` or `CommandoServices_Having<Scenario>_Tests`:

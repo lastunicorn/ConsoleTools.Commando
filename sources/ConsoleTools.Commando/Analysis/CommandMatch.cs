@@ -1,4 +1,5 @@
 ﻿using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 
 namespace DustInTheWind.ConsoleTools.Commando.Analysis;
@@ -73,19 +74,11 @@ internal class CommandMatch
 		return CommandMatchType.Full;
 	}
 
-	public void SetParameters(object consoleCommand)
+	public CommandBinding CreateBinding()
 	{
-		foreach ((ParameterMetadata parameter, List<string> values) in tokenBinding.Values)
-		{
-			try
-			{
-				parameter.SetValues(consoleCommand, values);
-			}
-			catch (InvalidParameterValueException ex) when (ex.CommandName == null)
-			{
-				string parameterName = cliSyntax.FormatParameterName(parameter);
-				throw new InvalidParameterValueException(commandName, parameterName, ex.Value, ex.InnerException);
-			}
-		}
+		Dictionary<ParameterMetadata, IReadOnlyList<string>> values = tokenBinding.Values
+			.ToDictionary(x => x.Key, x => (IReadOnlyList<string>)x.Value.AsReadOnly());
+
+		return new CommandBinding(Command, commandName, values, UnusedArguments);
 	}
 }

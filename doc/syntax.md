@@ -69,7 +69,7 @@ The binding is the same for every syntax.
 - A first word that names a command is the command name. The other tokens are its arguments.
 - A first word that names no command is the first operand of an anonymous command, when an anonymous command has a first operand (`Order = 1`). Otherwise it is an unknown command.
 - When the command line starts with anything else, an option or a literal after `--`, the candidates are the anonymous commands.
-- An empty command line runs the help command, and so does the [help option](#help-option).
+- An empty command line runs the help command, and so does the [help option](#help-option). With no enabled help command, an empty command line is matched against the anonymous commands, as a command line that starts with an option: an anonymous command with no mandatory parameter runs. Otherwise it is a usage error.
 
 ### Options
 

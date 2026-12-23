@@ -20,6 +20,13 @@
   for a view or a command, which the container could not create.
 - [bugfix] Registering an assembly twice loads its commands once, instead of making each of them
   match a command line twice.
+- [new] CommandResolver, in the DustInTheWind.ConsoleTools.Commando.Routing namespace, finds the
+  command that a command line runs without creating it: Resolve returns a CommandBinding with the
+  command, the values given to its parameters, as typed, and the unused arguments, or throws the
+  usage error.
+- [bugfix] An empty command line with no enabled help command runs the anonymous command, or is a
+  usage error (exit code 2) when none can run, instead of failing with an ArgumentNullException
+  (exit code 1). A disabled help command no longer runs for an empty command line.
 
 ## v3.0.0-alpha.4
 

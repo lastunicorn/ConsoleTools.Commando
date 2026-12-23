@@ -12,9 +12,9 @@ The work is split so that the command line syntax can be replaced. One rule keep
 ```mermaid
 flowchart LR
     args["string[] args"] --> syntax["Syntax<br/>ICliSyntax"]
-    syntax -- "TokenizedCommandLine" --> analysis["Analysis<br/>RequestAnalysis"]
-    metadata[("Metadata<br/>MetadataContext")] -.-> analysis
-    analysis -- "CommandMatch" --> routing["Routing<br/>CommandRouter"]
+    syntax -- "TokenizedCommandLine" --> resolution["Resolution<br/>CommandResolver"]
+    metadata[("Metadata<br/>MetadataContext")] -.-> resolution
+    resolution -- "CommandBinding" --> routing["Routing<br/>CommandRouter"]
     routing -- "creates, sets, runs" --> command["Command<br/>IConsoleCommand"]
     command -- "view model" --> views["Views<br/>IView"]
     routing -. "usage error, exception" .-> reporting["Reporting<br/>Application"]
@@ -53,9 +53,13 @@ The syntax also compares the names typed by the user with the declared ones (`Na
 the parameters for the help and the error messages (`FormatName`, `FormatShortName`). And it declares the help option
 (`--help`, `-h` or `/?`).
 
-### 2) Analysis
+### 2) Resolution
 
-Folder `Analysis/`.
+`Routing/CommandResolver`, over the classes of the folder `Analysis/`.
+
+`CommandResolver.Resolve` finds the command that the command line runs, and binds the tokens to its parameters. It
+returns a `CommandBinding`: the command, the values given to its parameters, still as typed, and the arguments that no
+parameter uses. It creates and converts nothing, so it can be used without running the command.
 
 `RequestAnalysis` chooses the candidate commands: the ones named by the first word, or else the anonymous commands.
 `CommandsAnalysis` gives each candidate a `CommandMatch`, whose `TokenBinding` binds the tokens to its parameters:
@@ -65,8 +69,8 @@ Folder `Analysis/`.
 - it collects the values of a list option given several times.
 
 The candidate whose parameters match the arguments wins. When none does, when several do, or when no command is named,
-the analysis throws a usage error, a `CommandUsageException`. The help option sends the run to the help command
-instead.
+the resolver throws a usage error, a `CommandUsageException`. The help option, and an empty command line, send the run
+to the help command instead.
 
 [Syntax](syntax.md) gives the binding rules in full.
 
@@ -74,8 +78,8 @@ instead.
 
 Folder `Routing/`.
 
-`CommandRouter` creates the chosen command through `ICommandFactory`, which resolves it from the container with its
-dependencies. It converts each value to the type of its property and sets it (`ParameterMetadata.SetValues`). It
+`CommandRouter` resolves the command line, then creates the chosen command through `ICommandFactory`, which resolves it
+from the container with its dependencies. It converts each value to the type of its property and sets it (`ParameterMetadata.SetValues`). It
 raises `CommandCreated`, which reports the unused arguments as warnings, and runs the command.
 
 ### 4) Views

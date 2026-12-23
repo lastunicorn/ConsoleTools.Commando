@@ -1,0 +1,72 @@
+using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Routing;
+using DustInTheWind.ConsoleTools.Commando.Syntax;
+using DustInTheWind.ConsoleTools.Commando.Tests.Routing;
+using FluentAssertions;
+
+namespace DustInTheWind.ConsoleTools.Commando.Tests.Running;
+
+/// <summary>
+/// An empty command line with no help command to run and no anonymous command is a usage error, not a bug.
+/// </summary>
+[Collection(nameof(ProcessStateCollection))]
+public class Application_HavingEmptyCommandLineWithoutHelpCommand_Tests : IAsyncLifetime
+{
+	private readonly StringWriter errorWriter = new();
+	private TextWriter originalErrorWriter;
+	private int exitCode;
+	private bool unhandledExceptionRaised;
+
+	public async ValueTask InitializeAsync()
+	{
+		Environment.ExitCode = 0;
+		originalErrorWriter = Console.Error;
+		Console.SetError(errorWriter);
+
+		MetadataContext metadataContext = new();
+		metadataContext.Commands.Add(new CommandMetadata(typeof(PriceCommand)));
+
+		PosixSyntax cliSyntax = new();
+		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub(), cliSyntax);
+		Application application = new(cliSyntax, commandRouter, metadataContext) { Name = "app" };
+		application.UnhandledApplicationException += (_, _) => unhandledExceptionRaised = true;
+
+		string[] args = [];
+		exitCode = await application.RunAsync(args);
+	}
+
+	public ValueTask DisposeAsync()
+	{
+		Console.SetError(originalErrorWriter);
+		Environment.ExitCode = 0;
+		return ValueTask.CompletedTask;
+	}
+
+	[Fact]
+	public void WhenRun_ThenTheReturnedExitCodeIs2()
+	{
+		exitCode.Should().Be(2);
+	}
+
+	[Fact]
+	public void WhenRun_ThenTheUnhandledExceptionHandlerIsNotCalled()
+	{
+		unhandledExceptionRaised.Should().BeFalse();
+	}
+
+	[Fact]
+	public void WhenRun_ThenOnlyTheMessageIsWrittenToStderr()
+	{
+		string[] lines = errorWriter.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+		lines.Should().Equal("Unknown Command.");
+	}
+
+	[NamedCommand("price")]
+	private class PriceCommand : IConsoleCommand
+	{
+		public Task Execute()
+		{
+			return Task.CompletedTask;
+		}
+	}
+}

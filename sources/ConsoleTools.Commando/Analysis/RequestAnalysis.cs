@@ -1,4 +1,5 @@
 ﻿using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 
 namespace DustInTheWind.ConsoleTools.Commando.Analysis;
@@ -15,10 +16,6 @@ internal class RequestAnalysis
 	/// an anonymous command. When no command matches, it is the word that names no command.
 	/// </summary>
 	public string CommandName { get; private set; }
-
-	public CommandMetadata MatchedCommand => matchedCommandMatch.Command;
-
-	public IReadOnlyList<string> UnusedArguments => matchedCommandMatch.UnusedArguments;
 
 	public RequestMatchType MatchType { get; private set; }
 
@@ -45,19 +42,20 @@ internal class RequestAnalysis
 		matchedCommandMatch = null;
 		MatchType = RequestMatchType.NoMatch;
 
-		if (commandLine.IsEmpty)
-		{
-			CommandMetadata commandMetadata = metadataContext.Commands.GetHelpCommand();
+		CommandMetadata helpCommand = metadataContext.Commands.GetHelpCommand();
 
-			matchedCommandMatch = new CommandMatch(null, commandLine.Tokens, commandMetadata, cliSyntax, null);
+		if (commandLine.IsEmpty && helpCommand is { IsEnabled: true })
+		{
+			matchedCommandMatch = new CommandMatch(null, commandLine.Tokens, helpCommand, cliSyntax, null);
 			MatchType = RequestMatchType.Help;
 		}
-		else if (commandLine.Tokens[0] is WordToken wordToken)
+		else if (commandLine.Tokens.FirstOrDefault() is WordToken wordToken)
 		{
 			AnalyzeWithFirstWord(wordToken, commandLine.Tokens);
 		}
 		else
 		{
+			// A command line that starts with an option or a literal, or an empty one with no help command to run.
 			IEnumerable<CommandMetadata> anonymousCommands = metadataContext.Commands.GetAllAnonymous();
 			Analyze(null, commandLine.Tokens, anonymousCommands);
 		}
@@ -179,8 +177,12 @@ internal class RequestAnalysis
 			.Any(x => x.Order == 1);
 	}
 
-	public void SetParameters(object consoleCommand)
+	/// <summary>
+	/// Creates the binding of the command that runs, when the <see cref="MatchType"/> is
+	/// <see cref="RequestMatchType.Full"/>, <see cref="RequestMatchType.Partial"/> or <see cref="RequestMatchType.Help"/>.
+	/// </summary>
+	public CommandBinding CreateBinding()
 	{
-		matchedCommandMatch?.SetParameters(consoleCommand);
+		return matchedCommandMatch.CreateBinding();
 	}
 }

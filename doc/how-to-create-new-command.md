@@ -69,7 +69,8 @@ Several commands can have the same name. The one whose parameters match the argu
 
 An anonymous command has no name. It runs when the command line starts with an option (`app --text hello`) or with
 `--`. It also runs when it starts with a word that names no command: then the word is its first operand
-(`app notes.txt`), if it has an operand with `Order = 1`. A class with no command attribute is an anonymous command too.
+(`app notes.txt`), if it has an operand with `Order = 1`. And it runs for an empty command line when there is no help
+command. A class with no command attribute is an anonymous command too.
 
 ### `HelpCommand`
 
