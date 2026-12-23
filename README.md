@@ -50,6 +50,7 @@ To use another container, reference `ConsoleTools.Commando` directly and write t
 - **Usage errors** - a mistake on the command line, like an unknown command, a missing parameter or an invalid value, is written to stderr with a hint to the help command, and exits with code 2. The `UsageError` event lets the application report it in its own words.
 - **Unknown arguments** - an argument that no parameter uses is a warning by default, and the command runs. `HandleUnknownArguments(UnknownArgumentHandling.Error)` makes it a usage error that suggests the closest option: `Unknown argument: --vlaue. Did you mean --value?`
 - **Exit code** - any other failure exits with code 1, or the code chosen by the `UnhandledApplicationException` handler. `RunAsync` returns it.
+- **Errors on stderr** - Commando writes its errors and warnings to stderr, so that a redirected or piped output holds only the output of the commands. It writes them through an `IConsoleOutput`: `UseConsoleOutput(new TextWriterConsoleOutput(output, errors))` captures them, as in a test.
 
 ## Quick Start
 

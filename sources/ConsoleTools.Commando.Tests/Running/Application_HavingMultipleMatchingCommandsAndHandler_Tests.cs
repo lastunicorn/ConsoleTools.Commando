@@ -1,5 +1,6 @@
 using DustInTheWind.ConsoleTools.Commando.Conversion;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 using DustInTheWind.ConsoleTools.Commando.Tests.Routing;
@@ -11,15 +12,12 @@ namespace DustInTheWind.ConsoleTools.Commando.Tests.Running;
 public class Application_HavingMultipleMatchingCommandsAndHandler_Tests : IAsyncLifetime
 {
 	private readonly StringWriter errorWriter = new();
-	private TextWriter originalErrorWriter;
 	private int exitCode;
 	private bool unhandledExceptionRaised;
 
 	public async ValueTask InitializeAsync()
 	{
 		Environment.ExitCode = 0;
-		originalErrorWriter = Console.Error;
-		Console.SetError(errorWriter);
 
 		MetadataContext metadataContext = new();
 		metadataContext.Commands.Add(new CommandMetadata(typeof(PriceCommand)));
@@ -29,7 +27,8 @@ public class Application_HavingMultipleMatchingCommandsAndHandler_Tests : IAsync
 		PosixSyntax cliSyntax = new();
 		CommandResolver commandResolver = new(metadataContext, cliSyntax);
 		CommandExecutor commandExecutor = new(metadataContext, new CommandFactoryStub(), new ValueConverter(), cliSyntax);
-		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext) { Name = "app" };
+		TextWriterConsoleOutput consoleOutput = new(TextWriter.Null, errorWriter);
+		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext, consoleOutput) { Name = "app" };
 		application.UnhandledApplicationException += (_, _) => unhandledExceptionRaised = true;
 
 		string[] args = { "price" };
@@ -38,7 +37,6 @@ public class Application_HavingMultipleMatchingCommandsAndHandler_Tests : IAsync
 
 	public ValueTask DisposeAsync()
 	{
-		Console.SetError(originalErrorWriter);
 		Environment.ExitCode = 0;
 		return ValueTask.CompletedTask;
 	}

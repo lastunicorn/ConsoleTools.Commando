@@ -1,3 +1,4 @@
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Tests.Running;
 using FluentAssertions;
 
@@ -12,7 +13,6 @@ public class ApplicationBuilder_HavingContainerFailureAndHandler_Tests : IAsyncL
 {
 	private readonly InvalidOperationException containerException = new("A plug-in failed to load.");
 	private readonly StringWriter outputWriter = new();
-	private TextWriter originalOutputWriter;
 	private ApplicationBuilderStub applicationBuilder;
 	private int exitCode;
 	private object handlerSender;
@@ -21,10 +21,9 @@ public class ApplicationBuilder_HavingContainerFailureAndHandler_Tests : IAsyncL
 	public async ValueTask InitializeAsync()
 	{
 		Environment.ExitCode = 0;
-		originalOutputWriter = Console.Out;
-		Console.SetOut(outputWriter);
 
 		applicationBuilder = new ApplicationBuilderStub { ContainerException = containerException }
+			.UseConsoleOutput(new TextWriterConsoleOutput(outputWriter))
 			.HandleExceptions((sender, e) =>
 			{
 				handlerSender = sender;
@@ -38,7 +37,6 @@ public class ApplicationBuilder_HavingContainerFailureAndHandler_Tests : IAsyncL
 
 	public ValueTask DisposeAsync()
 	{
-		Console.SetOut(originalOutputWriter);
 		Environment.ExitCode = 0;
 		return ValueTask.CompletedTask;
 	}

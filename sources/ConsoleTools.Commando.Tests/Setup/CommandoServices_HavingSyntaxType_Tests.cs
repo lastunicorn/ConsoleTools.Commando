@@ -1,4 +1,5 @@
 using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Setup;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 using FluentAssertions;
@@ -24,6 +25,13 @@ public class CommandoServices_HavingSyntaxType_Tests
 
 		registration.ImplementationType.Should().Be<WindowsSyntax>();
 		registration.Lifetime.Should().Be(RegistrationLifetime.Singleton);
+	}
+
+	[Fact]
+	public void WhenCreated_ThenTheConsoleOutputIsTheConsoleOfTheProcess()
+	{
+		ServiceRegistration registration = registrations.Single(x => x.ServiceType == typeof(IConsoleOutput));
+		registration.Instance.Should().BeOfType<SystemConsoleOutput>();
 	}
 
 	[Fact]

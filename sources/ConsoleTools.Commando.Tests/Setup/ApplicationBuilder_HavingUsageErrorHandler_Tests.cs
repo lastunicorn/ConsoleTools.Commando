@@ -1,3 +1,4 @@
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Tests.Running;
 using FluentAssertions;
 
@@ -7,17 +8,15 @@ namespace DustInTheWind.ConsoleTools.Commando.Tests.Setup;
 public class ApplicationBuilder_HavingUsageErrorHandler_Tests : IAsyncLifetime
 {
 	private readonly StringWriter errorWriter = new();
-	private TextWriter originalErrorWriter;
 	private int exitCode;
 	private UsageErrorEventArgs usageErrorEventArgs;
 
 	public async ValueTask InitializeAsync()
 	{
 		Environment.ExitCode = 0;
-		originalErrorWriter = Console.Error;
-		Console.SetError(errorWriter);
 
 		ApplicationBuilderStub applicationBuilder = new ApplicationBuilderStub()
+			.UseConsoleOutput(new TextWriterConsoleOutput(TextWriter.Null, errorWriter))
 			.HandleUsageErrors((_, e) =>
 			{
 				usageErrorEventArgs = e;
@@ -31,7 +30,6 @@ public class ApplicationBuilder_HavingUsageErrorHandler_Tests : IAsyncLifetime
 
 	public ValueTask DisposeAsync()
 	{
-		Console.SetError(originalErrorWriter);
 		Environment.ExitCode = 0;
 		return ValueTask.CompletedTask;
 	}

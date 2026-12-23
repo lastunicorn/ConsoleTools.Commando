@@ -1,5 +1,6 @@
 using DustInTheWind.ConsoleTools.Commando.Conversion;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 using DustInTheWind.ConsoleTools.Commando.Tests.Routing;
@@ -28,7 +29,8 @@ public class Application_HavingViewOfTwoViewModels_Tests : IAsyncLifetime
 		PosixSyntax cliSyntax = new();
 		CommandResolver commandResolver = new(metadataContext, cliSyntax);
 		CommandExecutor commandExecutor = new(metadataContext, new CommandFactoryStub(), new ValueConverter(), cliSyntax);
-		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext);
+		TextWriterConsoleOutput consoleOutput = new(TextWriter.Null);
+		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext, consoleOutput);
 
 		string[] args = ["currency"];
 		exitCode = await application.RunAsync(args);

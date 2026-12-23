@@ -96,7 +96,7 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
    - `CommandResolver` turns the `RequestMatchType` of the analysis into the binding or into these exceptions.
    - These are usage errors: they derive from `CommandUsageException`, whose `CommandName` is the name typed on the command line (`RequestAnalysis.CommandName`). The help command's `CommandNotFoundException` (`app help nosuch`) is one too. They name the parameters through the syntax: `--value`, or the display name of an operand.
 4. **Execution (`Routing/CommandExecutor`)**: `Application.RunAsync` tokenizes the args, resolves them, and handles the `UnusedArguments` as `Application.UnknownArgumentHandling` says, before the command is created, then calls `CommandExecutor.ExecuteAsync(CommandBinding)`.
-   - `UnknownArgumentHandling.Warn`, the default: a yellow `Unknown argument: --vlaue` line on stdout for each one, and the command runs.
+   - `UnknownArgumentHandling.Warn`, the default: a yellow `Unknown argument: --vlaue` line on stderr for each one, and the command runs.
    - `Error`: an `UnknownArgumentException` (`Arguments`, `Suggestion`), a usage error: `Unknown arguments: --vlaue, 2. Did you mean --value?`. The command is not created.
    - `Ignore`: nothing, and the command runs.
    - The builder sets it with `HandleUnknownArguments`. The setter, and the builder method, throw `ArgumentOutOfRangeException` for an undefined value.
@@ -119,8 +119,18 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
 6. **Exit code**: `RunAsync` returns the exit code (`Task<int>`).
    - A successful run returns `Environment.ExitCode` unchanged: 0, unless the command set it.
    - A `CommandUsageException` raises `UsageError`. Unless the handler sets `IsHandled`, `RunAsync` writes the message to stderr, with no stack trace, followed by a hint built from the help command: `Run 'app help price' for its parameters.` when the command exists, `Run 'app help' for the list of commands.` otherwise, and nothing when no help command is loaded. The exit code is `UsageErrorEventArgs.ExitCode`, 2 unless the handler changes it.
-   - Any other exception raises `UnhandledApplicationException`. Unless the handler sets `IsHandled`, `RunAsync` writes the error to stdout, with its stack trace in Debug builds. The exit code is `UnhandledApplicationExceptionEventArgs.ExitCode`, 1 unless the handler changes it.
+   - Any other exception raises `UnhandledApplicationException`. Unless the handler sets `IsHandled`, `RunAsync` writes the error to stderr, with its stack trace in Debug builds. The exit code is `UnhandledApplicationExceptionEventArgs.ExitCode`, 1 unless the handler changes it.
    - In both cases `RunAsync` writes the exit code to `Environment.ExitCode` and returns it.
+
+### Output
+
+Commando writes through an `IConsoleOutput` (`Output/`, namespace `DustInTheWind.ConsoleTools.Commando.Output`). Its two `IConsoleWriter` streams, `Out` and `Error`, write text in an optional `ConsoleColor`.
+
+- `SystemConsoleOutput`, the default, writes to `Console.Out` and `Console.Error`, read at each write, so `Console.SetOut` and `Console.SetError` still redirect it. A color is set through `Console.ForegroundColor` and restored after the text.
+- `TextWriterConsoleOutput` writes to two `TextWriter`s, or to one for both, without colors.
+- It is a singleton instance, chosen with `UseConsoleOutput` on the builder.
+- `Application` writes its usage errors, its unknown-argument warnings and the unhandled exceptions to `Error`, and the builder writes there the failures of `RunAsync` while building.
+- The views (`EnhancedConsole`) and the help still write to `Console` and to `CustomConsole` directly.
 
 ### Declaring commands
 
@@ -139,11 +149,11 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
 
 The core holds the setup, in `Setup/` (namespace `DustInTheWind.ConsoleTools.Commando.Setup`):
 
-- `ApplicationBuilderBase<TBuilder>`: everything an application builder does, written once. It loads the built-in commands, then `RegisterCommandsFrom...`, `UseSyntax`, `UseParsingCulture`, `AddValueConverter`, `HandleExceptions`, `HandleUsageErrors` and `HandleUnknownArguments` collect the settings.
+- `ApplicationBuilderBase<TBuilder>`: everything an application builder does, written once. It loads the built-in commands, then `RegisterCommandsFrom...`, `UseSyntax`, `UseParsingCulture`, `AddValueConverter`, `UseConsoleOutput`, `HandleExceptions`, `HandleUsageErrors` and `HandleUnknownArguments` collect the settings.
   - `Build()` freezes the metadata, creates the `ValueConverter` with the parsing culture and the converters, makes the list of `ServiceRegistration`, and calls the abstract `BuildContainer(registrations)`. That registers them in the container, builds it, and returns a `Func<Type, object>` that resolves a service. `Build` resolves the `Application` through it, attaches the handlers and sets its `UnknownArgumentHandling`. A second `Build` throws `InvalidOperationException`.
   - `RunAsync(args)` builds and runs. A failure while building reaches the `HandleExceptions` handler, with the builder as the sender, and exits with code 1.
 - `ServiceRegistration`: a `ServiceType`, a `Lifetime` (`RegistrationLifetime.Transient` or `Singleton`), and exactly one of `ImplementationType`, `Instance` or `Factory`. A `Factory` receives the container's resolve function, which it may keep, so the adapter must pass one that stays valid after the call.
-- `CommandoServices.CreateRegistrations`: the list itself. Its public overload (a syntax type and the assemblies) serves the legacy setups. The list holds the syntax, the `MetadataContext` instance, the `ValueConverter` instance (a default one, with the invariant culture, for the legacy overload) and the `Application` (singletons), and `CommandResolver`, `CommandExecutor`, `EnhancedConsole`, each command and each view (transient). It also holds `ICommandFactory` (a factory of the internal `ContainerCommandFactory`, which resolves the commands and views through the container).
+- `CommandoServices.CreateRegistrations`: the list itself. Its public overload (a syntax type and the assemblies) serves the legacy setups. The list holds the syntax, the `MetadataContext` instance, the `ValueConverter` instance (a default one, with the invariant culture, for the legacy overload), the `IConsoleOutput` instance (a `SystemConsoleOutput` for the legacy overload) and the `Application` (singletons), and `CommandResolver`, `CommandExecutor`, `EnhancedConsole`, each command and each view (transient). It also holds `ICommandFactory` (a factory of the internal `ContainerCommandFactory`, which resolves the commands and views through the container).
 
 No adapter is left in this repository. Each one, in its own repository, translates the registrations for its container:
 
@@ -155,7 +165,7 @@ A new builder setting goes in the base class, with no change in the adapters. On
 
 ## Conventions
 
-- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the syntaxes (`Tests/Syntax`), the metadata (`Tests/Metadata`), the resolution, the binding and the execution (`Tests/Routing`), the conversion (`Tests/Conversion`), the exit code of `Application.RunAsync` (`Tests/Running`), the names in the help (`Tests/Help`) and the setup (`Tests/Setup`). Each scenario is its own class.
+- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the syntaxes (`Tests/Syntax`), the metadata (`Tests/Metadata`), the resolution, the binding and the execution (`Tests/Routing`), the conversion (`Tests/Conversion`), the console output (`Tests/Output`), the exit code of `Application.RunAsync` (`Tests/Running`), the names in the help (`Tests/Help`) and the setup (`Tests/Setup`). Each scenario is its own class.
   - Syntax tests (`Tests/Syntax/PosixSyntaxTests`, `Tests/Syntax/WindowsSyntaxTests`) are named `PosixSyntax_Having<Scenario>_Tests` or `WindowsSyntax_Having<Scenario>_Tests`. They tokenize the args, in the constructor or in a `[Theory]`, and compare the tokens, which are records, with `Should().Equal(...)`. The tests are named `WhenTokenized_Then<Expectation>`.
   - Metadata tests are named `MetadataContext_Having<Scenario>_Tests`, `CommandMetadata_Having<Scenario>_Tests` or `ViewMetadata_Having<Scenario>_Tests`. The constructor builds the metadata of private nested classes, and freezes it, catching the `CommandDeclarationException` when the scenario expects one. The tests are named `WhenFrozen_Then<Expectation>`, or `WhenInspected_Then<Expectation>` for a `ViewMetadata`.
   - Resolver tests are named `CommandResolver_Having<Scenario>_Tests`:
@@ -167,13 +177,15 @@ A new builder setting goes in the base class, with no change in the adapters. On
     - The commands and views are created by `CommandFactoryStub` (plain `Activator.CreateInstance`), which keeps the created command and views for the assertions.
     - Tests are named `WhenExecuted_Then<Expectation>`.
   - Converter tests are named `ValueConverter_Having<Scenario>_Tests`. They take the `ParameterMetadata` of a private nested command class and call `ValueConverter.Convert`, through a private method of the class, in a `[Fact]` or a `[Theory]`. The tests are named `WhenConverted_Then<Expectation>`. A test of the current culture sets `CultureInfo.CurrentCulture` around the call and restores it in a `finally`, so it touches only its own thread. The times are checked by their UTC value and their `Kind`, which does not depend on the time zone of the machine.
-  - Application tests are named `Application_Having<Scenario>_Tests`. `InitializeAsync` builds the metadata like the resolver tests, creates an `Application` over a `CommandResolver` and a `CommandExecutor` with a `CommandFactoryStub`, and runs `RunAsync`. The tests are named `WhenRun_Then<Expectation>`.
-    - `Environment.ExitCode` and `Console.Error` belong to the whole process, so they all belong to `ProcessStateCollection`, which keeps them from running in parallel. They reset the exit code to 0 in `InitializeAsync` and in `DisposeAsync`. The tests that check the usage error report redirect `Console.Error` to a `StringWriter` and restore it in `DisposeAsync`.
+  - Output tests are named `SystemConsoleOutput_Having<Scenario>_Tests` or `TextWriterConsoleOutput_Having<Scenario>_Tests`. The constructor writes, and the tests, named `WhenWritten_Then<Expectation>`, check what the writers received. The tests of `SystemConsoleOutput` redirect `Console.Out` and `Console.Error` and set the console color, so they belong to `ProcessStateCollection`, and restore them in `Dispose`.
+  - Application tests are named `Application_Having<Scenario>_Tests`. `InitializeAsync` builds the metadata like the resolver tests, creates an `Application` over a `CommandResolver`, a `CommandExecutor` with a `CommandFactoryStub`, and a `TextWriterConsoleOutput`, and runs `RunAsync`. The tests are named `WhenRun_Then<Expectation>`.
+    - The output is over `StringWriter`s when the tests check what the application writes, and over `TextWriter.Null` otherwise.
+    - `Environment.ExitCode` belongs to the whole process, so they all belong to `ProcessStateCollection`, which keeps them from running in parallel. They reset the exit code to 0 in `InitializeAsync` and in `DisposeAsync`.
     - The hint tests set `Application.Name` to `app` and register a private nested `[HelpCommand("help")]` class.
   - Setup tests are named `ApplicationBuilder_Having<Scenario>_Tests` or `CommandoServices_Having<Scenario>_Tests`:
     - `ApplicationBuilderStub` builds over `ContainerStub`, a minimal container that resolves only the registered services, picking the longest constructor it can satisfy. So a build or a run through it shows that the registrations are complete. The stub keeps the registrations and the container for the assertions, and can make the container fail (`ContainerException`) or fail to create some services (`FailsToCreate`).
     - They register no command from the test assembly, which holds many: they use the built-in help command. The tests of an invalid command are the exception: they register the test assembly on purpose, since it holds commands declared with mistakes, and look for the mistake of their own command among those reported.
-    - The tests that run the application belong to `ProcessStateCollection`, like the application tests, and redirect `Console.Out` when they check the output.
+    - The tests that run the application belong to `ProcessStateCollection`, like the application tests. They give the builder a `TextWriterConsoleOutput` with `UseConsoleOutput` when they check the errors, and redirect `Console.Out` when they check the output of the help.
   - The tests reference only the core project, and test its public types: no assembly has an `InternalsVisibleTo` for them.
 - **License**: MIT (`LICENSE`). Source and project files have no license header. Don't add one.
 

@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 
@@ -14,6 +15,7 @@ public class Application
 	private readonly CommandResolver commandResolver;
 	private readonly CommandExecutor commandExecutor;
 	private readonly MetadataContext metadataContext;
+	private readonly IConsoleOutput consoleOutput;
 	private UnknownArgumentHandling unknownArgumentHandling = UnknownArgumentHandling.Warn;
 
 	/// <summary>
@@ -49,13 +51,15 @@ public class Application
 	/// <summary>
 	/// Raised when a run fails because of a mistake on the command line, like an unknown command, a missing
 	/// parameter or an invalid value. Without a handler that sets <see cref="UsageErrorEventArgs.IsHandled"/>,
-	/// the application writes the error to stderr, followed by a hint to the help command.
+	/// the application writes the error to the standard error, followed by a hint to the help command.
 	/// </summary>
 	public event EventHandler<UsageErrorEventArgs> UsageError;
 
 	/// <summary>
 	/// Raised when a run fails because of any other exception, like one thrown by a command. Usage errors are
-	/// raised through <see cref="UsageError"/> instead.
+	/// raised through <see cref="UsageError"/> instead. Without a handler that sets
+	/// <see cref="UnhandledApplicationExceptionEventArgs.IsHandled"/>, the application writes the error to the
+	/// standard error.
 	/// </summary>
 	public event EventHandler<UnhandledApplicationExceptionEventArgs> UnhandledApplicationException;
 
@@ -66,12 +70,14 @@ public class Application
 	/// <param name="commandResolver">Finds the command selected by the command line.</param>
 	/// <param name="commandExecutor">Runs the command and displays its views.</param>
 	/// <param name="metadataContext">The commands and views, used to point usage errors to the help command.</param>
-	public Application(ICliSyntax cliSyntax, CommandResolver commandResolver, CommandExecutor commandExecutor, MetadataContext metadataContext)
+	/// <param name="consoleOutput">Receives the errors and the warnings of the application, on its standard error.</param>
+	public Application(ICliSyntax cliSyntax, CommandResolver commandResolver, CommandExecutor commandExecutor, MetadataContext metadataContext, IConsoleOutput consoleOutput)
 	{
 		this.cliSyntax = cliSyntax ?? throw new ArgumentNullException(nameof(cliSyntax));
 		this.commandResolver = commandResolver ?? throw new ArgumentNullException(nameof(commandResolver));
 		this.commandExecutor = commandExecutor ?? throw new ArgumentNullException(nameof(commandExecutor));
 		this.metadataContext = metadataContext ?? throw new ArgumentNullException(nameof(metadataContext));
+		this.consoleOutput = consoleOutput ?? throw new ArgumentNullException(nameof(consoleOutput));
 
 		Assembly assembly = Assembly.GetEntryAssembly();
 		AssemblyName assemblyName = assembly?.GetName();
@@ -120,7 +126,7 @@ public class Application
 			OnUnhandledException(eventArgs);
 
 			if (!eventArgs.IsHandled)
-				WriteUnhandledException(ex);
+				WriteUnhandledException(consoleOutput, ex);
 
 			Environment.ExitCode = eventArgs.ExitCode;
 			return eventArgs.ExitCode;
@@ -163,10 +169,10 @@ public class Application
 		}
 	}
 
-	private static void WriteUnusedArguments(CommandBinding commandBinding)
+	private void WriteUnusedArguments(CommandBinding commandBinding)
 	{
 		foreach (string unusedArgument in commandBinding.UnusedArguments)
-			CustomConsole.WriteLine(ConsoleColor.DarkYellow, $"Unknown argument: {unusedArgument}");
+			consoleOutput.Error.WriteLine($"Unknown argument: {unusedArgument}", ConsoleColor.DarkYellow);
 	}
 
 	protected virtual void OnUsageError(UsageErrorEventArgs e)
@@ -176,16 +182,12 @@ public class Application
 
 	private void WriteUsageError(CommandUsageException ex)
 	{
-		ConsoleColor initialForegroundColor = Console.ForegroundColor;
-
-		Console.ForegroundColor = CustomConsole.ErrorColor;
-		Console.Error.WriteLine(ex.Message);
-		Console.ForegroundColor = initialForegroundColor;
+		consoleOutput.Error.WriteLine(ex.Message, CustomConsole.ErrorColor);
 
 		string helpHint = BuildHelpHint(ex.CommandName);
 
 		if (helpHint != null)
-			Console.Error.WriteLine(helpHint);
+			consoleOutput.Error.WriteLine(helpHint);
 	}
 
 	private string BuildHelpHint(string commandName)
@@ -220,16 +222,18 @@ public class Application
 	}
 
 	/// <summary>
-	/// Writes the exception that ended a run, with its stack trace in Debug builds. The application builders report
-	/// the failures that happen while building the application the same way.
+	/// Writes the exception that ended a run to the standard error, with its stack trace in Debug builds. The
+	/// application builders report the failures that happen while building the application the same way.
 	/// </summary>
-	internal static void WriteUnhandledException(Exception ex)
+	internal static void WriteUnhandledException(IConsoleOutput consoleOutput, Exception ex)
 	{
 #if DEBUG
-		CustomConsole.WriteLineError(ex);
+		string text = ex.ToString();
 #else
-		CustomConsole.WriteLineError(ex.Message);
+		string text = ex.Message;
 #endif
+
+		consoleOutput.Error.WriteLine(text, CustomConsole.ErrorColor);
 	}
 
 	protected virtual void OnEnded()

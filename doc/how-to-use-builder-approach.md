@@ -118,8 +118,8 @@ the command still runs with the other arguments. `HandleUnknownArguments` choose
 .HandleUnknownArguments(UnknownArgumentHandling.Error)
 ```
 
-- `UnknownArgumentHandling.Warn`, the default: a warning for each one, `Unknown argument: --vlaue`, and the command
-  runs.
+- `UnknownArgumentHandling.Warn`, the default: a warning on stderr for each one, `Unknown argument: --vlaue`, and the
+  command runs.
 - `UnknownArgumentHandling.Error`: a usage error, an `UnknownArgumentException`, and the command does not run. It
   suggests the option that was probably meant: `Unknown arguments: --vlaue, 2. Did you mean --value?`
 - `UnknownArgumentHandling.Ignore`: nothing is reported, and the command runs.
@@ -138,6 +138,25 @@ reports it in the application's own words, or chooses another exit code:
 })
 ```
 
-Any other failure, like an exception thrown by a command, is written to the console, and the run exits with code 1.
+Any other failure, like an exception thrown by a command, is written to stderr, and the run exits with code 1.
 `HandleExceptions` reports it instead, and sets `IsHandled` and `ExitCode` the same way. With `RunAsync`, it also
 receives a failure while building the application, like a service registered by `ConfigureServices` that throws.
+
+### The console output
+
+Commando writes its errors and warnings to stderr, so that a redirected or piped output holds only the output of the
+commands. It writes them through an `IConsoleOutput`, from the `DustInTheWind.ConsoleTools.Commando.Output`
+namespace: the console of the process by default. `UseConsoleOutput` replaces it, as in a test that checks what the
+application writes:
+
+```c#
+StringWriter output = new();
+StringWriter errors = new();
+
+int exitCode = await ApplicationBuilder.Create()
+    .RegisterCommandsFrom(typeof(ReadCommand).Assembly)
+    .UseConsoleOutput(new TextWriterConsoleOutput(output, errors))
+    .RunAsync(["read", "--file", "notes.txt", "--verbose"]);
+
+// errors: "Unknown argument: --verbose"
+```

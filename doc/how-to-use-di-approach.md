@@ -7,7 +7,8 @@ the given assemblies. The application then resolves the `Application` from the c
 [The builder](how-to-use-builder-approach.md) is the recommended setup: it also reports a failure while building the
 container, and offers `UseSyntax`, `HandleExceptions`, `HandleUsageErrors` and `HandleUnknownArguments`. With your own
 container, subscribe to the `Application.UnhandledApplicationException` and `Application.UsageError` events instead, and
-set `Application.UnknownArgumentHandling`.
+set `Application.UnknownArgumentHandling`. To write the errors and the warnings elsewhere than the console, register
+an `IConsoleOutput` after Commando.
 
 ## With Autofac
 

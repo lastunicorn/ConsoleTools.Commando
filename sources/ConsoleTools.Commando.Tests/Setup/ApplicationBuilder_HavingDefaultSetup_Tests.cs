@@ -1,6 +1,7 @@
 using System.Globalization;
 using DustInTheWind.ConsoleTools.Commando.Conversion;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Setup;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
@@ -42,6 +43,13 @@ public class ApplicationBuilder_HavingDefaultSetup_Tests
 	{
 		ServiceRegistration registration = GetRegistration(typeof(ICliSyntax));
 		registration.Instance.Should().BeOfType<PosixSyntax>();
+	}
+
+	[Fact]
+	public void WhenBuilt_ThenTheConsoleOutputIsTheConsoleOfTheProcess()
+	{
+		ServiceRegistration registration = GetRegistration(typeof(IConsoleOutput));
+		registration.Instance.Should().BeOfType<SystemConsoleOutput>();
 	}
 
 	[Fact]

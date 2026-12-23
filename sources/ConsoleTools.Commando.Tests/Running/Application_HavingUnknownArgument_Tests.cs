@@ -1,5 +1,6 @@
 using DustInTheWind.ConsoleTools.Commando.Conversion;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 using DustInTheWind.ConsoleTools.Commando.Tests.Routing;
@@ -8,21 +9,19 @@ using FluentAssertions;
 namespace DustInTheWind.ConsoleTools.Commando.Tests.Running;
 
 /// <summary>
-/// By default, an argument that no parameter uses is reported as a warning, and the command still runs.
+/// By default, an argument that no parameter uses is reported as a warning, on stderr, and the command still runs.
 /// </summary>
 [Collection(nameof(ProcessStateCollection))]
 public class Application_HavingUnknownArgument_Tests : IAsyncLifetime
 {
 	private readonly CommandFactoryStub commandFactory = new();
 	private readonly StringWriter outputWriter = new();
-	private TextWriter originalOutputWriter;
+	private readonly StringWriter errorWriter = new();
 	private int exitCode;
 
 	public async ValueTask InitializeAsync()
 	{
 		Environment.ExitCode = 0;
-		originalOutputWriter = Console.Out;
-		Console.SetOut(outputWriter);
 
 		MetadataContext metadataContext = new();
 		metadataContext.Commands.Add(new CommandMetadata(typeof(PriceCommand)));
@@ -30,7 +29,8 @@ public class Application_HavingUnknownArgument_Tests : IAsyncLifetime
 		PosixSyntax cliSyntax = new();
 		CommandResolver commandResolver = new(metadataContext, cliSyntax);
 		CommandExecutor commandExecutor = new(metadataContext, commandFactory, new ValueConverter(), cliSyntax);
-		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext);
+		TextWriterConsoleOutput consoleOutput = new(outputWriter, errorWriter);
+		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext, consoleOutput);
 
 		string[] args = ["price", "--vlaue", "2", "--value", "3"];
 		exitCode = await application.RunAsync(args);
@@ -38,16 +38,21 @@ public class Application_HavingUnknownArgument_Tests : IAsyncLifetime
 
 	public ValueTask DisposeAsync()
 	{
-		Console.SetOut(originalOutputWriter);
 		Environment.ExitCode = 0;
 		return ValueTask.CompletedTask;
 	}
 
 	[Fact]
-	public void WhenRun_ThenEachUnknownArgumentIsReported()
+	public void WhenRun_ThenEachUnknownArgumentIsReportedToStderr()
 	{
-		string[] lines = outputWriter.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+		string[] lines = errorWriter.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
 		lines.Should().Equal("Unknown argument: --vlaue", "Unknown argument: 2");
+	}
+
+	[Fact]
+	public void WhenRun_ThenNothingIsWrittenToStdout()
+	{
+		outputWriter.ToString().Should().BeEmpty();
 	}
 
 	[Fact]

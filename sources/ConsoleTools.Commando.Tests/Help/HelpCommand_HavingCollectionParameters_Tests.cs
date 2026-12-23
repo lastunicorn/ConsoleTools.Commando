@@ -1,5 +1,6 @@
 using DustInTheWind.ConsoleTools.Commando.Conversion;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 using DustInTheWind.ConsoleTools.Commando.Tests.Running;
@@ -32,7 +33,8 @@ public class HelpCommand_HavingCollectionParameters_Tests : IAsyncLifetime
 		HelpCommandFactory commandFactory = new(metadataContext, cliSyntax, valueConverter);
 		CommandResolver commandResolver = new(metadataContext, cliSyntax);
 		CommandExecutor commandExecutor = new(metadataContext, commandFactory, valueConverter, cliSyntax);
-		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext) { Name = "app" };
+		TextWriterConsoleOutput consoleOutput = new(TextWriter.Null);
+		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext, consoleOutput) { Name = "app" };
 		commandFactory.Application = application;
 
 		string[] args = ["help", "list"];

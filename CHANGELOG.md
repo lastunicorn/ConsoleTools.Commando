@@ -70,6 +70,15 @@
   conversion of the type. Give one to a single parameter with
   `[NamedParameter("size", Converter = typeof(SizeConverter))]`. An exception thrown by the
   converter makes the value invalid, a usage error.
+- [change] The warnings about the unknown arguments, and the errors that are not usage errors, like
+  an exception thrown by a command or a failure while building the application, are written to
+  stderr instead of stdout, like the usage errors. So `app > out.txt` still shows them, and the next
+  program of a pipe never reads them as data.
+- [new] IConsoleOutput, in the DustInTheWind.ConsoleTools.Commando.Output namespace, is the output
+  to which Commando writes its errors and warnings: its Out and Error streams write text in a color.
+  SystemConsoleOutput, the default, writes to the console of the process. TextWriterConsoleOutput
+  writes to text writers, without colors, to capture them in a test. UseConsoleOutput on the
+  builder chooses it. The Application constructor takes it.
 
 ## v3.0.0-alpha.4
 

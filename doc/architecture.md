@@ -36,7 +36,7 @@ Folder `Setup/`.
   commands. A `CommandDeclarationException` lists all of them.
 - `CommandoServices` makes the list of the services to register in the dependency injection container, as
   `ServiceRegistration` objects: the syntax, the metadata, the `Application`, the resolver, the value converter, the
-  executor, the command factory, and each command and view.
+  console output, the executor, the command factory, and each command and view.
 - `ApplicationBuilderBase<TBuilder>` collects the settings (the assemblies, the syntax, the error handlers). It
   hands the list to the container of a setup package, and resolves the `Application` from it.
 
@@ -79,8 +79,8 @@ to the help command instead.
 
 `Routing/CommandExecutor`, and `Conversion/ValueConverter`.
 
-`Application` handles the unused arguments of the binding, as its `UnknownArgumentHandling` says: a warning for each
-one (the default), a usage error that suggests the closest option, or nothing. Then it hands the binding to the
+`Application` handles the unused arguments of the binding, as its `UnknownArgumentHandling` says: a warning on stderr
+for each one (the default), a usage error that suggests the closest option, or nothing. Then it hands the binding to the
 `CommandExecutor`. The executor creates the chosen command through `ICommandFactory`, which resolves it from the
 container with its dependencies. The `ValueConverter` converts each value to the type of its property, in the parsing
 culture, the invariant one by default, and the executor sets it. Then the executor runs the command.
@@ -102,9 +102,13 @@ itself is the view model. A `null` view model is not displayed.
 
 - a successful run returns the exit code left by the command, 0 by default;
 - a usage error raises `UsageError`, is written to stderr with a hint to the help command, and returns 2;
-- any other exception raises `UnhandledApplicationException`, is written to the console, and returns 1.
+- any other exception raises `UnhandledApplicationException`, is written to stderr, and returns 1.
 
 The handlers of the two events can report the error themselves and choose the exit code.
+
+Commando writes its errors and warnings through an `IConsoleOutput` (folder `Output/`), to its `Error` stream. The
+default, `SystemConsoleOutput`, writes to the console of the process: `Console.Error`, in color. A
+`TextWriterConsoleOutput` writes to text writers instead, to capture them in a test.
 
 ## The command and its view model
 
@@ -123,5 +127,6 @@ See [how to create a new command](how-to-create-new-command.md).
 | `IValueConverter`                  | How a value is converted to the type of a parameter | `AddValueConverter(...)` on the builder, for a type, or `Converter = typeof(...)` on the attribute of a parameter |
 | `TypeConverter`                    | How a value is converted to the type of a parameter | `[TypeConverter(...)]` on the type of the parameter                                                               |
 | `Application` events               | How the errors are reported, and the exit code      | `HandleExceptions` and `HandleUsageErrors` on the builder                                                         |
+| `IConsoleOutput`                   | Where the errors and the warnings are written       | `UseConsoleOutput(...)` on the builder                                                                            |
 | `ICommandFactory`                  | How the commands and the views are created          | A service registered in `ConfigureServices`                                                                       |
 | `ApplicationBuilderBase<TBuilder>` | The dependency injection container                  | A [setup component](how-to-create-setup-component.md)                                                             |

@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using DustInTheWind.ConsoleTools.Commando.Conversion;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 
 namespace DustInTheWind.ConsoleTools.Commando.Setup;
@@ -24,6 +25,7 @@ public abstract class ApplicationBuilderBase<TBuilder>
 	private UnknownArgumentHandling unknownArgumentHandling = UnknownArgumentHandling.Warn;
 	private CultureInfo parsingCulture = CultureInfo.InvariantCulture;
 	private readonly Dictionary<Type, IValueConverter> valueConverters = new();
+	private IConsoleOutput consoleOutput = new SystemConsoleOutput();
 	private bool isBuilt;
 
 	/// <summary>
@@ -196,6 +198,17 @@ public abstract class ApplicationBuilderBase<TBuilder>
 	}
 
 	/// <summary>
+	/// Replaces the console of the process, a <see cref="SystemConsoleOutput"/>, as the output to which the application
+	/// writes its errors and its warnings, like a <see cref="TextWriterConsoleOutput"/> that captures them in a test.
+	/// </summary>
+	public TBuilder UseConsoleOutput(IConsoleOutput consoleOutput)
+	{
+		this.consoleOutput = consoleOutput ?? throw new ArgumentNullException(nameof(consoleOutput));
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
 	/// Sets the handler called when a run fails because of an exception that is not a usage error, like one thrown by
 	/// a command, and, with <see cref="RunAsync"/>, when building the application fails. The handler can set
 	/// <see cref="UnhandledApplicationExceptionEventArgs.IsHandled"/> to stop Commando from writing the error, and
@@ -276,7 +289,7 @@ public abstract class ApplicationBuilderBase<TBuilder>
 
 		ServiceRegistration actualSyntaxRegistration = syntaxRegistration ?? ServiceRegistration.ForInstance(typeof(ICliSyntax), new PosixSyntax());
 		ValueConverter valueConverter = CreateValueConverter();
-		IReadOnlyList<ServiceRegistration> registrations = CommandoServices.CreateRegistrations(metadataContext, actualSyntaxRegistration, valueConverter);
+		IReadOnlyList<ServiceRegistration> registrations = CommandoServices.CreateRegistrations(metadataContext, actualSyntaxRegistration, valueConverter, consoleOutput);
 
 		Func<Type, object> resolve = BuildContainer(registrations)
 			?? throw new InvalidOperationException($"{nameof(BuildContainer)} returned no function to resolve the services.");
@@ -323,7 +336,7 @@ public abstract class ApplicationBuilderBase<TBuilder>
 		unhandledExceptionHandler?.Invoke(this, eventArgs);
 
 		if (!eventArgs.IsHandled)
-			Application.WriteUnhandledException(ex);
+			Application.WriteUnhandledException(consoleOutput, ex);
 
 		Environment.ExitCode = eventArgs.ExitCode;
 		return eventArgs.ExitCode;

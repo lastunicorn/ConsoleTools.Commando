@@ -1,3 +1,4 @@
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Tests.Running;
 using FluentAssertions;
 
@@ -7,19 +8,17 @@ namespace DustInTheWind.ConsoleTools.Commando.Tests.Setup;
 public class ApplicationBuilder_HavingContainerFailure_Tests : IAsyncLifetime
 {
 	private readonly StringWriter outputWriter = new();
-	private TextWriter originalOutputWriter;
+	private readonly StringWriter errorWriter = new();
 	private int exitCode;
 
 	public async ValueTask InitializeAsync()
 	{
 		Environment.ExitCode = 0;
-		originalOutputWriter = Console.Out;
-		Console.SetOut(outputWriter);
 
-		ApplicationBuilderStub applicationBuilder = new()
-		{
-			ContainerException = new InvalidOperationException("A plug-in failed to load.")
-		};
+		InvalidOperationException containerException = new("A plug-in failed to load.");
+
+		ApplicationBuilderStub applicationBuilder = new ApplicationBuilderStub { ContainerException = containerException }
+			.UseConsoleOutput(new TextWriterConsoleOutput(outputWriter, errorWriter));
 
 		string[] args = { "help" };
 		exitCode = await applicationBuilder.RunAsync(args);
@@ -27,15 +26,20 @@ public class ApplicationBuilder_HavingContainerFailure_Tests : IAsyncLifetime
 
 	public ValueTask DisposeAsync()
 	{
-		Console.SetOut(originalOutputWriter);
 		Environment.ExitCode = 0;
 		return ValueTask.CompletedTask;
 	}
 
 	[Fact]
-	public void WhenRun_ThenTheErrorIsWritten()
+	public void WhenRun_ThenTheErrorIsWrittenToStderr()
 	{
-		outputWriter.ToString().Should().Contain("A plug-in failed to load.");
+		errorWriter.ToString().Should().Contain("A plug-in failed to load.");
+	}
+
+	[Fact]
+	public void WhenRun_ThenNothingIsWrittenToStdout()
+	{
+		outputWriter.ToString().Should().BeEmpty();
 	}
 
 	[Fact]

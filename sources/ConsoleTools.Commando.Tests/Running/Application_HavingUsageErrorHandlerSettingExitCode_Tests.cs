@@ -1,5 +1,6 @@
 using DustInTheWind.ConsoleTools.Commando.Conversion;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 using DustInTheWind.ConsoleTools.Commando.Tests.Routing;
@@ -22,7 +23,8 @@ public class Application_HavingUsageErrorHandlerSettingExitCode_Tests : IAsyncLi
 		PosixSyntax cliSyntax = new();
 		CommandResolver commandResolver = new(metadataContext, cliSyntax);
 		CommandExecutor commandExecutor = new(metadataContext, new CommandFactoryStub(), new ValueConverter(), cliSyntax);
-		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext);
+		TextWriterConsoleOutput consoleOutput = new(TextWriter.Null);
+		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext, consoleOutput);
 		application.UsageError += (_, e) =>
 		{
 			e.IsHandled = true;
