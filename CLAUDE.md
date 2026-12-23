@@ -185,7 +185,6 @@ A new builder setting goes in the base class, with no change in the adapters. On
 - [doc/how-to-use.md](doc/how-to-use.md), [doc/how-to-use-builder-approach.md](doc/how-to-use-builder-approach.md), [doc/how-to-use-di-approach.md](doc/how-to-use-di-approach.md): setting up an application, with the `ApplicationBuilder` of a setup package or with the application's own container.
 - [doc/how-to-create-new-command.md](doc/how-to-create-new-command.md): writing a command.
 - [doc/how-to-create-setup-component.md](doc/how-to-create-setup-component.md): writing a setup adapter for a DI container, on `ApplicationBuilderBase<TBuilder>`.
-- `doc/parameters vs arguments.xlsx`, `doc/routing.xlsx`: decision tables for matching the arguments to the parameters, and for the routing result.
 
 The docs describe the code as it is. A change to the public API, to the setup or to the behavior updates the doc that describes it, in the same commit. When a doc and the code disagree, trust the code and fix the doc.
 
