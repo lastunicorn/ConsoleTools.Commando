@@ -28,8 +28,8 @@ public class Application_HavingUnknownArgument_Tests : IAsyncLifetime
 
 		PosixSyntax cliSyntax = new();
 		CommandResolver commandResolver = new(metadataContext, cliSyntax);
-		CommandExecutor commandExecutor = new(metadataContext, commandFactory, new ValueConverter(), cliSyntax);
 		TextWriterConsoleOutput consoleOutput = new(outputWriter, errorWriter);
+		CommandExecutor commandExecutor = new(metadataContext, commandFactory, new ValueConverter(), cliSyntax, consoleOutput);
 		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext, consoleOutput);
 
 		string[] args = ["price", "--vlaue", "2", "--value", "3"];

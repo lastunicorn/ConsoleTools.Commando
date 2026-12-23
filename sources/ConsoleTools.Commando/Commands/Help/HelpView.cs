@@ -17,9 +17,9 @@ internal class HelpView : ViewBase<HelpViewModel>
 		}
 	}
 
-	private static void DisplayCommandsOverview(HelpViewModel viewModel)
+	private void DisplayCommandsOverview(HelpViewModel viewModel)
 	{
-		CommandsOverviewControl commandsOverviewControl = new()
+		CommandsOverviewControl commandsOverviewControl = new(ConsoleOutput.Out)
 		{
 			ApplicationName = viewModel.CommandsOverviewInfo.ApplicationName,
 			NamedCommands = viewModel.CommandsOverviewInfo.NamedCommands,
@@ -29,9 +29,9 @@ internal class HelpView : ViewBase<HelpViewModel>
 		commandsOverviewControl.Display();
 	}
 
-	private static void DisplayCommandDetails(HelpViewModel viewModel)
+	private void DisplayCommandDetails(HelpViewModel viewModel)
 	{
-		CommandUsageControl commandUsageControl = new()
+		CommandUsageControl commandUsageControl = new(ConsoleOutput.Out)
 		{
 			Description = viewModel.CommandFullInfo.Description,
 			ApplicationName = viewModel.CommandFullInfo.ApplicationName,

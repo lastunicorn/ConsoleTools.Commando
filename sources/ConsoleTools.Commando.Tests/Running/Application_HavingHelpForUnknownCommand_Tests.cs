@@ -25,8 +25,8 @@ public class Application_HavingHelpForUnknownCommand_Tests : IAsyncLifetime
 		ValueConverter valueConverter = new();
 		HelpCommandFactory commandFactory = new(metadataContext, cliSyntax, valueConverter);
 		CommandResolver commandResolver = new(metadataContext, cliSyntax);
-		CommandExecutor commandExecutor = new(metadataContext, commandFactory, valueConverter, cliSyntax);
 		TextWriterConsoleOutput consoleOutput = new(TextWriter.Null, errorWriter);
+		CommandExecutor commandExecutor = new(metadataContext, commandFactory, valueConverter, cliSyntax, consoleOutput);
 		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext, consoleOutput) { Name = "app" };
 		application.UnhandledApplicationException += (_, _) => unhandledExceptionRaised = true;
 		commandFactory.Application = application;

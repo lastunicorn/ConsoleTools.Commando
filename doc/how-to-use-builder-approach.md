@@ -146,7 +146,8 @@ receives a failure while building the application, like a service registered by 
 
 Commando writes its errors and warnings to stderr, so that a redirected or piped output holds only the output of the
 commands. It writes them through an `IConsoleOutput`, from the `DustInTheWind.ConsoleTools.Commando.Output`
-namespace: the console of the process by default. `UseConsoleOutput` replaces it, as in a test that checks what the
+namespace: the console of the process by default. The help and the views derived from `ViewBase<TViewModel>` write
+through it too, their errors and warnings to stderr. `UseConsoleOutput` replaces it, as in a test that checks what the
 application writes:
 
 ```c#
@@ -158,5 +159,6 @@ int exitCode = await ApplicationBuilder.Create()
     .UseConsoleOutput(new TextWriterConsoleOutput(output, errors))
     .RunAsync(["read", "--file", "notes.txt", "--verbose"]);
 
+// output: what the views of read displayed
 // errors: "Unknown argument: --verbose"
 ```

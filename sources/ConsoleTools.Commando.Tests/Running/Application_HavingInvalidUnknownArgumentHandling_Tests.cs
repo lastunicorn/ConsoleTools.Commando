@@ -17,9 +17,9 @@ public class Application_HavingInvalidUnknownArgumentHandling_Tests
 		MetadataContext metadataContext = new();
 		PosixSyntax cliSyntax = new();
 		CommandResolver commandResolver = new(metadataContext, cliSyntax);
-		CommandExecutor commandExecutor = new(metadataContext, new CommandFactoryStub(), new ValueConverter(), cliSyntax);
-
 		TextWriterConsoleOutput consoleOutput = new(TextWriter.Null);
+		CommandExecutor commandExecutor = new(metadataContext, new CommandFactoryStub(), new ValueConverter(), cliSyntax, consoleOutput);
+
 		application = new Application(cliSyntax, commandResolver, commandExecutor, metadataContext, consoleOutput);
 	}
 

@@ -4,42 +4,42 @@ public partial class EnhancedConsole
 {
 	public void WriteValue(string name, object value)
 	{
-		DisplayIndentation();
+		DisplayIndentation(ConsoleOutput.Out);
 		DisplayValueInternal(name, value);
 	}
 
 	public void WriteError(Exception exception)
 	{
-		WriteLineWithColor(ErrorColor, exception.ToString());
+		ConsoleOutput.Error.WriteLine(exception.ToString(), ErrorColor);
 	}
 
 	public void WriteError(string message)
 	{
-		DisplayIndentation();
-		WriteLineWithColor(ErrorColor, message);
+		DisplayIndentation(ConsoleOutput.Error);
+		ConsoleOutput.Error.WriteLine(message, ErrorColor);
 	}
 
 	public void WriteWarning(string message)
 	{
-		DisplayIndentation();
-		WriteLineWithColor(WarningColor, message);
+		DisplayIndentation(ConsoleOutput.Error);
+		ConsoleOutput.Error.WriteLine(message, WarningColor);
 	}
 
 	public void WriteSuccess(string message)
 	{
-		DisplayIndentation();
+		DisplayIndentation(ConsoleOutput.Out);
 		WriteLineWithColor(SuccessColor, message);
 	}
 
 	public void WriteInfo(string message)
 	{
-		DisplayIndentation();
+		DisplayIndentation(ConsoleOutput.Out);
 		WriteLineWithColor(InfoColor, message);
 	}
 
 	public void WriteNote(string message)
 	{
-		DisplayIndentation();
+		DisplayIndentation(ConsoleOutput.Out);
 		WriteLineWithColor(NoteColor, message);
 	}
 }

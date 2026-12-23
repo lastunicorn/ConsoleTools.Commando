@@ -1,5 +1,6 @@
 using DustInTheWind.ConsoleTools.Commando.Conversion;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 using FluentAssertions;
@@ -22,7 +23,8 @@ public class CommandExecutor_HavingInvalidValue_Tests : IAsyncLifetime
 
 		PosixSyntax cliSyntax = new();
 		CommandResolver commandResolver = new(metadataContext, cliSyntax);
-		CommandExecutor commandExecutor = new(metadataContext, commandFactory, new ValueConverter(), cliSyntax);
+		TextWriterConsoleOutput consoleOutput = new(TextWriter.Null);
+		CommandExecutor commandExecutor = new(metadataContext, commandFactory, new ValueConverter(), cliSyntax, consoleOutput);
 
 		string[] args = ["price", "--value", "abc"];
 		TokenizedCommandLine commandLine = cliSyntax.Tokenize(args);

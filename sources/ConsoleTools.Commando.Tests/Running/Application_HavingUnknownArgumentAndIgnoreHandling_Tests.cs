@@ -28,8 +28,8 @@ public class Application_HavingUnknownArgumentAndIgnoreHandling_Tests : IAsyncLi
 
 		PosixSyntax cliSyntax = new();
 		CommandResolver commandResolver = new(metadataContext, cliSyntax);
-		CommandExecutor commandExecutor = new(metadataContext, commandFactory, new ValueConverter(), cliSyntax);
 		TextWriterConsoleOutput consoleOutput = new(outputWriter, errorWriter);
+		CommandExecutor commandExecutor = new(metadataContext, commandFactory, new ValueConverter(), cliSyntax, consoleOutput);
 		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext, consoleOutput)
 		{
 			UnknownArgumentHandling = UnknownArgumentHandling.Ignore

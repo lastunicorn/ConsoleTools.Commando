@@ -1,4 +1,5 @@
 using System.Globalization;
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Tests.Running;
 using FluentAssertions;
 
@@ -11,16 +12,14 @@ namespace DustInTheWind.ConsoleTools.Commando.Tests.Setup;
 public class ApplicationBuilder_HavingParsingCultureAndHelpCommandRun_Tests : IAsyncLifetime
 {
 	private readonly StringWriter outputWriter = new();
-	private TextWriter originalOutputWriter;
 
 	public async ValueTask InitializeAsync()
 	{
 		Environment.ExitCode = 0;
-		originalOutputWriter = Console.Out;
-		Console.SetOut(outputWriter);
 
 		ApplicationBuilderStub applicationBuilder = new ApplicationBuilderStub()
-			.UseParsingCulture(new CultureInfo("ro-RO"));
+			.UseParsingCulture(new CultureInfo("ro-RO"))
+			.UseConsoleOutput(new TextWriterConsoleOutput(outputWriter, TextWriter.Null));
 
 		string[] args = ["help"];
 		await applicationBuilder.RunAsync(args);
@@ -28,7 +27,6 @@ public class ApplicationBuilder_HavingParsingCultureAndHelpCommandRun_Tests : IA
 
 	public ValueTask DisposeAsync()
 	{
-		Console.SetOut(originalOutputWriter);
 		Environment.ExitCode = 0;
 		return ValueTask.CompletedTask;
 	}

@@ -1,4 +1,6 @@
-﻿namespace DustInTheWind.ConsoleTools.Commando;
+﻿using DustInTheWind.ConsoleTools.Commando.Output;
+
+namespace DustInTheWind.ConsoleTools.Commando;
 
 public partial class EnhancedConsole
 {
@@ -71,9 +73,9 @@ public partial class EnhancedConsole
 		}
 	}
 
-	private void DisplayIndentation()
+	private void DisplayIndentation(IConsoleWriter writer)
 	{
 		string indentationText = new(' ', indentLevel * 4);
-		Console.Write(indentationText);
+		writer.Write(indentationText);
 	}
 }

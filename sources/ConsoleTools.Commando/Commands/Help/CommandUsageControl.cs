@@ -1,10 +1,13 @@
 ﻿using System.Text;
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Controls.Tables;
 
 namespace DustInTheWind.ConsoleTools.Commando.Commands.Help;
 
-internal class CommandUsageControl
+internal class CommandUsageControl(IConsoleWriter writer)
 {
+	private readonly IConsoleWriter writer = writer ?? throw new ArgumentNullException(nameof(writer));
+
 	public string ApplicationName { get; set; }
 
 	public string CommandName { get; set; }
@@ -31,14 +34,14 @@ internal class CommandUsageControl
 
 	private void DisplayDescription()
 	{
-		CustomConsole.WriteLine();
-		CustomConsole.WriteLine(ConsoleColor.DarkGray, Description);
+		writer.WriteLine();
+		writer.WriteLine(Description, ConsoleColor.DarkGray);
 	}
 
 	private void DisplayUsageOverview()
 	{
-		Console.WriteLine();
-		CustomConsole.WriteLineEmphasized("Usage:");
+		writer.WriteLine();
+		writer.WriteLine("Usage:", CustomConsole.EmphasizedColor);
 
 		StringBuilder sb = new();
 		sb.Append($" {ApplicationName} {CommandName}");
@@ -49,13 +52,13 @@ internal class CommandUsageControl
 		if (UnnamedParameters?.Count > 0)
 			sb.Append(" [Operands]");
 
-		Console.WriteLine(sb.ToString());
+		writer.WriteLine(sb.ToString());
 	}
 
 	private void DisplayOptions()
 	{
-		Console.WriteLine();
-		CustomConsole.WriteLineEmphasized("Options (named arguments):");
+		writer.WriteLine();
+		writer.WriteLine("Options (named arguments):", CustomConsole.EmphasizedColor);
 
 		DataGrid dataGrid = new()
 		{
@@ -101,13 +104,14 @@ internal class CommandUsageControl
 
 			dataGrid.Rows.Add(fullName, shortName, isOptional, type, description);
 		}
-		dataGrid.Display();
+
+		dataGrid.Render(new ConsoleWriterTablePrinter(writer));
 	}
 
 	private void DisplayOperands()
 	{
-		Console.WriteLine();
-		CustomConsole.WriteLineEmphasized("Operands (anonymous arguments):");
+		writer.WriteLine();
+		writer.WriteLine("Operands (anonymous arguments):", CustomConsole.EmphasizedColor);
 
 		DataGrid dataGrid = new()
 		{
@@ -148,6 +152,6 @@ internal class CommandUsageControl
 			dataGrid.Rows.Add(index, isOptional, type, description);
 		}
 
-		dataGrid.Display();
+		dataGrid.Render(new ConsoleWriterTablePrinter(writer));
 	}
 }

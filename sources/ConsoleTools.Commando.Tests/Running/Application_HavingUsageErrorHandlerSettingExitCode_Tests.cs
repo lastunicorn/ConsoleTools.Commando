@@ -22,8 +22,8 @@ public class Application_HavingUsageErrorHandlerSettingExitCode_Tests : IAsyncLi
 
 		PosixSyntax cliSyntax = new();
 		CommandResolver commandResolver = new(metadataContext, cliSyntax);
-		CommandExecutor commandExecutor = new(metadataContext, new CommandFactoryStub(), new ValueConverter(), cliSyntax);
 		TextWriterConsoleOutput consoleOutput = new(TextWriter.Null);
+		CommandExecutor commandExecutor = new(metadataContext, new CommandFactoryStub(), new ValueConverter(), cliSyntax, consoleOutput);
 		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext, consoleOutput);
 		application.UsageError += (_, e) =>
 		{

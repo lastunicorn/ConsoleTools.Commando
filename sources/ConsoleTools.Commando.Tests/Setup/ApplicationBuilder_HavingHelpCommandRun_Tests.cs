@@ -1,3 +1,4 @@
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Tests.Running;
 using FluentAssertions;
 
@@ -10,16 +11,14 @@ namespace DustInTheWind.ConsoleTools.Commando.Tests.Setup;
 public class ApplicationBuilder_HavingHelpCommandRun_Tests : IAsyncLifetime
 {
 	private readonly StringWriter outputWriter = new();
-	private TextWriter originalOutputWriter;
 	private int exitCode;
 
 	public async ValueTask InitializeAsync()
 	{
 		Environment.ExitCode = 0;
-		originalOutputWriter = Console.Out;
-		Console.SetOut(outputWriter);
 
-		ApplicationBuilderStub applicationBuilder = new();
+		ApplicationBuilderStub applicationBuilder = new ApplicationBuilderStub()
+			.UseConsoleOutput(new TextWriterConsoleOutput(outputWriter, TextWriter.Null));
 
 		string[] args = { "help" };
 		exitCode = await applicationBuilder.RunAsync(args);
@@ -27,7 +26,6 @@ public class ApplicationBuilder_HavingHelpCommandRun_Tests : IAsyncLifetime
 
 	public ValueTask DisposeAsync()
 	{
-		Console.SetOut(originalOutputWriter);
 		Environment.ExitCode = 0;
 		return ValueTask.CompletedTask;
 	}

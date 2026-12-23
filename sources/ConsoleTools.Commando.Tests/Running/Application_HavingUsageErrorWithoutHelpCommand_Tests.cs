@@ -22,8 +22,8 @@ public class Application_HavingUsageErrorWithoutHelpCommand_Tests : IAsyncLifeti
 
 		PosixSyntax cliSyntax = new();
 		CommandResolver commandResolver = new(metadataContext, cliSyntax);
-		CommandExecutor commandExecutor = new(metadataContext, new CommandFactoryStub(), new ValueConverter(), cliSyntax);
 		TextWriterConsoleOutput consoleOutput = new(TextWriter.Null, errorWriter);
+		CommandExecutor commandExecutor = new(metadataContext, new CommandFactoryStub(), new ValueConverter(), cliSyntax, consoleOutput);
 		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext, consoleOutput) { Name = "app" };
 
 		string[] args = { "price" };

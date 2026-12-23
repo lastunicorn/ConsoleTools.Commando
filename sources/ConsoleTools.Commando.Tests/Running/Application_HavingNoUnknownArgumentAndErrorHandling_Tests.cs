@@ -26,8 +26,8 @@ public class Application_HavingNoUnknownArgumentAndErrorHandling_Tests : IAsyncL
 
 		PosixSyntax cliSyntax = new();
 		CommandResolver commandResolver = new(metadataContext, cliSyntax);
-		CommandExecutor commandExecutor = new(metadataContext, commandFactory, new ValueConverter(), cliSyntax);
 		TextWriterConsoleOutput consoleOutput = new(TextWriter.Null);
+		CommandExecutor commandExecutor = new(metadataContext, commandFactory, new ValueConverter(), cliSyntax, consoleOutput);
 		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext, consoleOutput)
 		{
 			UnknownArgumentHandling = UnknownArgumentHandling.Error

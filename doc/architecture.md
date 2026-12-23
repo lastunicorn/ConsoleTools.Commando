@@ -96,6 +96,10 @@ factory, every view that implements `IView<TViewModel>` for exactly that type, a
 may implement `IView<TViewModel>` for several view models. For a command that implements `IConsoleCommand`, the command
 itself is the view model. A `null` view model is not displayed.
 
+A view that derives from `EnhancedConsole`, like a `ViewBase<TViewModel>`, writes through the `IConsoleOutput` of the
+application: the executor sets its `ConsoleOutput` before it displays the view model. The built-in help writes through
+it too, its tables included.
+
 ### 5) Reporting
 
 `Application.RunAsync` returns the exit code of the run, and writes it to `Environment.ExitCode`:
@@ -106,9 +110,10 @@ itself is the view model. A `null` view model is not displayed.
 
 The handlers of the two events can report the error themselves and choose the exit code.
 
-Commando writes its errors and warnings through an `IConsoleOutput` (folder `Output/`), to its `Error` stream. The
-default, `SystemConsoleOutput`, writes to the console of the process: `Console.Error`, in color. A
-`TextWriterConsoleOutput` writes to text writers instead, to capture them in a test.
+Commando writes its errors and warnings through an `IConsoleOutput` (folder `Output/`), to its `Error` stream, and the
+views and the help to its `Out` stream. The default, `SystemConsoleOutput`, writes to the console of the process:
+`Console.Out` and `Console.Error`, in color. A `TextWriterConsoleOutput` writes to text writers instead, to capture them
+in a test.
 
 ## The command and its view model
 
@@ -127,6 +132,6 @@ See [how to create a new command](how-to-create-new-command.md).
 | `IValueConverter`                  | How a value is converted to the type of a parameter | `AddValueConverter(...)` on the builder, for a type, or `Converter = typeof(...)` on the attribute of a parameter |
 | `TypeConverter`                    | How a value is converted to the type of a parameter | `[TypeConverter(...)]` on the type of the parameter                                                               |
 | `Application` events               | How the errors are reported, and the exit code      | `HandleExceptions` and `HandleUsageErrors` on the builder                                                         |
-| `IConsoleOutput`                   | Where the errors and the warnings are written       | `UseConsoleOutput(...)` on the builder                                                                            |
+| `IConsoleOutput`                   | Where the views, the help and the errors write      | `UseConsoleOutput(...)` on the builder                                                                            |
 | `ICommandFactory`                  | How the commands and the views are created          | A service registered in `ConfigureServices`                                                                       |
 | `ApplicationBuilderBase<TBuilder>` | The dependency injection container                  | A [setup component](how-to-create-setup-component.md)                                                             |

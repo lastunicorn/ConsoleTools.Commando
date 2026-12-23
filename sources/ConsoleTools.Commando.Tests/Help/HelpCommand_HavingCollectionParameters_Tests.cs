@@ -16,13 +16,10 @@ namespace DustInTheWind.ConsoleTools.Commando.Tests.Help;
 public class HelpCommand_HavingCollectionParameters_Tests : IAsyncLifetime
 {
 	private readonly StringWriter outputWriter = new();
-	private TextWriter originalOutputWriter;
 
 	public async ValueTask InitializeAsync()
 	{
 		Environment.ExitCode = 0;
-		originalOutputWriter = Console.Out;
-		Console.SetOut(outputWriter);
 
 		MetadataContext metadataContext = new();
 		metadataContext.LoadFromAssemblyContaining<MetadataContext>();
@@ -32,8 +29,8 @@ public class HelpCommand_HavingCollectionParameters_Tests : IAsyncLifetime
 		ValueConverter valueConverter = new();
 		HelpCommandFactory commandFactory = new(metadataContext, cliSyntax, valueConverter);
 		CommandResolver commandResolver = new(metadataContext, cliSyntax);
-		CommandExecutor commandExecutor = new(metadataContext, commandFactory, valueConverter, cliSyntax);
-		TextWriterConsoleOutput consoleOutput = new(TextWriter.Null);
+		TextWriterConsoleOutput consoleOutput = new(outputWriter, TextWriter.Null);
+		CommandExecutor commandExecutor = new(metadataContext, commandFactory, valueConverter, cliSyntax, consoleOutput);
 		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext, consoleOutput) { Name = "app" };
 		commandFactory.Application = application;
 
@@ -43,7 +40,6 @@ public class HelpCommand_HavingCollectionParameters_Tests : IAsyncLifetime
 
 	public ValueTask DisposeAsync()
 	{
-		Console.SetOut(originalOutputWriter);
 		Environment.ExitCode = 0;
 		return ValueTask.CompletedTask;
 	}

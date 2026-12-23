@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using DustInTheWind.ConsoleTools.Commando.Conversion;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Output;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 
 namespace DustInTheWind.ConsoleTools.Commando.Routing;
@@ -15,7 +16,12 @@ namespace DustInTheWind.ConsoleTools.Commando.Routing;
 /// <param name="commandFactory">Creates the commands and the views.</param>
 /// <param name="valueConverter">Converts the values of the parameters to their types.</param>
 /// <param name="cliSyntax">Writes the parameter names in the usage errors.</param>
-public class CommandExecutor(MetadataContext metadataContext, ICommandFactory commandFactory, ValueConverter valueConverter, ICliSyntax cliSyntax)
+/// <param name="consoleOutput">
+/// The output of the views: a view that derives from <see cref="EnhancedConsole"/>, like a
+/// <see cref="ViewBase{TViewModel}"/>, receives it in its <see cref="EnhancedConsole.ConsoleOutput"/> before it
+/// displays its view model.
+/// </param>
+public class CommandExecutor(MetadataContext metadataContext, ICommandFactory commandFactory, ValueConverter valueConverter, ICliSyntax cliSyntax, IConsoleOutput consoleOutput)
 {
 	/// <summary>
 	/// Calls <see cref="IConsoleCommand{TResponse}.Execute"/> of a command, by the type of the command, since its
@@ -32,6 +38,7 @@ public class CommandExecutor(MetadataContext metadataContext, ICommandFactory co
 	private readonly ICommandFactory commandFactory = commandFactory ?? throw new ArgumentNullException(nameof(commandFactory));
 	private readonly ValueConverter valueConverter = valueConverter ?? throw new ArgumentNullException(nameof(valueConverter));
 	private readonly ICliSyntax cliSyntax = cliSyntax ?? throw new ArgumentNullException(nameof(cliSyntax));
+	private readonly IConsoleOutput consoleOutput = consoleOutput ?? throw new ArgumentNullException(nameof(consoleOutput));
 
 	/// <summary>
 	/// Creates the command, sets its parameters, executes it, and displays its view model with every view of that
@@ -148,6 +155,9 @@ public class CommandExecutor(MetadataContext metadataContext, ICommandFactory co
 
 			if (!viewType.IsInstanceOfType(view))
 				throw new InvalidOperationException($"The command factory did not create the view {viewType.FullName}.");
+
+			if (view is EnhancedConsole enhancedConsole)
+				enhancedConsole.ConsoleOutput = consoleOutput;
 
 			display(view, viewModel);
 		}

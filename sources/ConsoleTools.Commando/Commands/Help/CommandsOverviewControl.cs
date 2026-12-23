@@ -1,9 +1,12 @@
-﻿using DustInTheWind.ConsoleTools.Controls.Tables;
+﻿using DustInTheWind.ConsoleTools.Commando.Output;
+using DustInTheWind.ConsoleTools.Controls.Tables;
 
 namespace DustInTheWind.ConsoleTools.Commando.Commands.Help;
 
-internal class CommandsOverviewControl
+internal class CommandsOverviewControl(IConsoleWriter writer)
 {
+	private readonly IConsoleWriter writer = writer ?? throw new ArgumentNullException(nameof(writer));
+
 	public string ApplicationName { get; set; }
 
 	public List<CommandShortInfo> NamedCommands { get; set; }
@@ -14,27 +17,27 @@ internal class CommandsOverviewControl
 	{
 		if (NamedCommands?.Count > 0)
 		{
-			Console.WriteLine();
-			CustomConsole.WriteLineEmphasized("Usage:");
+			writer.WriteLine();
+			writer.WriteLine("Usage:", CustomConsole.EmphasizedColor);
 
-			Console.WriteLine($" {ApplicationName} [command] [parameters]");
+			writer.WriteLine($" {ApplicationName} [command] [parameters]");
 			DisplayNamedCommands();
 		}
 
 		if (AnonymousCommands?.Count > 0)
 		{
-			Console.WriteLine();
-			CustomConsole.WriteLineEmphasized("Usage:");
+			writer.WriteLine();
+			writer.WriteLine("Usage:", CustomConsole.EmphasizedColor);
 
-			Console.WriteLine($" {ApplicationName} [parameters]");
+			writer.WriteLine($" {ApplicationName} [parameters]");
 			DisplayDefaultCommands();
 		}
 	}
 
 	private void DisplayNamedCommands()
 	{
-		Console.WriteLine();
-		Console.WriteLine("Commands:");
+		writer.WriteLine();
+		writer.WriteLine("Commands:");
 
 		DataGrid dataGrid = new()
 		{
@@ -52,7 +55,7 @@ internal class CommandsOverviewControl
 		IEnumerable<ContentRow> rows = NamedCommands.Select(CreateContentRowForNamedCommand);
 		dataGrid.Rows.AddRange(rows);
 
-		dataGrid.Display();
+		dataGrid.Render(new ConsoleWriterTablePrinter(writer));
 	}
 
 	private static ContentRow CreateContentRowForNamedCommand(CommandShortInfo commandShortInfo)
@@ -72,8 +75,8 @@ internal class CommandsOverviewControl
 
 	private void DisplayDefaultCommands()
 	{
-		Console.WriteLine();
-		Console.WriteLine("Anonymous Command:");
+		writer.WriteLine();
+		writer.WriteLine("Anonymous Command:");
 
 		DataGrid dataGrid = new()
 		{
@@ -87,7 +90,7 @@ internal class CommandsOverviewControl
 		IEnumerable<ContentRow> rows = AnonymousCommands.Select(CreateContentRowForAnonymousCommand);
 		dataGrid.Rows.AddRange(rows);
 
-		dataGrid.Display();
+		dataGrid.Render(new ConsoleWriterTablePrinter(writer));
 	}
 
 	private static ContentRow CreateContentRowForAnonymousCommand(CommandShortInfo commandShortInfo)

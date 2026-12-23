@@ -75,10 +75,14 @@
   stderr instead of stdout, like the usage errors. So `app > out.txt` still shows them, and the next
   program of a pipe never reads them as data.
 - [new] IConsoleOutput, in the DustInTheWind.ConsoleTools.Commando.Output namespace, is the output
-  to which Commando writes its errors and warnings: its Out and Error streams write text in a color.
-  SystemConsoleOutput, the default, writes to the console of the process. TextWriterConsoleOutput
-  writes to text writers, without colors, to capture them in a test. UseConsoleOutput on the
-  builder chooses it. The Application constructor takes it.
+  to which Commando writes its errors and warnings, the help, and the views derived from
+  ViewBase<TViewModel>: its Out and Error streams write text in a color. SystemConsoleOutput, the
+  default, writes to the console of the process. TextWriterConsoleOutput writes to text writers,
+  without colors, to capture everything the application writes in a test. UseConsoleOutput on the
+  builder chooses it. The Application and CommandExecutor constructors take it, and
+  EnhancedConsole.ConsoleOutput holds the one of a view, set before it displays its view model.
+- [change] WriteError and WriteWarning of ViewBase<TViewModel>, from EnhancedConsole, write to
+  stderr instead of stdout.
 
 ## v3.0.0-alpha.4
 

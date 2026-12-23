@@ -4,7 +4,7 @@ public partial class EnhancedConsole
 {
 	public void WriteTitle(string title)
 	{
-		Console.WriteLine();
+		ConsoleOutput.Out.WriteLine();
 		WriteLineWithColor(ConsoleColor.DarkYellow, new string('-', 79));
 
 		if (title != null)
@@ -13,12 +13,12 @@ public partial class EnhancedConsole
 			WriteLineWithColor(ConsoleColor.DarkYellow, new string('-', 79));
 		}
 
-		Console.WriteLine();
+		ConsoleOutput.Out.WriteLine();
 	}
 
 	public void WriteType(string name, object obj)
 	{
-		DisplayIndentation();
+		DisplayIndentation(ConsoleOutput.Out);
 		DisplayValueInternal(name + " (type)", obj?.GetType().FullName);
 	}
 
@@ -27,19 +27,19 @@ public partial class EnhancedConsole
 		if (name != null)
 		{
 			WriteWithColor(DataKeyColor, name + ":");
-			Console.Write(" ");
+			ConsoleOutput.Out.Write(" ");
 		}
 
 		switch (value)
 		{
 			case null:
 				WriteNullValue();
-				Console.WriteLine();
+				ConsoleOutput.Out.WriteLine();
 				break;
 
 			case string { Length: 0 }:
 				WriteEmptyValue();
-				Console.WriteLine();
+				ConsoleOutput.Out.WriteLine();
 				break;
 
 			default:
@@ -50,7 +50,7 @@ public partial class EnhancedConsole
 
 	public void WriteValue(string name, byte[] bytes, BinaryDisplayFormat? format = null)
 	{
-		DisplayIndentation();
+		DisplayIndentation(ConsoleOutput.Out);
 
 		BinaryDisplayFormat computedFormat = format ?? BinaryFormat;
 
@@ -62,12 +62,12 @@ public partial class EnhancedConsole
 		};
 
 		WriteWithColor(DataKeyColor, $"{name} ({encodingName}):");
-		Console.Write(" ");
+		ConsoleOutput.Out.Write(" ");
 
 		if (bytes == null)
 		{
 			WriteNullValue();
-			Console.WriteLine();
+			ConsoleOutput.Out.WriteLine();
 		}
 		else
 		{
@@ -132,19 +132,19 @@ public partial class EnhancedConsole
 
 	public void WriteValueBelowName(string name, object value)
 	{
-		DisplayIndentation();
+		DisplayIndentation(ConsoleOutput.Out);
 		WriteLineWithColor(DataKeyColor, name + ":");
 
 		switch (value)
 		{
 			case null:
 				WriteNullValue();
-				Console.WriteLine();
+				ConsoleOutput.Out.WriteLine();
 				break;
 
 			case string { Length: 0 }:
 				WriteEmptyValue();
-				Console.WriteLine();
+				ConsoleOutput.Out.WriteLine();
 				break;
 
 			default:

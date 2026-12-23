@@ -202,7 +202,8 @@ internal class ReadFileViewModel
 
 Every view of that view model displays it. A view implements `IView<TViewModel>`, or extends `ViewBase<TViewModel>`,
 which adds helpers for writing to the console, like `WriteTitle`, `WriteValue`, `WriteInfo`, `WriteWarning` and
-`WriteError`:
+`WriteError`. They write to the console output of the application, the one chosen with `UseConsoleOutput`:
+`WriteError` and `WriteWarning` to stderr, the others to stdout.
 
 ```c#
 internal class ReadFileView : ViewBase<ReadFileViewModel>

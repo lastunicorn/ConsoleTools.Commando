@@ -115,7 +115,7 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
    - The `IConsoleCommand<T>` result (the view model) goes to every `IView<T>` whose type argument is exactly that view model type. `ViewMetadata.IsViewFor` ignores inheritance. The executor calls `Display` through an `Action<object, object>` built once per view model type, which casts to that `IView<T>` interface, so a view can display several view models.
    - A `null` view model is not displayed.
    - For a non-generic `IConsoleCommand`, the command object itself is passed as the view model.
-   - `ViewBase<T>` extends `EnhancedConsole`, which provides the console output helpers.
+   - `ViewBase<T>` extends `EnhancedConsole`, which provides the console output helpers. Before `Display`, the executor sets the `ConsoleOutput` of a view that derives from `EnhancedConsole` to its own `IConsoleOutput`, so a view needs no constructor for it.
 6. **Exit code**: `RunAsync` returns the exit code (`Task<int>`).
    - A successful run returns `Environment.ExitCode` unchanged: 0, unless the command set it.
    - A `CommandUsageException` raises `UsageError`. Unless the handler sets `IsHandled`, `RunAsync` writes the message to stderr, with no stack trace, followed by a hint built from the help command: `Run 'app help price' for its parameters.` when the command exists, `Run 'app help' for the list of commands.` otherwise, and nothing when no help command is loaded. The exit code is `UsageErrorEventArgs.ExitCode`, 2 unless the handler changes it.
@@ -130,7 +130,8 @@ Commando writes through an `IConsoleOutput` (`Output/`, namespace `DustInTheWind
 - `TextWriterConsoleOutput` writes to two `TextWriter`s, or to one for both, without colors.
 - It is a singleton instance, chosen with `UseConsoleOutput` on the builder.
 - `Application` writes its usage errors, its unknown-argument warnings and the unhandled exceptions to `Error`, and the builder writes there the failures of `RunAsync` while building.
-- The views (`EnhancedConsole`) and the help still write to `Console` and to `CustomConsole` directly.
+- `EnhancedConsole`, the base of `ViewBase<T>`, writes to its `ConsoleOutput`: `WriteError` and `WriteWarning`, with their indentation, to `Error`, everything else to `Out`. Created without an output, it writes to a `SystemConsoleOutput`. The container creates the injected ones with the application's output, through their constructor that takes it.
+- The help view gives its `Out` to its controls, which render their `DataGrid`s with `Render` and the internal `ConsoleWriterTablePrinter`, instead of `Display`. Nothing in the core writes to `Console` or `CustomConsole` directly, except `SystemConsoleOutput`, and `CustomConsole` only gives the error and emphasized colors.
 
 ### Declaring commands
 
@@ -173,11 +174,11 @@ A new builder setting goes in the base class, with no change in the adapters. On
     - They assert on the `CommandBinding`: `Command.Type`, the values as typed, read with `GetOptionValues(name)` and `GetOperandValues(order)` from `CommandBindingExtensions`, and the `UnusedArguments`. A parameter that is not bound has `null` values, and a flag given without a value has a single `null` value.
     - Tests are named `WhenResolved_Then<Expectation>`.
   - Executor tests are named `CommandExecutor_Having<Scenario>_Tests`:
-    - They implement `IAsyncLifetime`. `InitializeAsync` builds the metadata like the resolver tests, adding the views too, resolves the command line, and runs `CommandExecutor.ExecuteAsync` with a `new ValueConverter()`. A scenario that expects an exception catches it there, and asserts on it.
+    - They implement `IAsyncLifetime`. `InitializeAsync` builds the metadata like the resolver tests, adding the views too, resolves the command line, and runs `CommandExecutor.ExecuteAsync` with a `new ValueConverter()` and a `TextWriterConsoleOutput` (over `TextWriter.Null`, unless the test checks what the views write). A scenario that expects an exception catches it there, and asserts on it.
     - The commands and views are created by `CommandFactoryStub` (plain `Activator.CreateInstance`), which keeps the created command and views for the assertions.
     - Tests are named `WhenExecuted_Then<Expectation>`.
   - Converter tests are named `ValueConverter_Having<Scenario>_Tests`. They take the `ParameterMetadata` of a private nested command class and call `ValueConverter.Convert`, through a private method of the class, in a `[Fact]` or a `[Theory]`. The tests are named `WhenConverted_Then<Expectation>`. A test of the current culture sets `CultureInfo.CurrentCulture` around the call and restores it in a `finally`, so it touches only its own thread. The times are checked by their UTC value and their `Kind`, which does not depend on the time zone of the machine.
-  - Output tests are named `SystemConsoleOutput_Having<Scenario>_Tests` or `TextWriterConsoleOutput_Having<Scenario>_Tests`. The constructor writes, and the tests, named `WhenWritten_Then<Expectation>`, check what the writers received. The tests of `SystemConsoleOutput` redirect `Console.Out` and `Console.Error` and set the console color, so they belong to `ProcessStateCollection`, and restore them in `Dispose`.
+  - Output tests are named `SystemConsoleOutput_Having<Scenario>_Tests`, `TextWriterConsoleOutput_Having<Scenario>_Tests` or `EnhancedConsole_Having<Scenario>_Tests`. The constructor writes, and the tests, named `WhenWritten_Then<Expectation>`, check what the writers received. The tests of an `EnhancedConsole` created without an output are named `WhenCreated_Then<Expectation>`. The tests of `SystemConsoleOutput` redirect `Console.Out` and `Console.Error` and set the console color, so they belong to `ProcessStateCollection`, and restore them in `Dispose`.
   - Application tests are named `Application_Having<Scenario>_Tests`. `InitializeAsync` builds the metadata like the resolver tests, creates an `Application` over a `CommandResolver`, a `CommandExecutor` with a `CommandFactoryStub`, and a `TextWriterConsoleOutput`, and runs `RunAsync`. The tests are named `WhenRun_Then<Expectation>`.
     - The output is over `StringWriter`s when the tests check what the application writes, and over `TextWriter.Null` otherwise.
     - `Environment.ExitCode` belongs to the whole process, so they all belong to `ProcessStateCollection`, which keeps them from running in parallel. They reset the exit code to 0 in `InitializeAsync` and in `DisposeAsync`.
@@ -185,7 +186,7 @@ A new builder setting goes in the base class, with no change in the adapters. On
   - Setup tests are named `ApplicationBuilder_Having<Scenario>_Tests` or `CommandoServices_Having<Scenario>_Tests`:
     - `ApplicationBuilderStub` builds over `ContainerStub`, a minimal container that resolves only the registered services, picking the longest constructor it can satisfy. So a build or a run through it shows that the registrations are complete. The stub keeps the registrations and the container for the assertions, and can make the container fail (`ContainerException`) or fail to create some services (`FailsToCreate`).
     - They register no command from the test assembly, which holds many: they use the built-in help command. The tests of an invalid command are the exception: they register the test assembly on purpose, since it holds commands declared with mistakes, and look for the mistake of their own command among those reported.
-    - The tests that run the application belong to `ProcessStateCollection`, like the application tests. They give the builder a `TextWriterConsoleOutput` with `UseConsoleOutput` when they check the errors, and redirect `Console.Out` when they check the output of the help.
+    - The tests that run the application belong to `ProcessStateCollection`, like the application tests. They give the builder a `TextWriterConsoleOutput` with `UseConsoleOutput` when they check what the application writes.
   - The tests reference only the core project, and test its public types: no assembly has an `InternalsVisibleTo` for them.
 - **License**: MIT (`LICENSE`). Source and project files have no license header. Don't add one.
 
