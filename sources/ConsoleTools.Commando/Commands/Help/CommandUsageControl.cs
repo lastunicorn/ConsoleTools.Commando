@@ -100,7 +100,7 @@ internal class CommandUsageControl(IConsoleWriter writer)
 				? null
 				: "(?)";
 			string valueName = GetValueName(parameter);
-			string description = parameter.Description;
+			string description = GetDescription(parameter);
 
 			dataGrid.Rows.Add(fullName, shortName, isOptional, valueName, description);
 		}
@@ -114,6 +114,21 @@ internal class CommandUsageControl(IConsoleWriter writer)
 	private static string GetValueName(CommandParameterInfo parameter)
 	{
 		return parameter.ValueName ?? parameter.ParameterType.ToUserFriendlyName();
+	}
+
+	/// <summary>
+	/// The default value of the parameter follows its description.
+	/// </summary>
+	private static string GetDescription(CommandParameterInfo parameter)
+	{
+		if (parameter.DefaultValueText == null)
+			return parameter.Description;
+
+		string defaultValue = $"(default: {parameter.DefaultValueText})";
+
+		return string.IsNullOrEmpty(parameter.Description)
+			? defaultValue
+			: parameter.Description + " " + defaultValue;
 	}
 
 	private void DisplayOperands()
@@ -155,7 +170,7 @@ internal class CommandUsageControl(IConsoleWriter writer)
 				? null
 				: "(?)";
 			string valueName = GetValueName(parameter);
-			string description = parameter.Description;
+			string description = GetDescription(parameter);
 
 			dataGrid.Rows.Add(index, isOptional, valueName, description);
 		}

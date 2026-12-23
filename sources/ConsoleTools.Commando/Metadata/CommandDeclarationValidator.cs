@@ -31,6 +31,7 @@ internal static class CommandDeclarationValidator
 			.Concat(FindOperandsWithSameOrder(command))
 			.Concat(FindOperandsWithoutOrder(command))
 			.Concat(FindInvalidConverters(command))
+			.Concat(FindMandatoryParametersWithDefaultValue(command))
 			.Concat(FindSeveralViewModels(command));
 	}
 
@@ -119,6 +120,17 @@ internal static class CommandDeclarationValidator
 			return $"{converterName} has no public constructor without parameters.";
 
 		return null;
+	}
+
+	/// <summary>
+	/// The default value is the one of a parameter that the user does not give, and a mandatory parameter is always
+	/// given.
+	/// </summary>
+	private static IEnumerable<string> FindMandatoryParametersWithDefaultValue(CommandMetadata command)
+	{
+		return command.EnumerateParameters()
+			.Where(x => x.IsMandatory && x.DefaultValueText != null)
+			.Select(x => $"{command.Type.FullName}: the property {x.PropertyInfo.Name} is mandatory and has a DefaultValueText. Remove it, or set IsMandatory = false.");
 	}
 
 	private static IEnumerable<string> FindSeveralViewModels(CommandMetadata command)

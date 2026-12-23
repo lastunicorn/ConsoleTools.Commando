@@ -192,6 +192,20 @@ public DateOnly Date { get; set; }
 
 For a collection, it names the whole value, like `ValueName = "yyyy-MM-dd,..."`.
 
+`DefaultValueText`, on an optional parameter, says what the command does when the user does not give it. The help
+shows it at the end of the description:
+
+```c#
+[NamedParameter("sessions", ShortName = 's', IsMandatory = false, DefaultValueText = "all sessions", Description = "The sessions to show.")]
+public string[] Sessions { get; set; }
+```
+
+```
+ --sessions -s (?) list-of-texts The sessions to show. (default: all sessions)
+```
+
+It is the text that the user reads, written by hand: Commando does not read the value of the property.
+
 ### Mistakes found when the application is built
 
 The commands are checked when the application is built, before any command line is read. A mistake that would make a
@@ -204,7 +218,8 @@ them:
 - a property with both a `NamedParameter` and an `AnonymousParameter`;
 - a class that implements `IConsoleCommand<TViewModel>` for two view models;
 - two classes with `HelpCommand`;
-- a `Converter` that does not implement `IValueConverter`, or that cannot be created without arguments.
+- a `Converter` that does not implement `IValueConverter`, or that cannot be created without arguments;
+- a `DefaultValueText` on a mandatory parameter.
 
 With the builder's `RunAsync`, the exception reaches the `HandleExceptions` handler, and the run exits with code 1.
 

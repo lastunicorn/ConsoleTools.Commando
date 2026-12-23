@@ -64,7 +64,7 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
    - A command class with no command attribute counts as anonymous (`Name == null`). `Enabled = false` hides a command entirely, as `Commands/Empty/EmptyConsoleCommand` does.
    - The context is `Freeze()`d when the app is built, by `ApplicationBuilderBase.Build` or `CommandoServices.CreateRegistrations`. Before it freezes:
      - a `[HelpCommand]` class of the application replaces the built-in one, which is removed;
-     - `CommandDeclarationValidator` checks the commands. Any mistake throws `CommandDeclarationException`, which lists them all, and the context stays unfrozen: two parameters with the same name or short name (compared ordinally, since the metadata doesn't know the syntax), two operands with the same `Order`, an operand whose `Order` is below 1 (0 when not set), a property with several parameter attributes, a class that implements `IConsoleCommand<T>` for several `T`, several `[HelpCommand]` classes, a parameter `Converter` that is not an `IValueConverter` or cannot be created with no arguments.
+     - `CommandDeclarationValidator` checks the commands. Any mistake throws `CommandDeclarationException`, which lists them all, and the context stays unfrozen: two parameters with the same name or short name (compared ordinally, since the metadata doesn't know the syntax), two operands with the same `Order`, an operand whose `Order` is below 1 (0 when not set), a property with several parameter attributes, a class that implements `IConsoleCommand<T>` for several `T`, several `[HelpCommand]` classes, a parameter `Converter` that is not an `IValueConverter` or cannot be created with no arguments, a `DefaultValueText` on a mandatory parameter.
    - Once frozen, any load or change throws `ObjectFrozenException`. A second `Freeze()` does nothing.
 3. **Resolution (`Resolution/`, namespace `DustInTheWind.ConsoleTools.Commando.Resolution`)**: `CommandResolver.Resolve(TokenizedCommandLine)` finds the command and binds the tokens to its parameters. It returns a `CommandBinding`, or throws the usage error. It creates and converts nothing, so it needs no factory.
    - `CommandBinding` holds:
@@ -145,6 +145,7 @@ Commando writes through an `IConsoleOutput` (`Output/`, namespace `DustInTheWind
   - `[NamedParameter("name", ShortName = 'n')]`
   - `Converter = typeof(...)`, on both, gives the parameter a converter of its own: an `IValueConverter` with a public constructor without parameters. `ParameterMetadata.ConverterType` exposes it.
   - `ValueName = "yyyy-MM-dd"`, on both, is shown by the help instead of the type, as written, for a collection too (the whole value, not an element). `ParameterMetadata.ValueName` and `CommandParameterInfo.ValueName` expose it.
+  - `DefaultValueText = "all sessions"`, on both, is shown by the help at the end of the description, as `(default: all sessions)`, or alone when there is no description. It is only text: the help creates no command to read the value of the property. `ParameterMetadata.DefaultValueText` and `CommandParameterInfo.DefaultValueText` expose it.
   - `[AnonymousParameter(Order = 1, DisplayName = ...)]`. `Order` is mandatory: the 1-based position of the operand.
 - `IsMandatory` defaults to `true`. `IsOptional` is obsolete but still honored when `IsMandatory` is not set explicitly.
 

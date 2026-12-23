@@ -40,6 +40,12 @@ public class CommandParameterInfo
 	public string ValueName { get; }
 
 	/// <summary>
+	/// The text of the default value, shown after the description as <c>(default: ...)</c>, or <c>null</c> when none
+	/// is shown.
+	/// </summary>
+	public string DefaultValueText { get; }
+
+	/// <summary>
 	/// Initializes a new instance of the <see cref="CommandParameterInfo"/> class.
 	/// </summary>
 	/// <param name="parameterMetadata">The parameter.</param>
@@ -62,5 +68,6 @@ public class CommandParameterInfo
 		Description = parameterMetadata.Description;
 		ParameterType = parameterMetadata.ParameterType;
 		ValueName = parameterMetadata.ValueName;
+		DefaultValueText = parameterMetadata.DefaultValueText;
 	}
 }

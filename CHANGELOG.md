@@ -124,6 +124,10 @@
   instead of the type of the parameter: `[NamedParameter("date", ValueName = "yyyy-MM-dd")]` shows
   `yyyy-MM-dd` instead of `date`. For a collection, it names the whole value, like
   `ValueName = "yyyy-MM-dd,..."`.
+- [new] DefaultValueText, on NamedParameter and AnonymousParameter, is shown by the help at the
+  end of the description of an optional parameter: `DefaultValueText = "all sessions"` shows
+  `(default: all sessions)`, so the description no longer has to say it. A DefaultValueText on a
+  mandatory parameter is a mistake reported by the CommandDeclarationException.
 
 ## v3.0.0-alpha.4
 

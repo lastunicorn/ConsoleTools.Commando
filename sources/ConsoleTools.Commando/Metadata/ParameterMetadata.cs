@@ -59,6 +59,12 @@ public class ParameterMetadata
 	/// </summary>
 	public string ValueName => customAttribute.ValueName;
 
+	/// <summary>
+	/// Gets the text of the default value, given by <see cref="CommandParameterAttribute.DefaultValueText"/>, which
+	/// the help shows after the description, or <c>null</c> when it shows none.
+	/// </summary>
+	public string DefaultValueText => customAttribute.DefaultValueText;
+
 	public Type ParameterType => propertyInfo.PropertyType;
 
 	/// <summary>
