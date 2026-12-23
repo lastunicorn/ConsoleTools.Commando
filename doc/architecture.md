@@ -28,7 +28,11 @@ Folder `Setup/`.
 
 - `MetadataContext` scans the assemblies of the application by reflection. It finds the commands
   (`CommandMetadata`, with a `ParameterMetadata` for each parameter) and the views (`ViewMetadata`). The setup always
-  has it load the Commando assembly too, for the built-in `help` command. Then it is frozen.
+  has it load the Commando assembly too, for the built-in `help` command, which a `[HelpCommand]` of the application
+  replaces. Then it is frozen.
+- Freezing the metadata checks the declaration of the commands, so that a mistake fails when the application is built,
+  not when a user types a command line: two parameters with the same name, an operand without an `Order`, two help
+  commands. A `CommandDeclarationException` lists all of them.
 - `CommandoServices` makes the list of the services to register in the dependency injection container, as
   `ServiceRegistration` objects: the syntax, the metadata, the `Application`, the router, the command factory, and each
   command and view.
@@ -77,8 +81,9 @@ raises `CommandCreated`, which reports the unused arguments as warnings, and run
 ### 4) Views
 
 A command that implements `IConsoleCommand<TViewModel>` returns a view model. The router creates, through the same
-factory, every view that implements `IView<TViewModel>` for exactly that type, and passes the view model to it. For a
-command that implements `IConsoleCommand`, the command itself is the view model.
+factory, every view that implements `IView<TViewModel>` for exactly that type, and passes the view model to it. A view
+may implement `IView<TViewModel>` for several view models. For a command that implements `IConsoleCommand`, the command
+itself is the view model.
 
 ### 5) Reporting
 

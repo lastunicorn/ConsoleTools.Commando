@@ -41,7 +41,8 @@ internal class ReadFileCommand : IConsoleCommand<ReadFileViewModel>
 }
 ```
 
-- The class may be `internal`. It must not be abstract.
+- The class may be `internal`. It must not be abstract, nor a generic class definition like `ListCommand<T>`: derive
+  a class from it instead.
 - It is found in the assemblies given to the setup, like `RegisterCommandsFrom(...)`.
 - The container creates it, so its constructor can take services, registered with `ConfigureServices`.
 
@@ -70,6 +71,16 @@ An anonymous command has no name. It runs when the command line starts with an o
 `--`. It also runs when it starts with a word that names no command: then the word is its first operand
 (`app notes.txt`), if it has an operand with `Order = 1`. A class with no command attribute is an anonymous command too.
 
+### `HelpCommand`
+
+```c#
+[HelpCommand("help", Description = "Display more details about the available commands.")]
+```
+
+The help command runs for an empty command line and for the help option (`app price --help`), and the usage errors
+point to it. Commando has a built-in one, `help`. A class of the application with this attribute replaces it. Only one
+class can have it.
+
 ### The other settings
 
 - `Description`: shown by the `help` command.
@@ -97,8 +108,8 @@ With the POSIX syntax, the user writes `--encoding utf-8`, `--encoding=utf-8` or
 public string FilePath { get; set; }
 ```
 
-An operand is a value without a name. `Order` is its position among the operands, starting at 1. `DisplayName` names
-it in the help and in the error messages.
+An operand is a value without a name. `Order` is its position among the operands, starting at 1. It is mandatory, and
+two operands of a command cannot have the same one. `DisplayName` names it in the help and in the error messages.
 
 ### Mandatory or optional
 
@@ -118,6 +129,21 @@ The value typed by the user is converted to the type of the property, in the cur
 
 A value that cannot be converted is a usage error. An argument that matches no parameter is reported as a warning, and
 the command still runs. [Syntax](syntax.md) gives all the rules.
+
+### Mistakes found when the application is built
+
+The commands are checked when the application is built, before any command line is read. A mistake that would make a
+parameter impossible to set, or a command line ambiguous, throws a `CommandDeclarationException`, which lists all of
+them:
+
+- two parameters of a command with the same name, or the same short name;
+- two operands of a command with the same `Order`;
+- an operand without an `Order`;
+- a property with both a `NamedParameter` and an `AnonymousParameter`;
+- a class that implements `IConsoleCommand<TViewModel>` for two view models;
+- two classes with `HelpCommand`.
+
+With the builder's `RunAsync`, the exception reaches the `HandleExceptions` handler, and the run exits with code 1.
 
 ## 4) Display the result
 
@@ -149,7 +175,10 @@ internal class ReadFileView : ViewBase<ReadFileViewModel>
 ```
 
 - The views are found in the same assemblies as the commands, and created by the container.
-- A view displays only its exact view model type, not a derived one.
+- A view displays only its exact view model type, not a derived one. It can implement `IView<TViewModel>` for several
+  view models.
+- A generic view class, like `TableView<TViewModel>`, is not a view itself: derive a class from it for each view
+  model.
 - For a command that implements `IConsoleCommand`, the command itself is the view model: an `IView<ReadFileCommand>`
   displays it.
 

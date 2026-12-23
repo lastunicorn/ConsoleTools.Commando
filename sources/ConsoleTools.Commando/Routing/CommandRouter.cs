@@ -142,13 +142,13 @@ public class CommandRouter
 		Type commandResultType = viewModel.GetType();
 
 		IEnumerable<Type> viewTypes = metadataContext.Views.GetViewTypesForModel(commandResultType);
+		MethodInfo displayMethodInfo = typeof(IView<>).MakeGenericType(commandResultType)
+			.GetMethod(nameof(IView<object>.Display));
 
 		foreach (Type viewType in viewTypes)
 		{
 			object view = commandFactory.CreateView(viewType);
-
-			MethodInfo displayMethodInfo = viewType.GetMethod(nameof(IView<IConsoleCommand>.Display));
-			displayMethodInfo?.Invoke(view, new[] { viewModel });
+			displayMethodInfo.Invoke(view, [viewModel]);
 		}
 	}
 

@@ -5,6 +5,21 @@
 - [delete] The ConsoleTools.Commando.Parsing package is retired: 3.0.0-alpha.4 is its last version.
   Replace its obsolete CliSyntax with PosixSyntax, from the ConsoleTools.Commando package, in the
   DustInTheWind.ConsoleTools.Commando.Syntax namespace.
+- [change] The commands are checked when the application is built. A mistake throws a
+  CommandDeclarationException that lists all of them: two parameters with the same name or short
+  name, two operands with the same Order, an operand without an Order, a property with both a
+  NamedParameter and an AnonymousParameter, a class that implements IConsoleCommand<T> twice, or
+  two HelpCommand classes. Before, such a parameter was never set, or a command line matched two
+  commands.
+- [bugfix] A HelpCommand class of the application replaces the built-in help command, instead of
+  running next to it.
+- [bugfix] A view is found when it implements another generic interface too, and it can implement
+  IView<T> for several view models. It is no longer used for the type argument of another generic
+  interface, like IEquatable<T>.
+- [bugfix] A generic class definition, like a TableView<T> that is not abstract, is no longer taken
+  for a view or a command, which the container could not create.
+- [bugfix] Registering an assembly twice loads its commands once, instead of making each of them
+  match a command line twice.
 
 ## v3.0.0-alpha.4
 

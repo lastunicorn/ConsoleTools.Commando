@@ -10,6 +10,7 @@ public class CommandMetadata
 	private CommandAttribute commandAttribute;
 	private CommandOrderAttribute commandOrderAttribute;
 	private readonly List<string> descriptionLines;
+	private readonly IReadOnlyList<ParameterMetadata> parameters = [];
 
 	public string Name { get; }
 
@@ -36,12 +37,17 @@ public class CommandMetadata
 			RetrieveAttributes();
 			Name = ComputeCommandName();
 			descriptionLines = ComputeDescription();
+			parameters = ComputeParameters();
 		}
 	}
 
+	/// <summary>
+	/// A command is a class that can be created: not abstract, and not a generic class definition, like
+	/// <c>CommandBase&lt;T&gt;</c>.
+	/// </summary>
 	private static CommandKind ComputeCommandKind(Type type)
 	{
-		if (!type.IsClass || type.IsAbstract)
+		if (!type.IsClass || type.IsAbstract || type.ContainsGenericParameters)
 			return CommandKind.None;
 
 		bool isNonGenericCommand = typeof(IConsoleCommand).IsAssignableFrom(type);
@@ -89,20 +95,34 @@ public class CommandMetadata
 		return lines;
 	}
 
-	public IEnumerable<ParameterMetadata> EnumerateParameters()
+	/// <summary>
+	/// A property with several parameter attributes takes the first one. <see cref="MetadataContext.Freeze"/>
+	/// reports it as a mistake.
+	/// </summary>
+	private IReadOnlyList<ParameterMetadata> ComputeParameters()
 	{
 		return Type.GetProperties()
 			.Select(x =>
 			{
 				CommandParameterAttribute customAttribute = x.GetCustomAttributes<CommandParameterAttribute>()
-					.SingleOrDefault();
+					.FirstOrDefault();
 
 				return customAttribute == null
 					? null
 					: new ParameterMetadata(x, customAttribute);
 			})
 			.Where(x => x != null)
-			.ToArray();
+			.ToList()
+			.AsReadOnly();
+	}
+
+	/// <summary>
+	/// Returns the parameters of the command, the properties that have a parameter attribute. They are computed
+	/// once: each call returns the same objects.
+	/// </summary>
+	public IEnumerable<ParameterMetadata> EnumerateParameters()
+	{
+		return parameters;
 	}
 
 	public IEnumerable<ParameterMetadata> EnumerateNamedParameters()

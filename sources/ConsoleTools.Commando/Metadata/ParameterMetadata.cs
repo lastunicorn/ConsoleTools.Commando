@@ -14,6 +14,11 @@ public class ParameterMetadata
 
 	private AnonymousParameterAttribute AnonymousParameterAttribute => customAttribute as AnonymousParameterAttribute;
 
+	/// <summary>
+	/// Gets the property of the command that receives the value of the parameter.
+	/// </summary>
+	internal PropertyInfo PropertyInfo => propertyInfo;
+
 	public string Name => NamedParameterAttribute?.Name;
 
 	public char ShortName => NamedParameterAttribute?.ShortName ?? (char)0;

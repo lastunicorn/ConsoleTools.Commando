@@ -56,13 +56,19 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
    - The arguments are never trimmed.
    - `doc/syntax.md` gives the full token and binding rules.
 2. **Metadata (`Metadata/`)**:
-   - At setup, `MetadataContext` scans assemblies by reflection. A type is a command if it is a non-abstract class implementing `IConsoleCommand` (`CommandKind.WithoutResult`) or `IConsoleCommand<T>` (`CommandKind.WithResult`). A type is a view if it implements `IView<T>`.
+   - At setup, `MetadataContext` scans assemblies by reflection, skipping the types it has already loaded.
+     - A type is a command if it is a class that is neither abstract nor a generic class definition, and implements `IConsoleCommand` (`CommandKind.WithoutResult`) or `IConsoleCommand<T>` (`CommandKind.WithResult`).
+     - A type is a view if it is neither abstract nor a generic class definition, and implements `IView<T>`, for one or several `T`. `ViewMetadata` looks only at the `IView<>` interfaces.
+   - `CommandMetadata` computes its `ParameterMetadata` once: `EnumerateParameters()` returns the same objects at each call.
    - The built-in `Commands/Help/HelpCommand` lives in the Commando assembly. It is registered only if the setup loads that assembly too, which `MetadataContext` does not do on its own.
    - A command class with no command attribute counts as anonymous (`Name == null`). `Enabled = false` hides a command entirely, as `Commands/Empty/EmptyConsoleCommand` does.
-   - The context is `Freeze()`d when the app is built. Any later load or change throws `ObjectFrozenException`.
+   - The context is `Freeze()`d when the app is built, by `ApplicationBuilderBase.Build` or `CommandoServices.CreateRegistrations`. Before it freezes:
+     - a `[HelpCommand]` class of the application replaces the built-in one, which is removed;
+     - `CommandDeclarationValidator` checks the commands. Any mistake throws `CommandDeclarationException`, which lists them all, and the context stays unfrozen: two parameters with the same name or short name (compared ordinally, since the metadata doesn't know the syntax), two operands with the same `Order`, an operand whose `Order` is below 1 (0 when not set), a property with several parameter attributes, a class that implements `IConsoleCommand<T>` for several `T`, several `[HelpCommand]` classes.
+   - Once frozen, any load or change throws `ObjectFrozenException`. A second `Freeze()` does nothing.
 3. **Analysis (`Analysis/`)**: `RequestAnalysis` picks the candidates, then `CommandsAnalysis` matches each one against the tokens.
    - Candidates:
-     - An empty command line is routed to `Commands.GetHelpCommand()`, the first loaded `[HelpCommand]`.
+     - An empty command line is routed to `Commands.GetHelpCommand()`, the `[HelpCommand]`: a frozen context has at most one.
      - If the first token is a word that names enabled commands (compared with `NameComparer`), they are the candidates, and the other tokens are their arguments.
      - If it is a word that names no command, it is the first operand of the anonymous commands that have an `Order = 1` operand. When there is none, it is an unknown command.
      - If the first token is anything else (an option, a literal), the candidates are the anonymous commands.
@@ -88,7 +94,7 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
    - It then raises `CommandCreated`. `Application` uses this event to warn about the `UnusedArguments`.
    - Finally it calls `Execute()`. For `IConsoleCommand<T>` it calls `Execute()` by reflection, because the type argument is unknown at compile time. The reflection call wraps the exceptions of the command and of its views in a generic `Exception` ("Command execution error."), except a `CommandUsageException`, which is rethrown as it is.
 5. **Views**:
-   - The `IConsoleCommand<T>` result (the view model) goes to every `IView<T>` whose type argument is exactly that view model type. `ViewMetadata.IsViewFor` ignores inheritance.
+   - The `IConsoleCommand<T>` result (the view model) goes to every `IView<T>` whose type argument is exactly that view model type. `ViewMetadata.IsViewFor` ignores inheritance. The router calls `Display` through that `IView<T>` interface, so a view can display several view models.
    - For a non-generic `IConsoleCommand`, the command object itself is passed as the view model.
    - `ViewBase<T>` extends `EnhancedConsole`, which provides the console output helpers.
 6. **Exit code**: `RunAsync` returns the exit code (`Task<int>`).
@@ -102,11 +108,11 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
 - Command attributes (all derive from `CommandAttribute`):
   - `[NamedCommand("name", Description = ..., Enabled = ...)]`
   - `[AnonymousCommand]`
-  - `[HelpCommand("help")]` derives from `NamedCommand` and marks the help command. The built-in one uses it.
+  - `[HelpCommand("help")]` derives from `NamedCommand` and marks the help command. The built-in one uses it, and a class of the application that uses it replaces the built-in one.
   - `[CommandOrder]` sets the order separately.
 - Parameter attributes (both derive from `CommandParameterAttribute`):
   - `[NamedParameter("name", ShortName = 'n')]`
-  - `[AnonymousParameter(Order = 1, DisplayName = ...)]`
+  - `[AnonymousParameter(Order = 1, DisplayName = ...)]`. `Order` is mandatory: the 1-based position of the operand.
 - `IsMandatory` defaults to `true`. `IsOptional` is obsolete but still honored when `IsMandatory` is not set explicitly.
 
 ### Setup
@@ -129,8 +135,9 @@ A new builder setting goes in the base class, with no change in the adapters. On
 
 ## Conventions
 
-- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the syntaxes (`Tests/Syntax`), the router and the binding (`Tests/Routing`), the exit code of `Application.RunAsync` (`Tests/Running`), the names in the help (`Tests/Help`) and the setup (`Tests/Setup`). Each scenario is its own class.
+- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the syntaxes (`Tests/Syntax`), the metadata (`Tests/Metadata`), the router and the binding (`Tests/Routing`), the exit code of `Application.RunAsync` (`Tests/Running`), the names in the help (`Tests/Help`) and the setup (`Tests/Setup`). Each scenario is its own class.
   - Syntax tests (`Tests/Syntax/PosixSyntaxTests`, `Tests/Syntax/WindowsSyntaxTests`) are named `PosixSyntax_Having<Scenario>_Tests` or `WindowsSyntax_Having<Scenario>_Tests`. They tokenize the args, in the constructor or in a `[Theory]`, and compare the tokens, which are records, with `Should().Equal(...)`. The tests are named `WhenTokenized_Then<Expectation>`.
+  - Metadata tests are named `MetadataContext_Having<Scenario>_Tests`, `CommandMetadata_Having<Scenario>_Tests` or `ViewMetadata_Having<Scenario>_Tests`. The constructor builds the metadata of private nested classes, and freezes it, catching the `CommandDeclarationException` when the scenario expects one. The tests are named `WhenFrozen_Then<Expectation>`, or `WhenInspected_Then<Expectation>` for a `ViewMetadata`.
   - Router tests are named `CommandRouter_Having<Scenario>_Tests`:
     - They implement `IAsyncLifetime`. `InitializeAsync` builds a `MetadataContext` by hand, adding `CommandMetadata` for private nested command classes, tokenizes the args with a `PosixSyntax` (or a `WindowsSyntax`), and runs `CommandRouter.Execute`. A scenario that expects a usage error catches it there, and asserts on it.
     - Commands are created by `CommandFactoryStub` (plain `Activator.CreateInstance`), which keeps the created command for assertions.
@@ -141,7 +148,7 @@ A new builder setting goes in the base class, with no change in the adapters. On
     - The hint tests set `Application.Name` to `app` and register a private nested `[HelpCommand("help")]` class.
   - Setup tests are named `ApplicationBuilder_Having<Scenario>_Tests` or `CommandoServices_Having<Scenario>_Tests`:
     - `ApplicationBuilderStub` builds over `ContainerStub`, a minimal container that resolves only the registered services, picking the longest constructor it can satisfy. So a build or a run through it shows that the registrations are complete. The stub keeps the registrations and the container for the assertions, and can make the container fail (`ContainerException`) or fail to create some services (`FailsToCreate`).
-    - They register no command from the test assembly, which holds many: they use the built-in help command.
+    - They register no command from the test assembly, which holds many: they use the built-in help command. The tests of an invalid command are the exception: they register the test assembly on purpose, since it holds commands declared with mistakes, and look for the mistake of their own command among those reported.
     - The tests that run the application belong to `ProcessStateCollection`, like the application tests, and redirect `Console.Out` when they check the output.
   - The tests reference only the core project, and test its public types: no assembly has an `InternalsVisibleTo` for them.
 - **License**: MIT (`LICENSE`). Source and project files have no license header. Don't add one.

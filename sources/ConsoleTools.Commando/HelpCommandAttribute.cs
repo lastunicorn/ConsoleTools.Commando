@@ -1,9 +1,9 @@
 ﻿namespace DustInTheWind.ConsoleTools.Commando;
 
 /// <summary>
-/// This attribute can be used for marking a class to be a help command.
-/// When this attribute is used on a command class. That command class is used as the help command
-/// instead of the default one.
+/// Marks the help command: the one that runs for an empty command line, for the help option, like <c>--help</c>,
+/// and that the usage errors point to. A class of the application marked with it replaces the built-in help
+/// command. Only one class can be marked with it, besides the built-in one.
 /// </summary>
 public class HelpCommandAttribute : NamedCommandAttribute
 {
