@@ -61,8 +61,9 @@
   and List<int>. Each element is converted like a single value: `--prices 1.5;2` fills a
   List<decimal>, `--days 2026-01-15,2026-01-16` a DateOnly[]. An element that cannot be converted
   is named alone: `'x' is not a valid value for '--ids'.`, instead of the whole value `1,x`. The
-  help names a collection by the type of its elements, and no longer calls `list-of-texts` a type
-  that cannot be converted, like a class derived from List<string>.
+  help names a collection by the type of its elements, like `list-of-real` for a List<decimal>,
+  `list-of-date` or `list-of-(Long|Short)`, and no longer calls `list-of-texts` a type that cannot
+  be converted, like a class derived from List<string>.
 - [new] IValueConverter, in the DustInTheWind.ConsoleTools.Commando.Conversion namespace, converts
   the values of a type that Commando cannot convert by itself, or in a way of its own. Register it
   for a type with AddValueConverter on the builder, or as a function:
@@ -114,6 +115,11 @@
   Func<Type, object>: `new BuiltContainer(x => serviceProvider.GetRequiredService(x),
   serviceProvider.DisposeAsync)`. The container must not dispose the Instance of a
   ServiceRegistration, which belongs to whoever gave it.
+- [change] The help names the type of a parameter in words instead of by its .NET name: a decimal
+  is `real`, like a float or a double, a byte or an sbyte is `integer`, a DateOnly is `date`, a
+  TimeOnly `time`, a DateTime `date-time`, a DateTimeOffset `date-time-with-offset`, a TimeSpan
+  `duration`, an Encoding `encoding` and a Guid `guid`. An enum is named by its values, like
+  `Long|Short`.
 
 ## v3.0.0-alpha.4
 

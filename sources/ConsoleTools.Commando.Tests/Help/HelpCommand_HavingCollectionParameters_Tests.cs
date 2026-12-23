@@ -51,7 +51,9 @@ public class HelpCommand_HavingCollectionParameters_Tests : IAsyncLifetime
 	[InlineData("--ids", "list-of-integers")]
 	[InlineData("--limits", "list-of-integers")]
 	[InlineData("--ratios", "list-of-real")]
-	[InlineData("--prices", "list-of-Decimal")]
+	[InlineData("--prices", "list-of-real")]
+	[InlineData("--days", "list-of-date")]
+	[InlineData("--sides", "list-of-(Long|Short)")]
 	[InlineData("--words", "Words")]
 	public void WhenRun_ThenTheCollectionIsNamedByTheTypeOfItsElements(string optionName, string expectedTypeName)
 	{
@@ -83,6 +85,12 @@ public class HelpCommand_HavingCollectionParameters_Tests : IAsyncLifetime
 		[NamedParameter("prices", IsMandatory = false, Description = "x")]
 		public List<decimal> Prices { get; set; }
 
+		[NamedParameter("days", IsMandatory = false, Description = "x")]
+		public DateOnly[] Days { get; set; }
+
+		[NamedParameter("sides", IsMandatory = false, Description = "x")]
+		public HashSet<Side?> Sides { get; set; }
+
 		[NamedParameter("words", IsMandatory = false, Description = "x")]
 		public Words Words { get; set; }
 
@@ -90,6 +98,12 @@ public class HelpCommand_HavingCollectionParameters_Tests : IAsyncLifetime
 		{
 			return Task.CompletedTask;
 		}
+	}
+
+	private enum Side
+	{
+		Long,
+		Short
 	}
 
 	/// <summary>

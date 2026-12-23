@@ -171,6 +171,14 @@ Or register it on the builder for a type, and every parameter of that type uses 
 [how to use the builder](how-to-use-builder-approach.md). An exception thrown by the converter makes the value invalid,
 a usage error.
 
+### In the help
+
+`app help read` shows each option on a line: its name, its short name, `(?)` when it is optional, its type and its
+description. An operand shows its `Order` instead of its names. The type is named in a word: `text`, `integer`,
+`real`, `flag`, `character`, `date`, `time`, `date-time`, `date-time-with-offset`, `duration`, `encoding` or `guid`.
+An enum is named by its values, like `Long|Short`, and a collection by its elements, like `list-of-texts`,
+`list-of-date` or `list-of-(Long|Short)`. Any other type shows its .NET name.
+
 ### Mistakes found when the application is built
 
 The commands are checked when the application is built, before any command line is read. A mistake that would make a

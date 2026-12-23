@@ -1,9 +1,25 @@
-﻿using DustInTheWind.ConsoleTools.Commando.Conversion;
+﻿using System.Text;
+using DustInTheWind.ConsoleTools.Commando.Conversion;
 
 namespace DustInTheWind.ConsoleTools.Commando.Commands.Help;
 
 internal static class TypeExtensions
 {
+	/// <summary>
+	/// The words of the types that the values are converted to, other than the texts, the numbers, the flags, the
+	/// characters and the enums.
+	/// </summary>
+	private static readonly Dictionary<Type, string> TypeWords = new()
+	{
+		[typeof(DateOnly)] = "date",
+		[typeof(TimeOnly)] = "time",
+		[typeof(DateTime)] = "date-time",
+		[typeof(DateTimeOffset)] = "date-time-with-offset",
+		[typeof(TimeSpan)] = "duration",
+		[typeof(Encoding)] = "encoding",
+		[typeof(Guid)] = "guid"
+	};
+
 	public static bool IsText(this Type type)
 	{
 		return type == typeof(string);
@@ -16,13 +32,16 @@ internal static class TypeExtensions
 			   type == typeof(long) ||
 			   type == typeof(ulong) ||
 			   type == typeof(short) ||
-			   type == typeof(ushort);
+			   type == typeof(ushort) ||
+			   type == typeof(byte) ||
+			   type == typeof(sbyte);
 	}
 
 	public static bool IsReal(this Type type)
 	{
 		return type == typeof(float) ||
-			   type == typeof(double);
+			   type == typeof(double) ||
+			   type == typeof(decimal);
 	}
 
 	public static bool IsBoolean(this Type type)
@@ -58,8 +77,10 @@ internal static class TypeExtensions
 	}
 
 	/// <summary>
-	/// Names the type of a parameter for the help. A collection is named by the type of its elements, the way the
-	/// values are converted.
+	/// Names the type of a parameter for the help, in words that the user can read: <c>text</c>, <c>integer</c>,
+	/// <c>real</c>, <c>date</c>, <c>duration</c>, or the values of an enum, like <c>Long|Short</c>. A collection is
+	/// named by the type of its elements, the way the values are converted. A type that has no word is named by its
+	/// .NET name.
 	/// </summary>
 	public static string ToUserFriendlyName(this Type type)
 	{
@@ -84,7 +105,12 @@ internal static class TypeExtensions
 		if (type.IsNullable(out Type underlyingType))
 			return underlyingType.ToUserFriendlyName();
 
-		return type.Name;
+		if (type.IsEnum)
+			return ToEnumName(type);
+
+		return TypeWords.TryGetValue(type, out string word)
+			? word
+			: type.Name;
 	}
 
 	private static string ToListName(Type elementType)
@@ -97,9 +123,18 @@ internal static class TypeExtensions
 		if (actualType.IsInteger())
 			return "list-of-integers";
 
-		if (actualType.IsReal())
-			return "list-of-real";
+		if (actualType.IsEnum)
+			return "list-of-(" + ToEnumName(actualType) + ")";
 
 		return "list-of-" + actualType.ToUserFriendlyName();
+	}
+
+	/// <summary>
+	/// An enum is named by its values, which the user types by their names. The values of a <c>[Flags]</c> enum are
+	/// listed the same way.
+	/// </summary>
+	private static string ToEnumName(Type enumType)
+	{
+		return string.Join("|", Enum.GetNames(enumType));
 	}
 }
