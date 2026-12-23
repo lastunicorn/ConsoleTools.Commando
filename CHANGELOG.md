@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [delete] The ConsoleTools.Commando.Parsing package is retired: 3.0.0-alpha.4 is its last version.
+  Replace its obsolete CliSyntax with PosixSyntax, from the ConsoleTools.Commando package, in the
+  DustInTheWind.ConsoleTools.Commando.Syntax namespace.
+
 ## v3.0.0-alpha.4
 
 - [new] ApplicationBuilderBase<TBuilder>, in the DustInTheWind.ConsoleTools.Commando.Setup namespace:

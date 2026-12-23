@@ -4,12 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-`ConsoleTools.Commando` is a .NET library that helps you build CLI applications with an MVVM presentation layer. It is published on nuget.org as `ConsoleTools.Commando`, which holds the syntaxes too. `ConsoleTools.Commando.Parsing` is still published next to it, as a compatibility package (a shim since 3.0.0-alpha.3), until it is retired. The assembly names and the root namespaces have the `DustInTheWind.` prefix (e.g. `DustInTheWind.ConsoleTools.Commando.Routing`), the package IDs don't.
+`ConsoleTools.Commando` is a .NET library that helps you build CLI applications with an MVVM presentation layer. It is published on nuget.org as `ConsoleTools.Commando`, which holds the syntaxes too. The former `ConsoleTools.Commando.Parsing` package is deprecated on nuget.org and no longer built here: its last version is 3.0.0-alpha.4. The assembly names and the root namespaces have the `DustInTheWind.` prefix (e.g. `DustInTheWind.ConsoleTools.Commando.Routing`), the package IDs don't.
 
-The solution `ConsoleTools.Commando.slnx` has three projects under `sources/`:
+The solution `ConsoleTools.Commando.slnx` has two projects under `sources/`:
 
 - `ConsoleTools.Commando`: the core library (the syntaxes, commands, metadata, analysis, routing, views, the built-in help command, and the setup shared by the adapters). Packed. Targets `net8.0`.
-- `ConsoleTools.Commando.Parsing`: the compatibility package, to be retired. It holds only the `[Obsolete]` `CliSyntax`, a `PosixSyntax`, in its old namespace `DustInTheWind.ConsoleTools.Commando.Parsing`. No adapter uses it any more. Packed. Targets `net8.0`.
 - `ConsoleTools.Commando.Tests`: the tests (xUnit v3).
 
 There is no demo project here: the dependency injection adapters, each with its demos, are in their own repositories:
@@ -30,12 +29,12 @@ dotnet test ConsoleTools.Commando.slnx -c Release --no-build
 dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.csproj --filter "FullyQualifiedName~CommandRouter_HavingFlagFollowedByWord_Tests"
 ```
 
-- A build doesn't create packages: run `dotnet pack` on a library project. `Directory.Build.props` sets `Version` to `0.0.0.0`, so local packages come out as `0.0.0` unless `-p:Version=...` is passed.
-- `Directory.Build.props` holds the shared build settings (`net8.0`, nullable disabled, implicit usings) and the shared package metadata (authors, license, icon, README, changelog, release notes from `releasenotes.txt`). Each library `.csproj` sets only its names (`DustInTheWind.$(MSBuildProjectName)`, package ID `$(MSBuildProjectName)`), `Description`, `PackageTags` and references.
+- A build doesn't create packages: run `dotnet pack` on the library project. `Directory.Build.props` sets `Version` to `0.0.0.0`, so local packages come out as `0.0.0` unless `-p:Version=...` is passed.
+- `Directory.Build.props` holds the shared build settings (`net8.0`, nullable disabled, implicit usings) and the shared package metadata (authors, license, icon, README, changelog, release notes from `releasenotes.txt`). The library `.csproj` sets only its names (`DustInTheWind.$(MSBuildProjectName)`, package ID `$(MSBuildProjectName)`), `Description`, `PackageTags` and references.
 - Package versions are managed centrally in `Directory.Packages.props`. A `PackageReference` in a `.csproj` has no `Version` (that is error NU1008).
 - `global.json` requires the .NET 10 SDK (any 10.0.x). It builds the `net8.0` projects too.
 - CI (`.github/workflows/build-master.yml`) runs on every push to `master`, the default branch (not on pull requests), on `ubuntu-latest` with .NET 8 and 10. It restores using the root `nuget.config` (nuget.org only), builds in Release, runs the tests against that build and uploads the `.trx` results as an artifact.
-- Release: the `dotnet-lib-release` skill picks the version, turns the `Unreleased` section of `CHANGELOG.md` into that version and writes `releasenotes.txt`. After the commit is pushed, creating the tag `v<version>` (like `v3.0.0` or `v3.0.0-alpha.2`) on GitHub starts `.github/workflows/publish-nuget.yml`. It builds and tests the solution with that version, packs both libraries with their symbol packages (`.snupkg`) and pushes them to nuget.org with Trusted Publishing: it needs a Trusted Publishing policy on nuget.org for this repository and `publish-nuget.yml`, and the `NUGET_USER` repository secret. The version is never written in the code.
+- Release: the `dotnet-lib-release` skill picks the version, turns the `Unreleased` section of `CHANGELOG.md` into that version and writes `releasenotes.txt`. After the commit is pushed, creating the tag `v<version>` (like `v3.0.0` or `v3.0.0-alpha.2`) on GitHub starts `.github/workflows/publish-nuget.yml`. It builds and tests the solution with that version, packs the library with its symbol package (`.snupkg`) and pushes it to nuget.org with Trusted Publishing: it needs a Trusted Publishing policy on nuget.org for this repository and `publish-nuget.yml`, and the `NUGET_USER` repository secret. The version is never written in the code.
 
 ## Architecture
 
@@ -54,7 +53,6 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
    - Two syntaxes, in `Syntax/` too, over the shared internal `ArgumentsTokenizer`:
      - `PosixSyntax`, the default: `--name`, `-n`, `-abc`, an inline value after the first `=` or `:`, `--` ends the options. A `/path` is a word. Case-sensitive.
      - `WindowsSyntax`: `/name`, an inline value after the first `:` or `=`, case-insensitive. `--name` and `-n` are words unless `WindowsSyntaxOptions.AcceptPosixForms` is set.
-     - `CliSyntax`, in the `Parsing` project, is an `[Obsolete]` subclass of `PosixSyntax`, kept for the applications that still name it, until the package is retired. The adapters no longer use it.
    - The arguments are never trimmed.
    - `doc/syntax.md` gives the full token and binding rules.
 2. **Metadata (`Metadata/`)**:

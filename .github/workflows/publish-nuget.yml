@@ -92,24 +92,20 @@ jobs:
           name: test-results
           path: "**/TestResults/*.trx"
 
-      # The repository publishes two packages: the library, and ConsoleTools.Commando.Parsing, a compatibility
-      # package that holds only the obsolete CliSyntax. Drop it from both lists below when it is retired.
       - name: Pack
         run: |
-          for project in ConsoleTools.Commando ConsoleTools.Commando.Parsing; do
-            dotnet pack "./sources/$project/$project.csproj" \
-              -c Release \
-              --no-build \
-              --include-symbols \
-              -o ./artifacts \
-              -p:SymbolPackageFormat=snupkg \
-              -p:Version="${{ steps.version.outputs.package_version }}" \
-              -p:PackageVersion="${{ steps.version.outputs.package_version }}" \
-              -p:AssemblyVersion="${{ steps.version.outputs.assembly_version }}" \
-              -p:FileVersion="${{ steps.version.outputs.assembly_version }}" \
-              -p:InformationalVersion="${{ steps.version.outputs.package_version }}" \
-              -p:IncludeSourceRevisionInInformationalVersion=false
-          done
+          dotnet pack ./sources/ConsoleTools.Commando/ConsoleTools.Commando.csproj \
+            -c Release \
+            --no-build \
+            --include-symbols \
+            -o ./artifacts \
+            -p:SymbolPackageFormat=snupkg \
+            -p:Version="${{ steps.version.outputs.package_version }}" \
+            -p:PackageVersion="${{ steps.version.outputs.package_version }}" \
+            -p:AssemblyVersion="${{ steps.version.outputs.assembly_version }}" \
+            -p:FileVersion="${{ steps.version.outputs.assembly_version }}" \
+            -p:InformationalVersion="${{ steps.version.outputs.package_version }}" \
+            -p:IncludeSourceRevisionInInformationalVersion=false
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -123,14 +119,12 @@ jobs:
         shell: bash
         run: |
           expected_version="${{ steps.version.outputs.package_version }}"
-          for package in ConsoleTools.Commando ConsoleTools.Commando.Parsing; do
-            for extension in nupkg snupkg; do
-              file="./artifacts/$package.$expected_version.$extension"
-              if [ ! -f "$file" ]; then
-                echo "Missing $file."
-                exit 1
-              fi
-            done
+          for extension in nupkg snupkg; do
+            file="./artifacts/ConsoleTools.Commando.$expected_version.$extension"
+            if [ ! -f "$file" ]; then
+              echo "Missing $file."
+              exit 1
+            fi
           done
 
       # Trusted Publishing: exchanges the OIDC token for an API key valid for 1 hour, so it is
