@@ -24,7 +24,8 @@
   command that a command line runs without creating it: Resolve returns a CommandBinding with the
   command, the values given to its parameters, as typed, and the unused arguments, or throws the
   usage error. CommandExecutor, in the same namespace, runs the command of a CommandBinding: it
-  creates the command, sets its parameters, executes it and displays its views. ValueConverter, in
+  creates the command, sets its parameters, executes it, displays its views and returns its view
+  model. ValueConverter, in
   the DustInTheWind.ConsoleTools.Commando.Conversion namespace, converts the values.
 - [delete] CommandRouter, its CommandCreated event and CommandCreatedEventArgs are removed:
   CommandResolver and CommandExecutor replace them, and the Application constructor takes both.
@@ -83,6 +84,10 @@
   EnhancedConsole.ConsoleOutput holds the one of a view, set before it displays its view model.
 - [change] WriteError and WriteWarning of ViewBase<TViewModel>, from EnhancedConsole, write to
   stderr instead of stdout.
+- [new] IHasExitCode: a view model that implements it chooses the exit code of a successful run,
+  read once the views have displayed it, like 1 for a search that found nothing. A command that
+  implements IConsoleCommand is its own view model, so it can implement it too. A command no longer
+  has to set Environment.ExitCode, which still counts when the view model does not implement it.
 
 ## v3.0.0-alpha.4
 

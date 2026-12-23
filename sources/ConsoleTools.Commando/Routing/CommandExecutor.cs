@@ -45,8 +45,9 @@ public class CommandExecutor(MetadataContext metadataContext, ICommandFactory co
 	/// exact type. The view model of an <see cref="IConsoleCommand"/> is the command itself. A <c>null</c> view model
 	/// is not displayed.
 	/// </summary>
+	/// <returns>The view model, once displayed, or <c>null</c>.</returns>
 	/// <exception cref="InvalidParameterValueException">A value cannot be converted to the type of its parameter.</exception>
-	public async Task ExecuteAsync(CommandBinding commandBinding)
+	public async Task<object> ExecuteAsync(CommandBinding commandBinding)
 	{
 		if (commandBinding == null)
 			throw new ArgumentNullException(nameof(commandBinding));
@@ -58,6 +59,8 @@ public class CommandExecutor(MetadataContext metadataContext, ICommandFactory co
 
 		object viewModel = await ExecuteCommand(commandMetadata, command);
 		DisplayViews(viewModel);
+
+		return viewModel;
 	}
 
 	private object CreateCommand(CommandMetadata commandMetadata)

@@ -89,8 +89,9 @@ public class Application
 	/// </summary>
 	/// <param name="args">The arguments of the command line.</param>
 	/// <returns>
-	/// The exit code of the run, also written to <see cref="Environment.ExitCode"/> when the run fails.
-	/// A successful run returns the current <see cref="Environment.ExitCode"/>, 0 unless the command set it.
+	/// The exit code of the run, also written to <see cref="Environment.ExitCode"/>.
+	/// A successful run returns the <see cref="IHasExitCode.ExitCode"/> of the view model, when it implements
+	/// <see cref="IHasExitCode"/>, or else the current <see cref="Environment.ExitCode"/>, 0 unless the command set it.
 	/// A usage error returns <see cref="UsageErrorEventArgs.ExitCode"/>, 2 unless the <see cref="UsageError"/>
 	/// handler changed it. Any other failure returns <see cref="UnhandledApplicationExceptionEventArgs.ExitCode"/>,
 	/// 1 unless the <see cref="UnhandledApplicationException"/> handler changed it.
@@ -105,9 +106,14 @@ public class Application
 			CommandBinding commandBinding = commandResolver.Resolve(commandLine);
 
 			HandleUnusedArguments(commandBinding);
-			await commandExecutor.ExecuteAsync(commandBinding);
+			object viewModel = await commandExecutor.ExecuteAsync(commandBinding);
 
-			return Environment.ExitCode;
+			int exitCode = viewModel is IHasExitCode hasExitCode
+				? hasExitCode.ExitCode
+				: Environment.ExitCode;
+
+			Environment.ExitCode = exitCode;
+			return exitCode;
 		}
 		catch (CommandUsageException ex)
 		{

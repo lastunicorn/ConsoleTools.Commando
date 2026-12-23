@@ -13,6 +13,7 @@ namespace DustInTheWind.ConsoleTools.Commando.Tests.Routing;
 public class CommandExecutor_HavingNullViewModel_Tests : IAsyncLifetime
 {
 	private readonly CommandFactoryStub commandFactory = new();
+	private object returnedViewModel;
 
 	public async ValueTask InitializeAsync()
 	{
@@ -29,7 +30,7 @@ public class CommandExecutor_HavingNullViewModel_Tests : IAsyncLifetime
 		TokenizedCommandLine commandLine = cliSyntax.Tokenize(args);
 		CommandBinding commandBinding = commandResolver.Resolve(commandLine);
 
-		await commandExecutor.ExecuteAsync(commandBinding);
+		returnedViewModel = await commandExecutor.ExecuteAsync(commandBinding);
 	}
 
 	public ValueTask DisposeAsync()
@@ -41,6 +42,12 @@ public class CommandExecutor_HavingNullViewModel_Tests : IAsyncLifetime
 	public void WhenExecuted_ThenNoViewIsCreated()
 	{
 		commandFactory.CreatedViews.Should().BeEmpty();
+	}
+
+	[Fact]
+	public void WhenExecuted_ThenNullIsReturned()
+	{
+		returnedViewModel.Should().BeNull();
 	}
 
 	[NamedCommand("price")]

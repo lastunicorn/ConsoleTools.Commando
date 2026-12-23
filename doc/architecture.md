@@ -104,7 +104,8 @@ it too, its tables included.
 
 `Application.RunAsync` returns the exit code of the run, and writes it to `Environment.ExitCode`:
 
-- a successful run returns the exit code left by the command, 0 by default;
+- a successful run returns the `ExitCode` of the view model when it implements `IHasExitCode`, read after the views,
+  or else the exit code left by the command, 0 by default;
 - a usage error raises `UsageError`, is written to stderr with a hint to the help command, and returns 2;
 - any other exception raises `UnhandledApplicationException`, is written to stderr, and returns 1.
 

@@ -228,7 +228,22 @@ internal class ReadFileView : ViewBase<ReadFileViewModel>
 
 ## 5) The exit code
 
-A command that succeeds ends the run with exit code 0, unless it sets `Environment.ExitCode`. An exception thrown by
-the command, or by a view, ends it with exit code 1, and a usage error with exit code 2. The handlers set by
+A command that succeeds ends the run with exit code 0. A command whose outcome is a failure the user expects, like a
+search that finds nothing, chooses another code through its view model, which implements `IHasExitCode`:
+
+```c#
+internal class SearchViewModel : IHasExitCode
+{
+    public List<string> Matches { get; init; }
+
+    public int ExitCode => Matches.Count > 0 ? 0 : 1;
+}
+```
+
+The code is read once the views have displayed the view model. A command that implements `IConsoleCommand` is its
+own view model, so it implements `IHasExitCode` itself. A command can still set `Environment.ExitCode`, which counts
+when its view model does not implement `IHasExitCode`.
+
+An exception thrown by the command, or by a view, ends the run with exit code 1, and a usage error with exit code 2. The handlers set by
 `HandleExceptions` and `HandleUsageErrors` can choose other codes. They receive the exception as it was thrown, so they
 can react to its type.

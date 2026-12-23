@@ -117,10 +117,10 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
    - For a non-generic `IConsoleCommand`, the command object itself is passed as the view model.
    - `ViewBase<T>` extends `EnhancedConsole`, which provides the console output helpers. Before `Display`, the executor sets the `ConsoleOutput` of a view that derives from `EnhancedConsole` to its own `IConsoleOutput`, so a view needs no constructor for it.
 6. **Exit code**: `RunAsync` returns the exit code (`Task<int>`).
-   - A successful run returns `Environment.ExitCode` unchanged: 0, unless the command set it.
+   - A successful run returns the `ExitCode` of the view model when it implements `IHasExitCode` (an `IConsoleCommand` is its own view model), read after the views, since `CommandExecutor.ExecuteAsync` returns the view model. Otherwise it returns `Environment.ExitCode` unchanged: 0, unless the command set it.
    - A `CommandUsageException` raises `UsageError`. Unless the handler sets `IsHandled`, `RunAsync` writes the message to stderr, with no stack trace, followed by a hint built from the help command: `Run 'app help price' for its parameters.` when the command exists, `Run 'app help' for the list of commands.` otherwise, and nothing when no help command is loaded. The exit code is `UsageErrorEventArgs.ExitCode`, 2 unless the handler changes it.
    - Any other exception raises `UnhandledApplicationException`. Unless the handler sets `IsHandled`, `RunAsync` writes the error to stderr, with its stack trace in Debug builds. The exit code is `UnhandledApplicationExceptionEventArgs.ExitCode`, 1 unless the handler changes it.
-   - In both cases `RunAsync` writes the exit code to `Environment.ExitCode` and returns it.
+   - In every case `RunAsync` writes the exit code to `Environment.ExitCode` and returns it.
 
 ### Output
 
