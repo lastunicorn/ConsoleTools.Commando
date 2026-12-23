@@ -106,13 +106,7 @@ public class Application
 			OnUnhandledException(eventArgs);
 
 			if (!eventArgs.IsHandled)
-			{
-#if DEBUG
-				CustomConsole.WriteLineError(ex);
-#else
-				CustomConsole.WriteLineError(ex.Message);
-#endif
-			}
+				WriteUnhandledException(ex);
 
 			Environment.ExitCode = eventArgs.ExitCode;
 			return eventArgs.ExitCode;
@@ -176,6 +170,19 @@ public class Application
 	protected virtual void OnUnhandledException(UnhandledApplicationExceptionEventArgs e)
 	{
 		UnhandledApplicationException?.Invoke(this, e);
+	}
+
+	/// <summary>
+	/// Writes the exception that ended a run, with its stack trace in Debug builds. The application builders report
+	/// the failures that happen while building the application the same way.
+	/// </summary>
+	internal static void WriteUnhandledException(Exception ex)
+	{
+#if DEBUG
+		CustomConsole.WriteLineError(ex);
+#else
+		CustomConsole.WriteLineError(ex.Message);
+#endif
 	}
 
 	protected virtual void OnEnded()

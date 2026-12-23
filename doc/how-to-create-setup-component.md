@@ -1,45 +1,114 @@
 # How to Create a Setup Component?
 
-As an example you may look into the existing startup components:
+A setup component lets an application use Commando with a dependency injection container. The existing ones are good
+examples: [Autofac](https://github.com/lastunicorn/consoletools-commando-setup-autofac),
+[Microsoft Dependency Injection](https://github.com/lastunicorn/consoletools-commando-setup-microsoft) and
+[Ninject](https://github.com/lastunicorn/consoletools-commando-setup-ninject).
 
-- `ConsoleTools.Commando.Autofac.DependencyInjection`
-- `ConsoleTools.Commando.Ninject.DependencyInjection` 
+The core does the setup: it collects the commands, the syntax and the handlers, and makes the list of the services to
+register. A setup component only translates that list for its container. The types are in the
+`DustInTheWind.ConsoleTools.Commando.Setup` namespace.
 
-## Create an extension method
+## The services to register
 
-The setup process is composed of a number of dependencies that need to be registered into the dependency container of choice:
+A `ServiceRegistration` is one service. Its `ServiceType` is the type it is resolved by, its `Lifetime` is
+`RegistrationLifetime.Transient` or `RegistrationLifetime.Singleton`, and exactly one of these is set:
 
-- Command Parser
-- Command Router
-- Command Factory
-- Command Metadata Collection
-- Each Command type
-- Each View type
-- Application
+- `ImplementationType`: the container creates this type, resolving the parameters of its constructor.
+- `Instance`: the container returns this object, every time.
+- `Factory`: the container calls this function, which creates the service. It receives a function that resolves a
+  service from the container. The service may keep it and call it later, as the command factory does, so it must stay
+  valid after the call.
 
-If we use Autofac as dependency container, the code looks like this:
+With Microsoft Dependency Injection, the translation is:
 
 ```c#
-public static void RegisterCommando(this ContainerBuilder containerBuilder, Type commandParserType, params Assembly[] assemblies)
+internal static class ServiceCollectionExtensions
 {
-    containerBuilder.RegisterType<CommandRouter>().AsSelf();
-    containerBuilder.RegisterType<CommandFactory>().As<ICommandFactory>();
-    containerBuilder.RegisterType(commandParserType).As<ICommandParser>();
+    public static void AddServices(this IServiceCollection serviceCollection, IEnumerable<ServiceRegistration> registrations)
+    {
+        foreach (ServiceRegistration registration in registrations)
+        {
+            ServiceDescriptor serviceDescriptor = CreateServiceDescriptor(registration);
+            serviceCollection.Add(serviceDescriptor);
+        }
+    }
 
-    CommandMetadataCollection commandMetadataCollection = new();
-    Assembly commandoAssembly = typeof(CommandMetadataCollection).Assembly;
-    commandMetadataCollection.LoadFrom(commandoAssembly);
-    commandMetadataCollection.LoadFrom(assemblies);
+    private static ServiceDescriptor CreateServiceDescriptor(ServiceRegistration registration)
+    {
+        if (registration.Instance != null)
+            return new ServiceDescriptor(registration.ServiceType, registration.Instance);
 
-    containerBuilder.RegisterInstance(commandMetadataCollection).AsSelf().SingleInstance();
+        ServiceLifetime lifetime = registration.Lifetime == RegistrationLifetime.Singleton
+            ? ServiceLifetime.Singleton
+            : ServiceLifetime.Transient;
 
-    foreach (Type type in commandMetadataCollection.GetCommandTypes())
-        containerBuilder.RegisterType(type).AsSelf();
+        if (registration.Factory != null)
+            return new ServiceDescriptor(registration.ServiceType, x => registration.Factory(x.GetRequiredService), lifetime);
 
-    foreach (Type type in commandMetadataCollection.GetViewTypes())
-        containerBuilder.RegisterType(type).AsSelf();
-
-    containerBuilder.RegisterType<Application>().AsSelf().SingleInstance();
+        return new ServiceDescriptor(registration.ServiceType, registration.ImplementationType, lifetime);
+    }
 }
 ```
 
+## The application builder
+
+Derive the builder from `ApplicationBuilderBase<TBuilder>`, which provides `RegisterCommandsFrom...`, `UseSyntax`,
+`HandleExceptions`, `HandleUsageErrors`, `Build` and `RunAsync`. Implement `BuildContainer`: register the services,
+build the container, and return a function that resolves a service from it. Commando resolves the `Application`
+through it, and keeps it to create the commands and the views.
+
+Add a `ConfigureServices` method for the services of the application, typed for the container. Record the actions,
+and run them in `BuildContainer`, after the Commando services. Then the order of the builder calls does not matter, a
+service registered by the application replaces the Commando one, and a failure in an action happens in `Build`, where
+`RunAsync` reports it through the `HandleExceptions` handler.
+
+```c#
+public class ApplicationBuilder : ApplicationBuilderBase<ApplicationBuilder>
+{
+    private readonly List<Action<IServiceCollection>> configureServicesActions = [];
+
+    public static ApplicationBuilder Create()
+    {
+        return new ApplicationBuilder();
+    }
+
+    public ApplicationBuilder ConfigureServices(Action<IServiceCollection> action)
+    {
+        if (action == null)
+            throw new ArgumentNullException(nameof(action));
+
+        configureServicesActions.Add(action);
+
+        return this;
+    }
+
+    protected override Func<Type, object> BuildContainer(IReadOnlyList<ServiceRegistration> registrations)
+    {
+        ServiceCollection serviceCollection = new();
+        serviceCollection.AddServices(registrations);
+
+        foreach (Action<IServiceCollection> action in configureServicesActions)
+            action(serviceCollection);
+
+        ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+        return x => serviceProvider.GetRequiredService(x);
+    }
+}
+```
+
+## Registering into an existing container
+
+An application that builds its container itself needs an extension method that registers Commando in it.
+`CommandoServices.CreateRegistrations` makes the same list, from the type of the syntax and the assemblies of the
+commands:
+
+```c#
+public static void AddCommando(this IServiceCollection serviceCollection, params Assembly[] assemblies)
+{
+    IReadOnlyList<ServiceRegistration> registrations = CommandoServices.CreateRegistrations(typeof(PosixSyntax), assemblies);
+    serviceCollection.AddServices(registrations);
+}
+```
+
+The application then resolves the `Application` from its container and runs it.

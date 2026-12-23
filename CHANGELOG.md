@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- [new] ApplicationBuilderBase<TBuilder>, in the DustInTheWind.ConsoleTools.Commando.Setup namespace:
+  the application builder of the setup packages, written once. It has RegisterCommandsFrom...,
+  UseSyntax, HandleExceptions, HandleUsageErrors, Build and RunAsync. A setup package derives its
+  ApplicationBuilder from it and implements BuildContainer, which registers a list of
+  ServiceRegistration in its container. A builder builds a single application: a second Build
+  throws InvalidOperationException.
+- [new] CommandoServices.CreateRegistrations gives the same list of services to the setups that
+  register Commando into an existing container, like RegisterCommando and AddCommando.
+- [new] UseSyntax chooses the syntax by instance, with its options:
+  `UseSyntax(new WindowsSyntax(new WindowsSyntaxOptions { AcceptPosixForms = true }))`.
+  UseSyntax<TSyntax>() lets the container create it. The syntax is created once, and the
+  application and the help command share it. UseCommandParser(Type) is kept, obsolete.
+- [new] HandleUsageErrors sets the handler of the Application.UsageError event from the builder.
+- [new] The builder's RunAsync builds the application and runs it:
+  `return await ApplicationBuilder.Create().RegisterCommandsFrom(...).RunAsync(args);`. A failure
+  while building it, like a service of the application that throws, reaches the HandleExceptions
+  handler and exits with code 1, instead of escaping from Main.
+
 ## v3.0.0-alpha.3
 
 - [change] Application.RunAsync returns the exit code (Task<int> instead of Task), so Main can be

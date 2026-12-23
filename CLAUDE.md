@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The solution `ConsoleTools.Commando.slnx` has three projects under `sources/`:
 
-- `ConsoleTools.Commando`: the core library (the syntaxes, commands, metadata, analysis, routing, views and the built-in help command). Packed. Targets `net8.0`.
+- `ConsoleTools.Commando`: the core library (the syntaxes, commands, metadata, analysis, routing, views, the built-in help command, and the setup shared by the adapters). Packed. Targets `net8.0`.
 - `ConsoleTools.Commando.Parsing`: the compatibility package, to be retired. It holds only the `[Obsolete]` `CliSyntax`, a `PosixSyntax`, in its old namespace `DustInTheWind.ConsoleTools.Commando.Parsing`. Packed. Targets `net8.0`.
 - `ConsoleTools.Commando.Tests`: the tests (xUnit v3).
 
@@ -43,7 +43,7 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
 
 `Application.RunAsync(string[] args)` drives this pipeline:
 
-1. **Syntax (`ICliSyntax` → `TokenizedCommandLine`)**: the syntax only splits `args` into tokens. It knows the prefixes and the separators, never the commands. The core library defines the contract in `Syntax/`, so the syntax can be replaced, and the two syntaxes next to it, in the same namespace `DustInTheWind.ConsoleTools.Commando.Syntax`. Each adapter's `ApplicationBuilder` provides the hook (`UseCommandParser(Type)`).
+1. **Syntax (`ICliSyntax` → `TokenizedCommandLine`)**: the syntax only splits `args` into tokens. It knows the prefixes and the separators, never the commands. The core library defines the contract in `Syntax/`, so the syntax can be replaced, and the two syntaxes next to it, in the same namespace `DustInTheWind.ConsoleTools.Commando.Syntax`. The application builder chooses it: `UseSyntax(ICliSyntax)`, with an instance and its options, or `UseSyntax<TSyntax>()`, created by the container. Either way it is a singleton, shared by `Application` and the help command. `UseCommandParser(Type)` is obsolete.
    - Tokens (`Syntax/`), each keeping its `RawText` and its argument `Index`:
      - `WordToken`: a bare word. The core decides if it is the command name, an operand or an option's value.
      - `LiteralToken`: forced to be an operand (after `--`). Never the command name, nor a value.
@@ -111,19 +111,27 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
   - `[AnonymousParameter(Order = 1, DisplayName = ...)]`
 - `IsMandatory` defaults to `true`. `IsOptional` is obsolete but still honored when `IsMandatory` is not set explicitly.
 
-### Setup packages
+### Setup
 
-No adapter is left in this repository. Each adapter, in its own repository, has three pieces:
+The core holds the setup, in `Setup/` (namespace `DustInTheWind.ConsoleTools.Commando.Setup`):
 
-- `ApplicationBuilder`: the preferred fluent setup, `ApplicationBuilder.Create().RegisterCommandsFrom(...).Build()`.
-- A legacy extension method, `RegisterCommando` (`AddCommando` for Microsoft).
-- A container-specific `CommandFactory`.
+- `ApplicationBuilderBase<TBuilder>`: everything an application builder does, written once. It loads the built-in commands, then `RegisterCommandsFrom...`, `UseSyntax`, `HandleExceptions` and `HandleUsageErrors` collect the settings.
+  - `Build()` freezes the metadata, makes the list of `ServiceRegistration`, and calls the abstract `BuildContainer(registrations)`. That registers them in the container, builds it, and returns a `Func<Type, object>` that resolves a service. `Build` resolves the `Application` through it and attaches the handlers. A second `Build` throws `InvalidOperationException`.
+  - `RunAsync(args)` builds and runs. A failure while building reaches the `HandleExceptions` handler, with the builder as the sender, and exits with code 1.
+- `ServiceRegistration`: a `ServiceType`, a `Lifetime` (`RegistrationLifetime.Transient` or `Singleton`), and exactly one of `ImplementationType`, `Instance` or `Factory`. A `Factory` receives the container's resolve function, which it may keep, so the adapter must pass one that stays valid after the call.
+- `CommandoServices.CreateRegistrations`: the list itself. Its public overload (a syntax type and the assemblies) serves the legacy setups. The list holds the syntax, the `MetadataContext` instance and the `Application` (singletons), and `CommandRouter`, `EnhancedConsole`, each command and each view (transient). It also holds `ICommandFactory` (a factory of the internal `ContainerCommandFactory`, which resolves the commands and views through the container).
 
-The adapters are near-copies. Any change to the core that affects registration or setup, like a new service or a renamed type, must be made in all three. Each one has two demo projects, one per setup approach (Builder or DependencyInjection).
+No adapter is left in this repository. Each one, in its own repository, translates the registrations for its container:
+
+- `ApplicationBuilder : ApplicationBuilderBase<ApplicationBuilder>`, with `Create()`, a `ConfigureServices(Action<TContainer>)` that records the action, and `BuildContainer`. That registers the Commando services, then runs the recorded actions, so a service registered by the application comes last and replaces the Commando one (Ninject needs `Rebind` for that).
+- An internal extension that translates a `ServiceRegistration` into the container's registration.
+- A legacy extension method, `RegisterCommando` (`AddCommando` for Microsoft), which registers `CommandoServices.CreateRegistrations(...)` into the user's container.
+
+A new builder setting goes in the base class, with no change in the adapters. Only a change to `ServiceRegistration` or to the `BuildContainer` contract has to be made in all three. Each adapter has two demo projects, one per setup approach (Builder or DependencyInjection).
 
 ## Conventions
 
-- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the syntaxes (`Tests/Syntax`), the router and the binding (`Tests/Routing`), the exit code of `Application.RunAsync` (`Tests/Running`) and the names in the help (`Tests/Help`). Each scenario is its own class.
+- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the syntaxes (`Tests/Syntax`), the router and the binding (`Tests/Routing`), the exit code of `Application.RunAsync` (`Tests/Running`), the names in the help (`Tests/Help`) and the setup (`Tests/Setup`). Each scenario is its own class.
   - Syntax tests (`Tests/Syntax/PosixSyntaxTests`, `Tests/Syntax/WindowsSyntaxTests`) are named `PosixSyntax_Having<Scenario>_Tests` or `WindowsSyntax_Having<Scenario>_Tests`. They tokenize the args, in the constructor or in a `[Theory]`, and compare the tokens, which are records, with `Should().Equal(...)`. The tests are named `WhenTokenized_Then<Expectation>`.
   - Router tests are named `CommandRouter_Having<Scenario>_Tests`:
     - They implement `IAsyncLifetime`. `InitializeAsync` builds a `MetadataContext` by hand, adding `CommandMetadata` for private nested command classes, tokenizes the args with a `PosixSyntax` (or a `WindowsSyntax`), and runs `CommandRouter.Execute`. A scenario that expects a usage error catches it there, and asserts on it.
@@ -133,6 +141,10 @@ The adapters are near-copies. Any change to the core that affects registration o
   - Application tests are named `Application_Having<Scenario>_Tests`. They are built like the router tests, but `InitializeAsync` creates an `Application` over the router and runs `RunAsync`. The tests are named `WhenRun_Then<Expectation>`.
     - `Environment.ExitCode` and `Console.Error` belong to the whole process, so they all belong to `ProcessStateCollection`, which keeps them from running in parallel. They reset the exit code to 0 in `InitializeAsync` and in `DisposeAsync`. The tests that check the usage error report redirect `Console.Error` to a `StringWriter` and restore it in `DisposeAsync`.
     - The hint tests set `Application.Name` to `app` and register a private nested `[HelpCommand("help")]` class.
+  - Setup tests are named `ApplicationBuilder_Having<Scenario>_Tests` or `CommandoServices_Having<Scenario>_Tests`:
+    - `ApplicationBuilderStub` builds over `ContainerStub`, a minimal container that resolves only the registered services, picking the longest constructor it can satisfy. So a build or a run through it shows that the registrations are complete. The stub keeps the registrations and the container for the assertions, and can make the container fail (`ContainerException`) or fail to create some services (`FailsToCreate`).
+    - They register no command from the test assembly, which holds many: they use the built-in help command.
+    - The tests that run the application belong to `ProcessStateCollection`, like the application tests, and redirect `Console.Out` when they check the output.
   - The tests reference only the core project, and test its public types: no assembly has an `InternalsVisibleTo` for them.
 - **License**: MIT (`LICENSE`). Source and project files have no license header. Don't add one.
 
@@ -143,7 +155,7 @@ The adapters are near-copies. Any change to the core that affects registration o
 - [doc/internal-structure.md](doc/internal-structure.md), with `internal-structure.drawio.png`: the execution steps and the main parts.
 - [doc/how-to-use.md](doc/how-to-use.md), [doc/how-to-use-builder-approach.md](doc/how-to-use-builder-approach.md), [doc/how-to-use-di-approach.md](doc/how-to-use-di-approach.md): setting up an application, with `ApplicationBuilder` or with a DI container.
 - [doc/how-to-create-new-command.md](doc/how-to-create-new-command.md): writing a command.
-- [doc/how-to-create-setup-component.md](doc/how-to-create-setup-component.md): writing a setup adapter for a DI container.
+- [doc/how-to-create-setup-component.md](doc/how-to-create-setup-component.md): writing a setup adapter for a DI container, on `ApplicationBuilderBase<TBuilder>`.
 - `doc/parameters vs arguments.xlsx`, `doc/routing.xlsx`: decision tables for matching the arguments to the parameters, and for the routing result.
 
 The Markdown docs except `code-conventions.md` predate several renames. They still use the old names `ICommand`, `ICommandParser`, `CommandRequest` and `DefaultCommandAttribute`. The current names are `IConsoleCommand`/`IConsoleCommand<T>`, `ICliSyntax`, `TokenizedCommandLine` and `AnonymousCommandAttribute`. Trust the code over the docs.

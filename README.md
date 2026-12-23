@@ -30,7 +30,7 @@ Install-Package ConsoleTools.Commando.Setup.Autofac
 dotnet add package ConsoleTools.Commando.Setup.Autofac
 ```
 
-To use another container, reference `ConsoleTools.Commando` directly and do what the setup packages do: register the Commando services in the container and implement `ICommandFactory`.
+To use another container, reference `ConsoleTools.Commando` directly and write the builder the setup packages have: derive it from `ApplicationBuilderBase<TBuilder>`, in the `DustInTheWind.ConsoleTools.Commando.Setup` namespace, and implement `BuildContainer`, which registers the Commando services in the container and returns how to resolve one. See [how to create a setup component](doc/how-to-create-setup-component.md).
 
 ## Runtime Requirements
 
@@ -46,7 +46,7 @@ To use another container, reference `ConsoleTools.Commando` directly and do what
 - **Built-in help** - the `help` command describes the available commands and their parameters. It also runs when the command line is empty, and for the help option: `app read --help` or `app read -h` (`app read /?` with the Windows syntax) shows the help of `read`, whatever else the command line holds.
 - **POSIX syntax by default** - `--name value`, `--name=value`, `-n value`, short options together like `-abc` or `-n5`, and `--` to treat the rest as operands. An argument starting with `/`, like an absolute path, is a plain value. A flag never takes the next argument, and any other option takes it whatever it looks like (`--by -5`), since the values are bound once the parameter types are known.
 - **Replaceable syntax** - the syntax only splits the command line into tokens, behind the `ICliSyntax` interface. The core package has both syntaxes, in the `DustInTheWind.ConsoleTools.Commando.Syntax` namespace: `PosixSyntax`, the default, and `WindowsSyntax` (`/name:value`, case-insensitive names), for applications that run only on Windows. The help and the error messages write the names the way the chosen syntax does.
-- **Application events** - `Starting`, `Ended`, `UsageError` and `UnhandledApplicationException`.
+- **Application events** - `Starting`, `Ended`, `UsageError` and `UnhandledApplicationException`. The builder sets the handlers of the last two with `HandleUsageErrors` and `HandleExceptions`.
 - **Usage errors** - a mistake on the command line, like an unknown command, a missing parameter or an invalid value, is written to stderr with a hint to the help command, and exits with code 2. The `UsageError` event lets the application report it in its own words.
 - **Exit code** - any other failure exits with code 1, or the code chosen by the `UnhandledApplicationException` handler. `RunAsync` returns it.
 
@@ -102,23 +102,25 @@ internal class ReadFileView : ViewBase<ReadFileViewModel>
 ### 4) Build and run the `Application`
 
 ```c#
-Application application = ApplicationBuilder.Create()
+return await ApplicationBuilder.Create()
     .RegisterCommandsFrom(typeof(ReadFileCommand).Assembly) // The assembly containing your commands.
-    .Build();
-
-return await application.RunAsync(args);
+    .RunAsync(args);
 ```
 
 Then run `app read --file notes.txt`, or `app help` to see the available commands.
 
+`RunAsync` builds the application, then runs it. A failure while building it, like a service registered in `ConfigureServices` that throws, is reported like a failure of a command: through the `HandleExceptions` handler, with exit code 1. `Build()` returns the `Application` instead, for an application that runs it itself.
+
 An application that runs only on Windows can use the Windows syntax instead, and take `app read /file:notes.txt`:
 
 ```c#
-Application application = ApplicationBuilder.Create()
-    .UseCommandParser(typeof(WindowsSyntax))
+return await ApplicationBuilder.Create()
+    .UseSyntax(new WindowsSyntax())
     .RegisterCommandsFrom(typeof(ReadFileCommand).Assembly)
-    .Build();
+    .RunAsync(args);
 ```
+
+A syntax takes its options in its constructor, like `new WindowsSyntax(new WindowsSyntaxOptions { AcceptPosixForms = true })`, which accepts `--file` too. `UseSyntax<TSyntax>()` lets the container create the syntax, for one that has dependencies.
 
 ## Demo Projects
 

@@ -1,0 +1,252 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Syntax;
+
+namespace DustInTheWind.ConsoleTools.Commando.Setup;
+
+/// <summary>
+/// The setup of a Commando <see cref="Application"/>, shared by the application builders of the setup packages.
+/// It collects the commands, the syntax and the handlers, then builds the application through a dependency
+/// injection container. A setup package derives its builder from it and implements <see cref="BuildContainer"/>,
+/// which registers the services in its container.
+/// </summary>
+/// <typeparam name="TBuilder">The derived builder, returned by each method so that the calls can be chained.</typeparam>
+public abstract class ApplicationBuilderBase<TBuilder>
+	where TBuilder : ApplicationBuilderBase<TBuilder>
+{
+	private readonly MetadataContext metadataContext;
+	private ServiceRegistration syntaxRegistration;
+	private EventHandler<UnhandledApplicationExceptionEventArgs> unhandledExceptionHandler;
+	private EventHandler<UsageErrorEventArgs> usageErrorHandler;
+	private bool isBuilt;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ApplicationBuilderBase{TBuilder}"/> class, with the built-in
+	/// commands, like help, already registered.
+	/// </summary>
+	protected ApplicationBuilderBase()
+	{
+		metadataContext = new MetadataContext();
+		metadataContext.LoadFromAssemblyContaining<MetadataContext>();
+	}
+
+	/// <summary>
+	/// Registers the commands and views found in the assembly returned by the specified provider.
+	/// </summary>
+	public TBuilder RegisterCommandsFrom(Func<Assembly> assemblyProvider)
+	{
+		if (assemblyProvider == null)
+			throw new ArgumentNullException(nameof(assemblyProvider));
+
+		Assembly assembly = assemblyProvider();
+		metadataContext.LoadFrom(assembly);
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
+	/// Registers the commands and views found in the assemblies returned by the specified provider.
+	/// </summary>
+	public TBuilder RegisterCommandsFrom(Func<IEnumerable<Assembly>> assemblyProvider)
+	{
+		if (assemblyProvider == null)
+			throw new ArgumentNullException(nameof(assemblyProvider));
+
+		Assembly[] assemblies = assemblyProvider().ToArray();
+		metadataContext.LoadFrom(assemblies);
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
+	/// Registers the commands and views found in the specified assemblies.
+	/// </summary>
+	public TBuilder RegisterCommandsFrom(params Assembly[] assemblies)
+	{
+		metadataContext.LoadFrom(assemblies);
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
+	/// Registers the commands and views found in the assembly that contains the specified type.
+	/// </summary>
+	public TBuilder RegisterCommandsFromAssemblyContaining(Type type)
+	{
+		if (type == null)
+			throw new ArgumentNullException(nameof(type));
+
+		metadataContext.LoadFrom(type.Assembly);
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
+	/// Registers the commands and views found in the assembly that calls this method.
+	/// </summary>
+	[MethodImpl(MethodImplOptions.NoInlining)]
+	public TBuilder RegisterCommandsFromCurrentAssembly()
+	{
+		Assembly assembly = Assembly.GetCallingAssembly();
+		metadataContext.LoadFrom(assembly);
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
+	/// Registers the commands and views found in the entry assembly of the process.
+	/// </summary>
+	public TBuilder RegisterCommandsFromEntryAssembly()
+	{
+		Assembly assembly = Assembly.GetEntryAssembly();
+		metadataContext.LoadFrom(assembly);
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
+	/// Replaces the default command line syntax, a <see cref="PosixSyntax"/>, with the specified one, which can be
+	/// created with its options: <c>UseSyntax(new WindowsSyntax(new WindowsSyntaxOptions { AcceptPosixForms = true }))</c>.
+	/// The application and the help command use this same instance.
+	/// </summary>
+	public TBuilder UseSyntax(ICliSyntax syntax)
+	{
+		if (syntax == null)
+			throw new ArgumentNullException(nameof(syntax));
+
+		syntaxRegistration = ServiceRegistration.ForInstance(typeof(ICliSyntax), syntax);
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
+	/// Replaces the default command line syntax, a <see cref="PosixSyntax"/>, with one created by the dependency
+	/// injection container, which resolves the parameters of its constructor. It is created once: the application
+	/// and the help command use the same instance.
+	/// </summary>
+	/// <typeparam name="TSyntax">The type of the syntax.</typeparam>
+	public TBuilder UseSyntax<TSyntax>()
+		where TSyntax : class, ICliSyntax
+	{
+		syntaxRegistration = CommandoServices.CreateSyntaxRegistration(typeof(TSyntax));
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
+	/// Replaces the default command line syntax, a <see cref="PosixSyntax"/>, with one of the specified type, created
+	/// once by the dependency injection container.
+	/// </summary>
+	/// <exception cref="ArgumentException"><paramref name="commandParserType"/> does not implement <see cref="ICliSyntax"/>.</exception>
+	[Obsolete("Use UseSyntax(ICliSyntax), as in UseSyntax(new WindowsSyntax()), or UseSyntax<TSyntax>().")]
+	public TBuilder UseCommandParser(Type commandParserType)
+	{
+		syntaxRegistration = CommandoServices.CreateSyntaxRegistration(commandParserType);
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
+	/// Sets the handler called when a run fails because of an exception that is not a usage error, like one thrown by
+	/// a command, and, with <see cref="RunAsync"/>, when building the application fails. The handler can set
+	/// <see cref="UnhandledApplicationExceptionEventArgs.IsHandled"/> to stop Commando from writing the error, and
+	/// <see cref="UnhandledApplicationExceptionEventArgs.ExitCode"/> to choose the exit code.
+	/// </summary>
+	public TBuilder HandleExceptions(EventHandler<UnhandledApplicationExceptionEventArgs> eventHandler)
+	{
+		unhandledExceptionHandler = eventHandler;
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
+	/// Sets the handler called when a run fails because of a mistake on the command line, like an unknown command, a
+	/// missing parameter or an invalid value. The handler can set <see cref="UsageErrorEventArgs.IsHandled"/> to report
+	/// the error in its own words, and <see cref="UsageErrorEventArgs.ExitCode"/> to choose the exit code.
+	/// </summary>
+	public TBuilder HandleUsageErrors(EventHandler<UsageErrorEventArgs> eventHandler)
+	{
+		usageErrorHandler = eventHandler;
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
+	/// Builds the application and runs it. A failure while building it, like an exception thrown by a service of the
+	/// application, ends the run as an exception thrown by a command does: it reaches the handler set by
+	/// <see cref="HandleExceptions"/>, and the run exits with code 1.
+	/// </summary>
+	/// <param name="args">The arguments of the command line.</param>
+	/// <returns>The exit code of the run, as returned by <see cref="Application.RunAsync"/>.</returns>
+	public async Task<int> RunAsync(string[] args)
+	{
+		Application application;
+
+		try
+		{
+			application = Build();
+		}
+		catch (Exception ex)
+		{
+			return ReportBuildFailure(ex);
+		}
+
+		return await application.RunAsync(args);
+	}
+
+	/// <summary>
+	/// Builds the dependency injection container and returns the <see cref="Application"/> created by it, with the
+	/// handlers attached. No more commands can be registered after this call, and a builder builds a single
+	/// application.
+	/// </summary>
+	/// <exception cref="InvalidOperationException">The application was already built.</exception>
+	public Application Build()
+	{
+		if (isBuilt)
+			throw new InvalidOperationException("The application was already built. A builder builds a single application.");
+
+		isBuilt = true;
+		metadataContext.Freeze();
+
+		ServiceRegistration actualSyntaxRegistration = syntaxRegistration ?? ServiceRegistration.ForInstance(typeof(ICliSyntax), new PosixSyntax());
+		IReadOnlyList<ServiceRegistration> registrations = CommandoServices.CreateRegistrations(metadataContext, actualSyntaxRegistration);
+
+		Func<Type, object> resolve = BuildContainer(registrations)
+			?? throw new InvalidOperationException($"{nameof(BuildContainer)} returned no function to resolve the services.");
+
+		if (resolve(typeof(Application)) is not Application application)
+			throw new InvalidOperationException("The dependency injection container did not create the application.");
+
+		if (unhandledExceptionHandler != null)
+			application.UnhandledApplicationException += unhandledExceptionHandler;
+
+		if (usageErrorHandler != null)
+			application.UsageError += usageErrorHandler;
+
+		return application;
+	}
+
+	/// <summary>
+	/// Registers the services in the dependency injection container, builds it, and returns a function that resolves
+	/// a service from it. Commando resolves the <see cref="Application"/> through this function, and keeps it to
+	/// create the commands and the views, so it must stay valid after the call.
+	/// </summary>
+	/// <param name="registrations">
+	/// The services of the application, in the order to register them. A service registered by the application
+	/// itself, after them, replaces the Commando one in the containers in which the last registration wins.
+	/// </param>
+	protected abstract Func<Type, object> BuildContainer(IReadOnlyList<ServiceRegistration> registrations);
+
+	private int ReportBuildFailure(Exception ex)
+	{
+		UnhandledApplicationExceptionEventArgs eventArgs = new(ex);
+		unhandledExceptionHandler?.Invoke(this, eventArgs);
+
+		if (!eventArgs.IsHandled)
+			Application.WriteUnhandledException(ex);
+
+		Environment.ExitCode = eventArgs.ExitCode;
+		return eventArgs.ExitCode;
+	}
+}
