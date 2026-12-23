@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [change] The package icon is olive, instead of navy.
+
 ## v3.0.0-beta
 
 - [change] The package has a new icon: a C around a gold prompt chevron, on navy.
