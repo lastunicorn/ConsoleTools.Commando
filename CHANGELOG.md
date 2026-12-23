@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [change] The package has a new icon: a C around a gold prompt chevron, on navy.
+
 ## v3.0.0-alpha.5
 
 - [delete] The ConsoleTools.Commando.Parsing package is retired: 3.0.0-alpha.4 is its last version.
