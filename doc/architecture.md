@@ -82,8 +82,8 @@ to the help command instead.
 `Application` handles the unused arguments of the binding, as its `UnknownArgumentHandling` says: a warning for each
 one (the default), a usage error that suggests the closest option, or nothing. Then it hands the binding to the
 `CommandExecutor`. The executor creates the chosen command through `ICommandFactory`, which resolves it from the
-container with its dependencies. The `ValueConverter` converts each value to the type of its property, and the executor
-sets it. Then the executor runs the command.
+container with its dependencies. The `ValueConverter` converts each value to the type of its property, in the parsing
+culture, the invariant one by default, and the executor sets it. Then the executor runs the command.
 
 The executor calls the command and its views through their interfaces, with delegates built once per type, not
 through `MethodInfo.Invoke`. So an exception thrown by a command or by a view reaches the reporting as it was thrown,

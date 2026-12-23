@@ -150,4 +150,6 @@ Each candidate command binds the tokens with its own parameters. Then:
 ### Values
 
 - The value of a flag given without one is `true`.
-- Any other value is converted to the type of the parameter, in the current culture.
+- Any other value is converted to the type of the parameter, in the invariant culture, so that a command line means the same on every machine: `--price 1.5`, `--date 2026-01-15`. The application can choose another culture, with `UseParsingCulture` on the builder.
+- A `DateTime` given with an offset, like `2026-01-05T10:28:00Z` or `+02:00`, is converted to UTC, with the `Utc` kind. One without an offset is kept as typed, with the `Unspecified` kind. A `DateTimeOffset` given without an offset is taken as UTC.
+- An empty value, as in `--count=`, is `null` for a nullable type, like `int?`.

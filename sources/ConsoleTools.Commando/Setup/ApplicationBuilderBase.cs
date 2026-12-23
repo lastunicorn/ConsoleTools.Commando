@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using DustInTheWind.ConsoleTools.Commando.Conversion;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 
@@ -20,6 +22,7 @@ public abstract class ApplicationBuilderBase<TBuilder>
 	private EventHandler<UnhandledApplicationExceptionEventArgs> unhandledExceptionHandler;
 	private EventHandler<UsageErrorEventArgs> usageErrorHandler;
 	private UnknownArgumentHandling unknownArgumentHandling = UnknownArgumentHandling.Warn;
+	private CultureInfo parsingCulture = CultureInfo.InvariantCulture;
 	private bool isBuilt;
 
 	/// <summary>
@@ -149,6 +152,19 @@ public abstract class ApplicationBuilderBase<TBuilder>
 	}
 
 	/// <summary>
+	/// Sets the culture in which the values typed on the command line are read, like the decimal separator of a
+	/// number or the order of the parts of a date. By default, the invariant culture, so that a command line means the
+	/// same on every machine: <c>--price 1.5</c>, <c>--date 2026-01-15</c>. An interactive tool that wants the formats
+	/// of its user can pass <see cref="CultureInfo.CurrentCulture"/>.
+	/// </summary>
+	public TBuilder UseParsingCulture(CultureInfo culture)
+	{
+		parsingCulture = culture ?? throw new ArgumentNullException(nameof(culture));
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
 	/// Sets the handler called when a run fails because of an exception that is not a usage error, like one thrown by
 	/// a command, and, with <see cref="RunAsync"/>, when building the application fails. The handler can set
 	/// <see cref="UnhandledApplicationExceptionEventArgs.IsHandled"/> to stop Commando from writing the error, and
@@ -228,7 +244,8 @@ public abstract class ApplicationBuilderBase<TBuilder>
 		metadataContext.Freeze();
 
 		ServiceRegistration actualSyntaxRegistration = syntaxRegistration ?? ServiceRegistration.ForInstance(typeof(ICliSyntax), new PosixSyntax());
-		IReadOnlyList<ServiceRegistration> registrations = CommandoServices.CreateRegistrations(metadataContext, actualSyntaxRegistration);
+		ValueConverter valueConverter = CreateValueConverter();
+		IReadOnlyList<ServiceRegistration> registrations = CommandoServices.CreateRegistrations(metadataContext, actualSyntaxRegistration, valueConverter);
 
 		Func<Type, object> resolve = BuildContainer(registrations)
 			?? throw new InvalidOperationException($"{nameof(BuildContainer)} returned no function to resolve the services.");
@@ -245,6 +262,16 @@ public abstract class ApplicationBuilderBase<TBuilder>
 		application.UnknownArgumentHandling = unknownArgumentHandling;
 
 		return application;
+	}
+
+	private ValueConverter CreateValueConverter()
+	{
+		ValueConverterOptions options = new()
+		{
+			Culture = parsingCulture
+		};
+
+		return new ValueConverter(options);
 	}
 
 	/// <summary>

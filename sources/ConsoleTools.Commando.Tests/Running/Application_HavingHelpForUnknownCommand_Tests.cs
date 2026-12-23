@@ -24,9 +24,10 @@ public class Application_HavingHelpForUnknownCommand_Tests : IAsyncLifetime
 		metadataContext.LoadFromAssemblyContaining<MetadataContext>();
 
 		PosixSyntax cliSyntax = new();
-		HelpCommandFactory commandFactory = new(metadataContext, cliSyntax);
+		ValueConverter valueConverter = new();
+		HelpCommandFactory commandFactory = new(metadataContext, cliSyntax, valueConverter);
 		CommandResolver commandResolver = new(metadataContext, cliSyntax);
-		CommandExecutor commandExecutor = new(metadataContext, commandFactory, new ValueConverter(), cliSyntax);
+		CommandExecutor commandExecutor = new(metadataContext, commandFactory, valueConverter, cliSyntax);
 		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext) { Name = "app" };
 		application.UnhandledApplicationException += (_, _) => unhandledExceptionRaised = true;
 		commandFactory.Application = application;
@@ -61,13 +62,13 @@ public class Application_HavingHelpForUnknownCommand_Tests : IAsyncLifetime
 		lines.Should().Equal("The command \"nosuch\" does not exist.", "Run 'app help' for the list of commands.");
 	}
 
-	private class HelpCommandFactory(MetadataContext metadataContext, ICliSyntax cliSyntax) : ICommandFactory
+	private class HelpCommandFactory(MetadataContext metadataContext, ICliSyntax cliSyntax, ValueConverter valueConverter) : ICommandFactory
 	{
 		public Application Application { get; set; }
 
 		public object Create(CommandMetadata commandMetadata)
 		{
-			return Activator.CreateInstance(commandMetadata.Type, metadataContext, Application, cliSyntax);
+			return Activator.CreateInstance(commandMetadata.Type, metadataContext, Application, cliSyntax, valueConverter);
 		}
 
 		public object CreateView(Type viewType)

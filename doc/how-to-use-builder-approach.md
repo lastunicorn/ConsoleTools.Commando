@@ -83,6 +83,18 @@ with its options:
 `UseSyntax<TSyntax>()` lets the container create the syntax, for one that has dependencies. The syntaxes are in the
 `DustInTheWind.ConsoleTools.Commando.Syntax` namespace. See [syntax](syntax.md).
 
+### The culture
+
+The values of the command line are read in the invariant culture, so that a command line means the same on every
+machine: `--price 1.5`, `--date 2026-01-15`. `UseParsingCulture` chooses another culture, for an interactive tool that
+wants the formats of its user:
+
+```c#
+.UseParsingCulture(CultureInfo.CurrentCulture) // --price 1,5 on a Romanian machine
+```
+
+The help of all the commands shows the culture when it is not the invariant one.
+
 ### The unknown arguments
 
 An argument that no parameter of the command uses, like a misspelled option, is reported as a warning by default, and

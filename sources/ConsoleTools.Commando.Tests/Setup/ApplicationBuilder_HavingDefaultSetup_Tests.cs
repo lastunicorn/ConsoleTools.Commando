@@ -1,3 +1,5 @@
+using System.Globalization;
+using DustInTheWind.ConsoleTools.Commando.Conversion;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Setup;
@@ -46,6 +48,13 @@ public class ApplicationBuilder_HavingDefaultSetup_Tests
 	public void WhenBuilt_ThenTheUnknownArgumentsAreWarnings()
 	{
 		application.UnknownArgumentHandling.Should().Be(UnknownArgumentHandling.Warn);
+	}
+
+	[Fact]
+	public void WhenBuilt_ThenTheValuesAreReadInTheInvariantCulture()
+	{
+		ValueConverter valueConverter = (ValueConverter)applicationBuilder.Container.Resolve(typeof(ValueConverter));
+		valueConverter.Culture.Should().Be(CultureInfo.InvariantCulture);
 	}
 
 	[Fact]

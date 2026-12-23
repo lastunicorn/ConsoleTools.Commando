@@ -43,4 +43,10 @@ public class ApplicationBuilder_HavingHelpCommandRun_Tests : IAsyncLifetime
 	{
 		outputWriter.ToString().Should().Contain("Display more details about the available commands.");
 	}
+
+	[Fact]
+	public void WhenRun_ThenTheInvariantParsingCultureIsNotMentioned()
+	{
+		outputWriter.ToString().Should().NotContain("Culture");
+	}
 }

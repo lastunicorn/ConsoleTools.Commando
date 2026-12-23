@@ -17,6 +17,10 @@ public static class CommandoServices
 	/// that register Commando into an existing container. The setups that build the container themselves derive
 	/// from <see cref="ApplicationBuilderBase{TBuilder}"/> instead.
 	/// </summary>
+	/// <remarks>
+	/// The values of the command line are read in the invariant culture. To choose another one, register a
+	/// <see cref="ValueConverter"/> with its <see cref="ValueConverterOptions"/> after these registrations.
+	/// </remarks>
 	/// <param name="syntaxType">
 	/// The command line syntax: a class that implements <see cref="ICliSyntax"/>. The container creates it once, as a
 	/// <see cref="RegistrationLifetime.Singleton"/>.
@@ -32,7 +36,7 @@ public static class CommandoServices
 		metadataContext.LoadFrom(assemblies);
 		metadataContext.Freeze();
 
-		return CreateRegistrations(metadataContext, syntaxRegistration);
+		return CreateRegistrations(metadataContext, syntaxRegistration, new ValueConverter());
 	}
 
 	internal static ServiceRegistration CreateSyntaxRegistration(Type syntaxType)
@@ -55,7 +59,7 @@ public static class CommandoServices
 	/// The application, the syntax, the metadata and the value converter are singletons, so that the help command,
 	/// which receives them too, works with the same ones. The commands and the views are created for each run.
 	/// </summary>
-	internal static IReadOnlyList<ServiceRegistration> CreateRegistrations(MetadataContext metadataContext, ServiceRegistration syntaxRegistration)
+	internal static IReadOnlyList<ServiceRegistration> CreateRegistrations(MetadataContext metadataContext, ServiceRegistration syntaxRegistration, ValueConverter valueConverter)
 	{
 		List<ServiceRegistration> registrations =
 		[
@@ -63,7 +67,7 @@ public static class CommandoServices
 			ServiceRegistration.ForInstance(typeof(MetadataContext), metadataContext),
 			ServiceRegistration.ForType(typeof(Application), typeof(Application), RegistrationLifetime.Singleton),
 			ServiceRegistration.ForType(typeof(CommandResolver), typeof(CommandResolver), RegistrationLifetime.Transient),
-			ServiceRegistration.ForType(typeof(ValueConverter), typeof(ValueConverter), RegistrationLifetime.Singleton),
+			ServiceRegistration.ForInstance(typeof(ValueConverter), valueConverter),
 			ServiceRegistration.ForType(typeof(CommandExecutor), typeof(CommandExecutor), RegistrationLifetime.Transient),
 			ServiceRegistration.ForFactory(typeof(ICommandFactory), resolve => new ContainerCommandFactory(resolve), RegistrationLifetime.Transient),
 			ServiceRegistration.ForType(typeof(EnhancedConsole), typeof(EnhancedConsole), RegistrationLifetime.Transient)

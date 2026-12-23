@@ -1,20 +1,47 @@
 using System.Collections;
 using System.ComponentModel;
+using System.Globalization;
 using System.Text;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
 
 namespace DustInTheWind.ConsoleTools.Commando.Conversion;
 
 /// <summary>
-/// Converts the values typed on the command line, which are text, to the type of the parameters they are given to.
-/// It is the one place where the values are converted.
+/// Converts the values typed on the command line, which are text, to the type of the parameters they are given to,
+/// in the culture of its options. It is the one place where the values are converted.
 /// </summary>
 public class ValueConverter
 {
 	/// <summary>
-	/// Converts the values given to a parameter on the command line to the type of the parameter. A list takes the
-	/// elements of all of them, split at <c>,</c> and <c>;</c>. Any other type takes the last one. A flag given
-	/// without a value, which has a <c>null</c> value, is <c>true</c>.
+	/// Gets the culture in which the values are read: the invariant culture, unless the options choose another one.
+	/// </summary>
+	public CultureInfo Culture { get; }
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ValueConverter"/> class, which reads the values in the invariant
+	/// culture.
+	/// </summary>
+	public ValueConverter()
+		: this(new ValueConverterOptions())
+	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ValueConverter"/> class, with the specified options.
+	/// </summary>
+	public ValueConverter(ValueConverterOptions options)
+	{
+		if (options == null)
+			throw new ArgumentNullException(nameof(options));
+
+		Culture = options.Culture ?? CultureInfo.InvariantCulture;
+	}
+
+	/// <summary>
+	/// Converts the values given to a parameter on the command line to the type of the parameter, in the
+	/// <see cref="Culture"/>. A list takes the elements of all of them, split at <c>,</c> and <c>;</c>. Any other type
+	/// takes the last one. A flag given without a value, which has a <c>null</c> value, is <c>true</c>. An empty value
+	/// of a nullable type, like <c>int?</c>, is <c>null</c>.
 	/// </summary>
 	/// <param name="parameter">The parameter that the values are given to.</param>
 	/// <param name="values">The values, as typed, in the order they were given. There is at least one.</param>
@@ -70,10 +97,19 @@ public class ValueConverter
 
 	private object ConvertText(Type type, string value)
 	{
+		Type underlyingType = Nullable.GetUnderlyingType(type);
+
+		if (underlyingType != null)
+		{
+			return value.Length == 0
+				? null
+				: ConvertText(underlyingType, value);
+		}
+
 		if (type == typeof(List<int>))
 		{
 			return SplitList(value)
-				.Select(int.Parse)
+				.Select(x => int.Parse(x, Culture))
 				.ToList();
 		}
 
@@ -86,13 +122,38 @@ public class ValueConverter
 		if (type == typeof(Encoding))
 			return Encoding.GetEncoding(value);
 
+		if (type == typeof(DateTime))
+			return ParseDateTime(value);
+
+		if (type == typeof(DateTimeOffset))
+			return ParseDateTimeOffset(value);
+
 		TypeConverter typeConverter = TypeDescriptor.GetConverter(type);
-		return typeConverter.ConvertFromString(value);
+		return typeConverter.ConvertFromString(null, Culture, value);
 	}
 
 	private static string[] SplitList(string value)
 	{
 		return value.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+	}
+
+	/// <summary>
+	/// A time given with an offset, like <c>Z</c> or <c>+02:00</c>, is converted to UTC, with the
+	/// <see cref="DateTimeKind.Utc"/> kind, instead of to the local clock of the machine. A time without an offset is
+	/// kept as typed, with the <see cref="DateTimeKind.Unspecified"/> kind, for the command to place on the clock it
+	/// means.
+	/// </summary>
+	private DateTime ParseDateTime(string value)
+	{
+		return DateTime.Parse(value, Culture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AllowWhiteSpaces);
+	}
+
+	/// <summary>
+	/// A time given without an offset is taken as UTC, instead of with the offset of the machine.
+	/// </summary>
+	private DateTimeOffset ParseDateTimeOffset(string value)
+	{
+		return DateTimeOffset.Parse(value, Culture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AllowWhiteSpaces);
 	}
 
 	private object ConvertScalar(ParameterMetadata parameter, string value)

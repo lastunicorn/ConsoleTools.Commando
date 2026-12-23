@@ -119,9 +119,15 @@ the command does not run. `IsOptional` is obsolete, replaced by `IsMandatory`.
 
 ### The values
 
-The value typed by the user is converted to the type of the property, in the current culture:
+The value typed by the user is converted to the type of the property, in the invariant culture, so that a command
+line means the same on every machine: `--price 1.5`, `--date 2026-01-15`. The application can choose another culture
+with `UseParsingCulture`.
 
-- the types that have a `TypeConverter`, like `string`, the numbers, `char`, `DateTime` and the enums;
+- the types that have a `TypeConverter`, like `string`, the numbers, `char`, `DateOnly`, `TimeSpan` and the enums;
+- `DateTime`: a time with an offset, like `2026-01-05T10:28:00Z`, is converted to UTC, with the `Utc` kind, and a time
+  without one is kept as typed, with the `Unspecified` kind. `DateTimeOffset`: a time without an offset is taken as
+  UTC;
+- a nullable type, like `int?`, as its underlying type, and an empty value, `--count=`, as `null`;
 - `Encoding`, by its name, like `utf-8`;
 - `bool` and `bool?`: a flag. `--force` alone sets it to `true`, and `--force=false` sets it to `false`. A flag never
   takes the next argument as its value;

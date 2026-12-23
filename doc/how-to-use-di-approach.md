@@ -67,6 +67,16 @@ containerBuilder.RegisterCommando(typeof(WindowsSyntax), presentationAssembly);
 To pass options to the syntax, register an instance of it as `ICliSyntax` after Commando, so that it replaces the
 default one. With Ninject, two bindings of the same service make resolving it fail, so use `kernel.Rebind`.
 
+## The culture
+
+The values of the command line are read in the invariant culture. To read them in another one, register a
+`ValueConverter` instance after Commando, the same way:
+
+```csharp
+ValueConverterOptions options = new() { Culture = CultureInfo.CurrentCulture };
+serviceCollection.AddSingleton(new ValueConverter(options));
+```
+
 ## Then
 
 Write the commands: see [how to create a new command](how-to-create-new-command.md).

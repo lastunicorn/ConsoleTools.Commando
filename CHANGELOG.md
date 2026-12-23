@@ -44,6 +44,17 @@
   UnknownArgumentException, and the command does not run. It suggests the option that was probably
   meant: `Unknown argument: --vlaue. Did you mean --value?`. Ignore runs the command and reports
   nothing. CommandBinding.Suggestion gives the same suggestion to the users of CommandResolver.
+- [change] The values of the command line are read in the invariant culture, so that a command line
+  means the same on every machine: `--price 1.5`, `--date 2026-01-15`. Before, they were read in the
+  current culture of the machine, where `1.5` could be invalid. UseParsingCulture on the builder
+  chooses another culture: `UseParsingCulture(CultureInfo.CurrentCulture)` gives the old behavior
+  back. With your own container, register a ValueConverter created with ValueConverterOptions. The
+  help of all the commands shows the parsing culture only when it is not the invariant one, instead
+  of always showing the current culture.
+- [change] A DateTime given with an offset, like `2026-01-05T10:28:00Z` or `+02:00`, is converted
+  to UTC, with the Utc kind, instead of to the local time of the machine. A DateTime without an
+  offset is kept as typed, as before. A DateTimeOffset given without an offset is taken as UTC,
+  instead of with the offset of the machine.
 
 ## v3.0.0-alpha.4
 

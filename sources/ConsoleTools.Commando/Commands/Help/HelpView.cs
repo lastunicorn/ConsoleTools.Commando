@@ -9,11 +9,11 @@ internal class HelpView : ViewBase<HelpViewModel>
 		else if (viewModel.CommandFullInfo != null)
 			DisplayCommandDetails(viewModel);
 
-		if (viewModel.CultureInfo != null)
+		if (viewModel.ParsingCulture != null)
 		{
 			WriteLine();
-			WriteValue("Current Culture", viewModel.CultureInfo.Name);
-			WriteNote("The current culture influences the parsing of argument's values.");
+			WriteValue("Parsing Culture", viewModel.ParsingCulture.Name);
+			WriteNote("The numbers and the dates of the command line are read in this culture.");
 		}
 	}
 
