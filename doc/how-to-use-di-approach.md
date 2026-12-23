@@ -1,131 +1,71 @@
-# How to use? (Dependency Injection Approach)
+# How to register Commando into a container?
 
-Commando offers support for three dependency injection frameworks:
+When the application already builds its own dependency injection container, an extension method of the setup package
+registers Commando in it: the Commando services, the built-in commands, like `help`, and the commands and views found in
+the given assemblies. The application then resolves the `Application` from the container and runs it.
 
-- [Autofac](https://autofac.org/)
-- [Ninject](http://www.ninject.org/)
-- Microsoft Dependency Injection
-
-Regardless of the one you choose, the approach is similar. Read ahead.
+[The builder](how-to-use-builder-approach.md) is the recommended setup: it also reports a failure while building the
+container, and offers `UseSyntax`, `HandleExceptions` and `HandleUsageErrors`. With your own container, subscribe to
+the `Application.UnhandledApplicationException` and `Application.UsageError` events instead.
 
 ## With Autofac
 
-1. Include `ConsoleTools.Commando.DependencyInjection.Autofac` nuget package.
+Reference the `ConsoleTools.Commando.Setup.Autofac` package.
 
-   It will automatically include the packages:
+```csharp
+ContainerBuilder containerBuilder = new();
 
-   -  `ConsoleTools.Commando`
-   - `Autofac`
+Assembly presentationAssembly = typeof(ReadCommand).Assembly; // The assembly containing your commands.
+containerBuilder.RegisterCommando(presentationAssembly);
 
-2. Register `Commando` into Autofac's container.
+IContainer container = containerBuilder.Build();
 
-   ```csharp
-   Assembly presentationAssembly = typeof(SomeCommand).Assembly; // The assembly containing your commands.
-   containerBuilder.RegisterCommando(presentationAssembly);
-   ```
-
-3. Instantiate and run the `Application`.
-
-   ```csharp
-   Application application = container.Resolve<Application>();
-   await application.Run(args);
-   ```
-
-4. Create your commands.
-
-   ```c#
-   [NamedCommand("read", Description = "Display the content of a text file.")]
-   internal class ReadCommand : ICommand
-   {
-       [NamedParameter("file", ShortName = 'f', Description = "The full path of the file.")]
-       public string FilePath { get; set; }
-       
-   	public Task Execute()
-   	{
-   		...
-   	}
-   }
-   ```
-
-## With Ninject
-
-1. Include `ConsoleTools.Commando.DependencyInjection.Ninject` nuget package.
-
-   It will automatically include the packages:
-
-   -  `ConsoleTools.Commando`
-   - `Autofac`
-
-2. Register `Commando` into Ninject's conatiner.
-
-   ```csharp
-   Assembly presentationAssembly = typeof(SomeCommand).Assembly; // The assembly containing your commands.
-   kernel.RegisterCommando(presentationAssembly);
-   ```
-
-3. Instantiate the `Application`.
-
-   ```csharp
-   Application application = container.Get<Application>();
-   await application.Run(args);
-   ```
-
-4. Create your commands.
-
-   ```c#
-   [NamedCommand("read", Description = "Display the content of a text file.")]
-   internal class ReadCommand : ICommand
-   {
-       [NamedParameter("file", ShortName = 'f', Description = "The full path of the file.")]
-       public string FilePath { get; set; }
-       
-   	public Task Execute()
-   	{
-   		...
-   	}
-   }
-   ```
+Application application = container.Resolve<Application>();
+return await application.RunAsync(args);
+```
 
 ## With Microsoft Dependency Injection
 
-1. Include `ConsoleTools.Commando.DependencyInjection.Microsoft` nuget package.
+Reference the `ConsoleTools.Commando.Setup.Microsoft` package.
 
-   It will automatically include the packages:
+```csharp
+ServiceCollection serviceCollection = new();
 
-   -  `ConsoleTools.Commando`
-   - `Autofac`
+Assembly presentationAssembly = typeof(ReadCommand).Assembly; // The assembly containing your commands.
+serviceCollection.AddCommando(presentationAssembly);
 
-2. Register `Commando` into Microsoft's dependency container.
+ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
 
-   ```csharp
-   Assembly presentationAssembly = typeof(SomeCommand).Assembly; // The assembly containing your commands.
-   kernel.AddCommando(presentationAssembly);
-   ```
+Application application = serviceProvider.GetRequiredService<Application>();
+return await application.RunAsync(args);
+```
 
-3. Instantiate the `Application`.
+## With Ninject
 
-   ```csharp
-   Application application = serviceProvider.GetService<Application>();
-   await application.Run(args);
-   ```
+Reference the `ConsoleTools.Commando.Setup.Ninject` package.
 
-4. Create your commands.
+```csharp
+IKernel kernel = new StandardKernel();
 
-   ```c#
-   [NamedCommand("read", Description = "Display the content of a text file.")]
-   internal class ReadCommand : ICommand
-   {
-       [NamedParameter("file", ShortName = 'f', Description = "The full path of the file.")]
-       public string FilePath { get; set; }
-       
-   	public Task Execute()
-   	{
-   		...
-   	}
-   }
-   ```
+Assembly presentationAssembly = typeof(ReadCommand).Assembly; // The assembly containing your commands.
+kernel.RegisterCommando(presentationAssembly);
 
-   
+Application application = kernel.Get<Application>();
+return await application.RunAsync(args);
+```
 
+## The syntax
 
+The application uses the POSIX syntax by default. An overload takes the type of another one, which the container
+creates once:
 
+```csharp
+containerBuilder.RegisterCommando(typeof(WindowsSyntax), presentationAssembly);
+```
+
+To pass options to the syntax, register an instance of it as `ICliSyntax` after Commando, so that it replaces the
+default one. With Ninject, two bindings of the same service make resolving it fail, so use `kernel.Rebind`.
+
+## Then
+
+Write the commands: see [how to create a new command](how-to-create-new-command.md).

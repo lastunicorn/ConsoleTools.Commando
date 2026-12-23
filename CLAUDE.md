@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-`ConsoleTools.Commando` is a .NET library that helps you build CLI applications with an MVVM presentation layer. It is published on nuget.org as `ConsoleTools.Commando`, which holds the syntaxes too. `ConsoleTools.Commando.Parsing` is published once more as a compatibility package, then retired. The assembly names and the root namespaces have the `DustInTheWind.` prefix (e.g. `DustInTheWind.ConsoleTools.Commando.Routing`), the package IDs don't.
+`ConsoleTools.Commando` is a .NET library that helps you build CLI applications with an MVVM presentation layer. It is published on nuget.org as `ConsoleTools.Commando`, which holds the syntaxes too. `ConsoleTools.Commando.Parsing` is still published next to it, as a compatibility package (a shim since 3.0.0-alpha.3), until it is retired. The assembly names and the root namespaces have the `DustInTheWind.` prefix (e.g. `DustInTheWind.ConsoleTools.Commando.Routing`), the package IDs don't.
 
 The solution `ConsoleTools.Commando.slnx` has three projects under `sources/`:
 
 - `ConsoleTools.Commando`: the core library (the syntaxes, commands, metadata, analysis, routing, views, the built-in help command, and the setup shared by the adapters). Packed. Targets `net8.0`.
-- `ConsoleTools.Commando.Parsing`: the compatibility package, to be retired. It holds only the `[Obsolete]` `CliSyntax`, a `PosixSyntax`, in its old namespace `DustInTheWind.ConsoleTools.Commando.Parsing`. Packed. Targets `net8.0`.
+- `ConsoleTools.Commando.Parsing`: the compatibility package, to be retired. It holds only the `[Obsolete]` `CliSyntax`, a `PosixSyntax`, in its old namespace `DustInTheWind.ConsoleTools.Commando.Parsing`. No adapter uses it any more. Packed. Targets `net8.0`.
 - `ConsoleTools.Commando.Tests`: the tests (xUnit v3).
 
 There is no demo project here: the dependency injection adapters, each with its demos, are in their own repositories:
@@ -18,7 +18,7 @@ There is no demo project here: the dependency injection adapters, each with its 
 - `ConsoleTools.Commando.Setup.Microsoft`: https://github.com/lastunicorn/consoletools-commando-setup-microsoft
 - `ConsoleTools.Commando.Setup.Ninject`: https://github.com/lastunicorn/consoletools-commando-setup-ninject
 
-They reference `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` as NuGet packages, the second one only for `CliSyntax`, their default syntax.
+They reference `ConsoleTools.Commando` as a NuGet package, and no longer `ConsoleTools.Commando.Parsing` (since their 3.0.0-alpha.3). Their default syntax is `PosixSyntax`.
 
 `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `nuget.config`, `.editorconfig`, the package icon and the ReSharper settings (`ConsoleTools.Commando.sln.DotSettings`) are in the repo root.
 
@@ -27,7 +27,7 @@ They reference `ConsoleTools.Commando` and `ConsoleTools.Commando.Parsing` as Nu
 ```bash
 dotnet build ConsoleTools.Commando.slnx -c Release
 dotnet test ConsoleTools.Commando.slnx -c Release --no-build
-dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.csproj --filter "FullyQualifiedName~CommandParser_HavingTwoFlags_Tests"
+dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.csproj --filter "FullyQualifiedName~CommandRouter_HavingFlagFollowedByWord_Tests"
 ```
 
 - A build doesn't create packages: run `dotnet pack` on a library project. `Directory.Build.props` sets `Version` to `0.0.0.0`, so local packages come out as `0.0.0` unless `-p:Version=...` is passed.
@@ -54,7 +54,7 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
    - Two syntaxes, in `Syntax/` too, over the shared internal `ArgumentsTokenizer`:
      - `PosixSyntax`, the default: `--name`, `-n`, `-abc`, an inline value after the first `=` or `:`, `--` ends the options. A `/path` is a word. Case-sensitive.
      - `WindowsSyntax`: `/name`, an inline value after the first `:` or `=`, case-insensitive. `--name` and `-n` are words unless `WindowsSyntaxOptions.AcceptPosixForms` is set.
-     - `CliSyntax`, in the `Parsing` project, is an `[Obsolete]` subclass of `PosixSyntax`, kept because the three adapters default to it.
+     - `CliSyntax`, in the `Parsing` project, is an `[Obsolete]` subclass of `PosixSyntax`, kept for the applications that still name it, until the package is retired. The adapters no longer use it.
    - The arguments are never trimmed.
    - `doc/syntax.md` gives the full token and binding rules.
 2. **Metadata (`Metadata/`)**:
@@ -152,13 +152,13 @@ A new builder setting goes in the base class, with no change in the adapters. On
 
 - [doc/code-conventions.md](doc/code-conventions.md): the C# conventions, imported at the end of this file.
 - [doc/syntax.md](doc/syntax.md): the full command-line syntax rules.
-- [doc/internal-structure.md](doc/internal-structure.md), with `internal-structure.drawio.png`: the execution steps and the main parts.
-- [doc/how-to-use.md](doc/how-to-use.md), [doc/how-to-use-builder-approach.md](doc/how-to-use-builder-approach.md), [doc/how-to-use-di-approach.md](doc/how-to-use-di-approach.md): setting up an application, with `ApplicationBuilder` or with a DI container.
+- [doc/architecture.md](doc/architecture.md): the stages of a run (setup, syntax, analysis, routing, views, reporting), in a Mermaid diagram, and the extension points.
+- [doc/how-to-use.md](doc/how-to-use.md), [doc/how-to-use-builder-approach.md](doc/how-to-use-builder-approach.md), [doc/how-to-use-di-approach.md](doc/how-to-use-di-approach.md): setting up an application, with the `ApplicationBuilder` of a setup package or with the application's own container.
 - [doc/how-to-create-new-command.md](doc/how-to-create-new-command.md): writing a command.
 - [doc/how-to-create-setup-component.md](doc/how-to-create-setup-component.md): writing a setup adapter for a DI container, on `ApplicationBuilderBase<TBuilder>`.
 - `doc/parameters vs arguments.xlsx`, `doc/routing.xlsx`: decision tables for matching the arguments to the parameters, and for the routing result.
 
-The Markdown docs except `code-conventions.md` predate several renames. They still use the old names `ICommand`, `ICommandParser`, `CommandRequest` and `DefaultCommandAttribute`. The current names are `IConsoleCommand`/`IConsoleCommand<T>`, `ICliSyntax`, `TokenizedCommandLine` and `AnonymousCommandAttribute`. Trust the code over the docs.
+The docs describe the code as it is. A change to the public API, to the setup or to the behavior updates the doc that describes it, in the same commit. When a doc and the code disagree, trust the code and fix the doc.
 
 ## Changelog
 

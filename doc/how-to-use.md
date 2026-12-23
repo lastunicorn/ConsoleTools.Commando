@@ -1,43 +1,40 @@
 # How to use?
 
-Commando offers two approaches for the setup process:
+Commando creates the commands, their views and their dependencies through a dependency injection container. A setup
+package connects it to the container of your choice:
 
-1. Builder Approach (starting with version 2.0.0)
-2. Dependency Injection Approach (before version 2.0.0)
+| Container                      | Package                                 |
+| ------------------------------ | --------------------------------------- |
+| Autofac                        | `ConsoleTools.Commando.Setup.Autofac`   |
+| Microsoft Dependency Injection | `ConsoleTools.Commando.Setup.Microsoft` |
+| Ninject                        | `ConsoleTools.Commando.Setup.Ninject`   |
 
-## 1) Builder Approach (from v2.0.0)
+Each one brings in `ConsoleTools.Commando`. For another container, see
+[how to create a setup component](how-to-create-setup-component.md).
 
-This setup approach is the preferred one starting with version 2.0.0.
+There are two ways to set up the application.
 
-In this approach you must do the following steps:
+## 1) The builder (recommended)
 
-1. Use an `ApplicationBuilder` to create and configure an `Application` instance.
-   - Needs the assembly containing your commands.
-   - Uses a clean fluent syntax.
-2. Run the `Application`  instance.
+An `ApplicationBuilder` creates the container, registers the commands, the views and the Commando services in it,
+then builds and runs the application:
 
-This approach is still using dependency injection and instantiates all the objects from the Dependency Injection Approach, but everything is done by the builder object.
+```c#
+return await ApplicationBuilder.Create()
+    .RegisterCommandsFrom(typeof(ReadCommand).Assembly)
+    .RunAsync(args);
+```
 
-For more details, please refer to this page:
+It also chooses the syntax, registers the services of the application, and sets the error handlers. See
+[how to use the builder](how-to-use-builder-approach.md).
 
-- [How to Use - Builder Approach](how-to-use-builder-approach.md)
+## 2) Your own container
 
-## 2) Dependency Injection Approach (before v2.0.0)
+When the application already has a container, an extension method registers Commando in it, and the application
+resolves the `Application` from it and runs it. See
+[how to register Commando into a container](how-to-use-di-approach.md).
 
-This setup approach is available for the older versions, but is also kept for the 2.0.0 version. It may become obsolete in the future.
+## Then
 
-In this approach you must do the following steps:
-
-1. Create a dependency container. Three frameworks are supported:
-   - [Autofac](https://autofac.org/)
-   - [Ninject](http://www.ninject.org/)
-   - Microsoft Dependency Injection
-
-2. Register Commando into the dependency container, using the provided helper method.
-   - Here you provide the assembly containing your commands.
-3. Create an instance of the `Application` class.
-4. Run the `Application` instance.
-
-For more details, please refer to this page:
-
-- [How to Use - Dependency Injection Approach](how-to-use-di-approach.md)
+Write the commands: see [how to create a new command](how-to-create-new-command.md). The command line syntax is
+described in [syntax](syntax.md).

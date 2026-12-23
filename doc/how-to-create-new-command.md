@@ -1,121 +1,160 @@
 # How to create a new command?
 
-1. **Implement `ICommand`** - A Command must implement the `ICommand` interface.
-2. **Add a class attribute** - A class attribute may be used to add more configuration values.
-3. **Add command parameters** - Add properties which will be populated with the values provided by the user.
+A command is a class, and its parameters are properties. For each run, Commando creates the command through the
+dependency injection container, sets its parameters from the command line, and runs it. A command that returns a view
+model has it displayed by its views.
 
-The `Command` attribute is optional and may provide additional information and constraints about the command:
+## 1) Create the class
 
-- Command Name
-  - Case insensitive.
-  - If provided, the command will be executed only if the verb from the generic model matches this value.
-- Short Description
-  - This value is displayed by the help command.
+A command implements one of two interfaces:
 
-## 1) Create a class
-
-- Implement the `ICommand` interface.
-
-  ```c#
-internal class ReadCommand : ICommand
-{
-  	public Task Execute()
-  	{
-  		...
-  	}
-}
-  ```
-
-- It may be `internal`.
-
-## 2) Use a class attribute
-
-The a command attribute is optional, but, if provided, it allows to specify some information about the command. There are two attributes that can be used:
-
-- `NamedCommandAttribute`
-- `DefaultCommandAttribute`
-
-### The `NamedCommandAttribute`
-
-```c#
-[NamedCommand("read", Description = "Reads the content of the specified file.")]
-internal class ReadCommand : ICommand
-{
-	...
-}
-```
-
-Allows to specify the following information for the command:
-
-- `Name`
-  - This is the text used in the console by the user to execute the command.
-  - If no name is provided or the entire `CommandAttribute` is missing, than the name of the command is considered to be the name of the class. The trailing "Command" text from the name, if present, it is ignored. (Similar to ASP.NET)
-
-- `Description`
-  - This will be displayed to the user in the help.
-
-- `Order`
-  - This is the order in which will displayed by the help command.
-
-  - Default value: 0
-
-- `Enabled`
-  - If the command is disabled, it will not be executed and it will not be displayed by the help command.
-  - Default value: true
-
-
-### The `DefaultCommandAttribute`
-
-The command marked with this attribute, will be the one executed when no specific command name is provided.
-
-```c#
-[DefaultCommand(Order = 100, Description = "Default command to be executed when no command name is specified.")]
-internal class DefaultCommand : ICommand
-{
-	...
-}
-```
-
-It has all the properties provided by the `NamedCommandAttribute` except the `Name`
-
-## 3) Add Parameters
-
-When a property of the command class is marked with a parameter attribute, it will automatically be populated with the corresponding argument value provided by the user.
-
-There are two types of parameters:
-
-- `NamedParameterAttribute`
-- `AnonymousParameterAttribute`
-
-### The `NamedParameterAttribute`
+- `IConsoleCommand`, with `Task Execute()`;
+- `IConsoleCommand<TViewModel>`, with `Task<TViewModel> Execute()`, when it returns a view model for its views.
 
 ```c#
 [NamedCommand("read", Description = "Display the content of a text file.")]
-public class ReadFileCommand : ICommand
+internal class ReadFileCommand : IConsoleCommand<ReadFileViewModel>
 {
-    [NamedParameter("encoding", ShortName = 'e', IsOptional = true, Description = "Encoding to be used ...")]
+    private readonly IFileReader fileReader;
+
+    [AnonymousParameter(Order = 1, DisplayName = "file path", Description = "The path to the file that should be displayed.")]
+    public string FilePath { get; set; }
+
+    [NamedParameter("encoding", ShortName = 'e', IsMandatory = false, Description = "The text encoding to be used when reading the file.")]
     public Encoding Encoding { get; set; }
 
-	public Task Execute()
-	{
-		...
-	}
+    public ReadFileCommand(IFileReader fileReader)
+    {
+        this.fileReader = fileReader;
+    }
+
+    public Task<ReadFileViewModel> Execute()
+    {
+        ReadFileViewModel viewModel = new()
+        {
+            FilePath = FilePath,
+            Content = fileReader.Read(FilePath, Encoding)
+        };
+
+        return Task.FromResult(viewModel);
+    }
 }
 ```
 
-### The `AnonymousParameterAttribute`
+- The class may be `internal`. It must not be abstract.
+- It is found in the assemblies given to the setup, like `RegisterCommandsFrom(...)`.
+- The container creates it, so its constructor can take services, registered with `ConfigureServices`.
+
+## 2) Name the command
+
+A command attribute names the command and describes it.
+
+### `NamedCommand`
 
 ```c#
 [NamedCommand("read", Description = "Display the content of a text file.")]
-public class ReadFileCommand : ICommand
+```
+
+The command runs when the command line starts with its name: `app read notes.txt`. The name is compared the way the
+syntax compares names: case-sensitive with the POSIX syntax, the default, and case-insensitive with the Windows syntax.
+
+Several commands can have the same name. The one whose parameters match the arguments runs.
+
+### `AnonymousCommand`
+
+```c#
+[AnonymousCommand(Description = "Default command to be executed when no command name is specified.")]
+```
+
+An anonymous command has no name. It runs when the command line starts with an option (`app --text hello`) or with
+`--`. It also runs when it starts with a word that names no command: then the word is its first operand
+(`app notes.txt`), if it has an operand with `Order = 1`. A class with no command attribute is an anonymous command too.
+
+### The other settings
+
+- `Description`: shown by the `help` command.
+- `Enabled = false`: the command does not run, and the help does not show it.
+- `[CommandOrder(10)]`, a separate attribute: the position of the command in the help.
+
+## 3) Add the parameters
+
+A property with a parameter attribute is a parameter. Commando sets it before running the command.
+
+### `NamedParameter`: an option
+
+```c#
+[NamedParameter("encoding", ShortName = 'e', IsMandatory = false, Description = "The text encoding to be used when reading the file.")]
+public Encoding Encoding { get; set; }
+```
+
+With the POSIX syntax, the user writes `--encoding utf-8`, `--encoding=utf-8` or `-e utf-8`. With the Windows syntax,
+`/encoding:utf-8` or `/e:utf-8`. The short name is optional.
+
+### `AnonymousParameter`: an operand
+
+```c#
+[AnonymousParameter(Order = 1, DisplayName = "file path", Description = "The path to the file that should be displayed.")]
+public string FilePath { get; set; }
+```
+
+An operand is a value without a name. `Order` is its position among the operands, starting at 1. `DisplayName` names
+it in the help and in the error messages.
+
+### Mandatory or optional
+
+A parameter is mandatory unless it sets `IsMandatory = false`. A mandatory parameter that is missing is a usage error:
+the command does not run. `IsOptional` is obsolete, replaced by `IsMandatory`.
+
+### The values
+
+The value typed by the user is converted to the type of the property, in the current culture:
+
+- the types that have a `TypeConverter`, like `string`, the numbers, `char`, `DateTime` and the enums;
+- `Encoding`, by its name, like `utf-8`;
+- `bool` and `bool?`: a flag. `--force` alone sets it to `true`, and `--force=false` sets it to `false`. A flag never
+  takes the next argument as its value;
+- `List<string>` and `List<int>`: the option can be given several times, and a value can hold several items separated
+  by `,` or `;`. `-n a --name b,c` gives `a`, `b` and `c`.
+
+A value that cannot be converted is a usage error. An argument that matches no parameter is reported as a warning, and
+the command still runs. [Syntax](syntax.md) gives all the rules.
+
+## 4) Display the result
+
+A command that implements `IConsoleCommand<TViewModel>` returns a view model, a plain class with the data to display:
+
+```c#
+internal class ReadFileViewModel
 {
-    [AnonymousParameter(Order = 1, Description = "The path to the file that should be displayed.")]
     public string FilePath { get; set; }
-    
-	public Task Execute()
-	{
-		...
-	}
+
+    public string Content { get; set; }
 }
 ```
 
+Every view of that view model displays it. A view implements `IView<TViewModel>`, or extends `ViewBase<TViewModel>`,
+which adds helpers for writing to the console, like `WriteTitle`, `WriteValue`, `WriteInfo`, `WriteWarning` and
+`WriteError`:
+
+```c#
+internal class ReadFileView : ViewBase<ReadFileViewModel>
+{
+    public override void Display(ReadFileViewModel viewModel)
+    {
+        WriteTitle("Reading a text file");
+        WriteValue("File", viewModel.FilePath);
+        WriteValueBelowName("Content", viewModel.Content);
+    }
+}
+```
+
+- The views are found in the same assemblies as the commands, and created by the container.
+- A view displays only its exact view model type, not a derived one.
+- For a command that implements `IConsoleCommand`, the command itself is the view model: an `IView<ReadFileCommand>`
+  displays it.
+
+## 5) The exit code
+
+A command that succeeds ends the run with exit code 0, unless it sets `Environment.ExitCode`. An exception thrown by
+the command ends it with exit code 1, and a usage error with exit code 2. The handlers set by `HandleExceptions` and
+`HandleUsageErrors` can choose other codes.

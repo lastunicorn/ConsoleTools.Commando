@@ -1,46 +1,102 @@
-# How to use? (Builder Approach)
+# How to use the builder?
 
-Commando offers support for three dependency injection frameworks:
+## Step 1 - Reference the setup package
 
-- [Autofac](https://autofac.org/)
-- [Ninject](http://www.ninject.org/)
-- Microsoft Dependency Injection
+Reference the setup package of your dependency injection container. It brings in `ConsoleTools.Commando`.
 
-## Step 1 - Include the nuget package
+- `ConsoleTools.Commando.Setup.Autofac`
+- `ConsoleTools.Commando.Setup.Microsoft`
+- `ConsoleTools.Commando.Setup.Ninject`
 
-Reference the nuget package corresponding to the dependency injection framework that you want to use.
+## Step 2 - Build and run the application
 
-- `ConsoleTools.Commando.Builder.Autofac`
-- `ConsoleTools.Commando.Builder.Ninject`
-- `ConsoleTools.Commando.Builder.Microsoft`
-
-## Step 2 - Build and run the `Application`.
-
-In the `Main` method, use an `ApplicationBuilder`:
-
-```csharp
-Application application = ApplicationBuilder.Create()
-    .RegisterCommandsFrom(typeof(DummyCommand).Assembly) // Provide here the assembly containing your commands.
-    .Build();
-
-return await application.RunAsync(args);
-```
-
-## Step 3 - Create your commands.
+In the `Main` method, use the `ApplicationBuilder` of the package, and return the exit code of the run:
 
 ```c#
-[NamedCommand("read", Description = "Display the content of a text file.")]
-internal class ReadCommand : ICommand
+internal static class Program
 {
-    [NamedParameter("file", ShortName = 'f', Description = "The full path of the file.")]
-    public string FilePath { get; set; }
-    
-	public Task Execute()
-	{
-		...
-	}
+    public static async Task<int> Main(string[] args)
+    {
+        return await ApplicationBuilder.Create()
+            .RegisterCommandsFrom(typeof(ReadCommand).Assembly) // The assembly containing your commands.
+            .RunAsync(args);
+    }
 }
 ```
 
+`RunAsync` builds the application, then runs it. `Build()` returns the `Application` instead, for an application
+that runs it itself: `return await application.RunAsync(args);`.
 
+The builder registers the built-in commands, like `help`, by itself. The other ways to find the commands are
+`RegisterCommandsFromAssemblyContaining(type)`, `RegisterCommandsFromCurrentAssembly()`,
+`RegisterCommandsFromEntryAssembly()`, and `RegisterCommandsFrom` with several assemblies or with a function that
+returns them. Each one registers the commands and the views found in the assemblies.
 
+## Step 3 - Write the commands
+
+```c#
+[NamedCommand("read", Description = "Display the content of a text file.")]
+internal class ReadCommand : IConsoleCommand
+{
+    [NamedParameter("file", ShortName = 'f', Description = "The full path of the file.")]
+    public string FilePath { get; set; }
+
+    public Task Execute()
+    {
+        ...
+    }
+}
+```
+
+See [how to create a new command](how-to-create-new-command.md).
+
+## Options
+
+### The services of the application
+
+`ConfigureServices` registers the services that the commands and the views depend on. It takes the container of the
+package: a `ContainerBuilder` (Autofac), an `IServiceCollection` (Microsoft) or an `IKernel` (Ninject). With Microsoft
+Dependency Injection:
+
+```c#
+return await ApplicationBuilder.Create()
+    .RegisterCommandsFrom(typeof(ReadCommand).Assembly)
+    .ConfigureServices(x => x.AddTransient<IFileReader, FileReader>())
+    .RunAsync(args);
+```
+
+The action runs when the application is built, after the Commando services are registered. A service that it
+registers replaces the Commando one. With Ninject, two bindings of the same service make resolving it fail, so
+replace a Commando service with `kernel.Rebind`.
+
+### The syntax
+
+The application uses the POSIX syntax by default: `--file notes.txt`, `-f notes.txt`. `UseSyntax` chooses another one,
+with its options:
+
+```c#
+.UseSyntax(new WindowsSyntax()) // app read /file:notes.txt
+.UseSyntax(new WindowsSyntax(new WindowsSyntaxOptions { AcceptPosixForms = true })) // --file too
+.UseSyntax(new PosixSyntax(new PosixSyntaxOptions { IgnoreCase = true }))
+```
+
+`UseSyntax<TSyntax>()` lets the container create the syntax, for one that has dependencies. The syntaxes are in the
+`DustInTheWind.ConsoleTools.Commando.Syntax` namespace. See [syntax](syntax.md).
+
+### The errors
+
+A mistake on the command line, like an unknown command, a missing parameter or an invalid value, is a usage error. It
+is written to stderr, followed by a hint to the help command, and the run exits with code 2. `HandleUsageErrors`
+reports it in the application's own words, or chooses another exit code:
+
+```c#
+.HandleUsageErrors((sender, e) =>
+{
+    Console.Error.WriteLine(e.Exception.Message);
+    e.IsHandled = true;
+})
+```
+
+Any other failure, like an exception thrown by a command, is written to the console, and the run exits with code 1.
+`HandleExceptions` reports it instead, and sets `IsHandled` and `ExitCode` the same way. With `RunAsync`, it also
+receives a failure while building the application, like a service registered by `ConfigureServices` that throws.
