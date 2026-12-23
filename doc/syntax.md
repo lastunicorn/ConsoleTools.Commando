@@ -107,7 +107,11 @@ The binding is the same for every syntax.
 - An unknown option is unused. When it has no inline value, it takes the word after it, which is unused too, rather than giving that word to an operand it was not meant for.
 - An unknown letter in a group of short options is unused, written alone, like `-x`. When it is the last letter and has no inline value, it takes the word after it too.
 - The operands left over are unused.
-- The unused arguments are reported as typed, in their order: `Unknown argument: --vlaue`.
+- The unused arguments are reported as typed, in their order. What the application does with them depends on its `UnknownArgumentHandling`, set on the builder with `HandleUnknownArguments`:
+  - `Warn`, the default: a warning for each one, like `Unknown argument: --vlaue`, and the command runs.
+  - `Error`: a usage error, and the command does not run: `Unknown arguments: --vlaue, 2. Did you mean --value?`
+  - `Ignore`: nothing, and the command runs.
+- The suggestion is the option of the command whose name is the closest to an unknown option: at most two edits away (a letter added, removed or replaced, or two letters swapped), ignoring case, and with less than half of the typed name changed. It is given for the first unknown option that has one. A short option, a single letter, has no suggestion.
 
 ### Help option
 

@@ -43,6 +43,12 @@ public class ApplicationBuilder_HavingDefaultSetup_Tests
 	}
 
 	[Fact]
+	public void WhenBuilt_ThenTheUnknownArgumentsAreWarnings()
+	{
+		application.UnknownArgumentHandling.Should().Be(UnknownArgumentHandling.Warn);
+	}
+
+	[Fact]
 	public void WhenBuilt_ThenTheMetadataIsFrozen()
 	{
 		MetadataContext metadataContext = GetMetadataContext();

@@ -31,6 +31,12 @@ internal class TokenBinding
 	public IReadOnlyList<string> UnusedArguments { get; private set; } = [];
 
 	/// <summary>
+	/// The option of the command closest to the first unknown option that has one close enough, written as the user
+	/// types it, or <c>null</c>.
+	/// </summary>
+	public string Suggestion { get; private set; }
+
+	/// <summary>
 	/// The usage error that stops the tokens from being bound to the command, or <c>null</c> when there is none.
 	/// </summary>
 	public CommandUsageException Error { get; private set; }
@@ -105,6 +111,7 @@ internal class TokenBinding
 			}
 
 			AddUnused(optionToken, optionToken.RawText);
+			Suggestion ??= OptionNameSuggestion.Find(optionToken.Name, optionToken.Form, parameters, cliSyntax);
 
 			return optionToken.InlineValue == null
 				? SkipValueOfUnknownOption(tokenIndex)

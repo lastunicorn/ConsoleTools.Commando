@@ -83,6 +83,21 @@ with its options:
 `UseSyntax<TSyntax>()` lets the container create the syntax, for one that has dependencies. The syntaxes are in the
 `DustInTheWind.ConsoleTools.Commando.Syntax` namespace. See [syntax](syntax.md).
 
+### The unknown arguments
+
+An argument that no parameter of the command uses, like a misspelled option, is reported as a warning by default, and
+the command still runs with the other arguments. `HandleUnknownArguments` chooses otherwise:
+
+```c#
+.HandleUnknownArguments(UnknownArgumentHandling.Error)
+```
+
+- `UnknownArgumentHandling.Warn`, the default: a warning for each one, `Unknown argument: --vlaue`, and the command
+  runs.
+- `UnknownArgumentHandling.Error`: a usage error, an `UnknownArgumentException`, and the command does not run. It
+  suggests the option that was probably meant: `Unknown arguments: --vlaue, 2. Did you mean --value?`
+- `UnknownArgumentHandling.Ignore`: nothing is reported, and the command runs.
+
 ### The errors
 
 A mistake on the command line, like an unknown command, a missing parameter or an invalid value, is a usage error. It

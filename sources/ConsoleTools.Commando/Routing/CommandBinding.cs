@@ -34,11 +34,19 @@ public class CommandBinding
 	/// </summary>
 	public IReadOnlyList<string> UnusedArguments { get; }
 
-	internal CommandBinding(CommandMetadata command, string commandName, IReadOnlyDictionary<ParameterMetadata, IReadOnlyList<string>> values, IReadOnlyList<string> unusedArguments)
+	/// <summary>
+	/// Gets the option that the user probably meant when typing an unknown one, written as the user types it, like
+	/// <c>--value</c> for <c>--vlaue</c>, or <c>null</c> when no option of the command has a name close enough. It
+	/// is the suggestion for the first unknown option that has one.
+	/// </summary>
+	public string Suggestion { get; }
+
+	internal CommandBinding(CommandMetadata command, string commandName, IReadOnlyDictionary<ParameterMetadata, IReadOnlyList<string>> values, IReadOnlyList<string> unusedArguments, string suggestion)
 	{
 		Command = command ?? throw new ArgumentNullException(nameof(command));
 		CommandName = commandName;
 		Values = values ?? throw new ArgumentNullException(nameof(values));
 		UnusedArguments = unusedArguments ?? throw new ArgumentNullException(nameof(unusedArguments));
+		Suggestion = suggestion;
 	}
 }

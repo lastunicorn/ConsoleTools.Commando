@@ -71,7 +71,8 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
      - the `Command` (the help command when the help is asked for);
      - the `CommandName` as typed (the help command's name when the help option sends the run there, `null` for an anonymous command or an empty command line);
      - the `Values` of each bound parameter, as typed, keyed by the `ParameterMetadata` objects of the command (a flag given without a value has a `null` value);
-     - the `UnusedArguments`.
+     - the `UnusedArguments`;
+     - the `Suggestion`: the option closest to the first unknown option that has one, written by the syntax (`--value` for `--vlaue`), or `null`.
    - The internal `Analysis/` classes do the work: `RequestAnalysis` picks the candidates, then `CommandsAnalysis` matches each one against the tokens. `CommandMatch.CreateBinding` makes the binding of the winner.
    - Candidates:
      - An empty command line is routed to `Commands.GetHelpCommand()`, the `[HelpCommand]` (a frozen context has at most one), when it is enabled. Otherwise the candidates are the anonymous commands, as for a line that starts with an option.
@@ -84,7 +85,7 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
      - in a `ShortOptionsToken`, a letter that takes a value takes the rest of the argument (`GetTextAfter`), and the last letter takes the inline value or the next token;
      - a list (`IsList`) collects every occurrence. A scalar given again with another value throws `OptionRepeatedException`;
      - the words and literals left are the operands. Anonymous parameters take them by 1-based `Order`, so a used operand keeps its slot;
-     - an unknown option takes the word after it, and both go to `UnusedArguments`, as typed, in command-line order;
+     - an unknown option takes the word after it, and both go to `UnusedArguments`, as typed, in command-line order. For an unknown `OptionToken` with a `Long` or `Any` form, `OptionNameSuggestion` looks for the closest name of the command: at most 2 edits (a letter added, removed or replaced, or two letters swapped, ignoring case), on less than half of the typed name. A tie goes to the parameter declared first;
      - the help option (`Analysis/HelpOption`) acts as a flag of every command that declares no parameter with its name or short name. Binding it sets `IsHelpRequested` and stops the binding, so the rest of the line is not checked. `HelpOption.Create` returns `null`, turning it off, when the syntax has none or no enabled help command is loaded.
    - Resolution order:
      1. exactly one full match wins, several full matches throw `MultipleCommandsMatchException`;
@@ -94,7 +95,11 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
      5. no candidate throws `UnknownCommandException`.
    - `CommandResolver` turns the `RequestMatchType` of the analysis into the binding or into these exceptions.
    - These are usage errors: they derive from `CommandUsageException`, whose `CommandName` is the name typed on the command line (`RequestAnalysis.CommandName`). The help command's `CommandNotFoundException` (`app help nosuch`) is one too. They name the parameters through the syntax: `--value`, or the display name of an operand.
-4. **Execution (`Routing/CommandExecutor`)**: `Application.RunAsync` tokenizes the args, resolves them, writes a yellow `Unknown argument: --vlaue` line for each of the `UnusedArguments` (the command still runs), then calls `CommandExecutor.ExecuteAsync(CommandBinding)`.
+4. **Execution (`Routing/CommandExecutor`)**: `Application.RunAsync` tokenizes the args, resolves them, and handles the `UnusedArguments` as `Application.UnknownArgumentHandling` says, before the command is created, then calls `CommandExecutor.ExecuteAsync(CommandBinding)`.
+   - `UnknownArgumentHandling.Warn`, the default: a yellow `Unknown argument: --vlaue` line on stdout for each one, and the command runs.
+   - `Error`: an `UnknownArgumentException` (`Arguments`, `Suggestion`), a usage error: `Unknown arguments: --vlaue, 2. Did you mean --value?`. The command is not created.
+   - `Ignore`: nothing, and the command runs.
+   - The builder sets it with `HandleUnknownArguments`. The setter, and the builder method, throw `ArgumentOutOfRangeException` for an undefined value.
    - The executor creates the command and its views through `ICommandFactory` (`Create` and `CreateView`), which resolves them from the DI container. It throws `InvalidOperationException` when the factory returns `null` or an object of another type.
    - It converts the values of each bound parameter with `Conversion/ValueConverter.Convert(ParameterMetadata, values)`. That converts each string with a `TypeConverter`, with special handling for `Encoding` and lists, and gives `true` to a flag given without a value. Any conversion failure throws `InvalidParameterValueException` with no command name, and the executor adds the command name and the formatted parameter name to it.
    - It sets the property with `BindingFlags.DoNotWrapExceptions`, so the exception of a setter arrives as it was thrown.
@@ -126,8 +131,8 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
 
 The core holds the setup, in `Setup/` (namespace `DustInTheWind.ConsoleTools.Commando.Setup`):
 
-- `ApplicationBuilderBase<TBuilder>`: everything an application builder does, written once. It loads the built-in commands, then `RegisterCommandsFrom...`, `UseSyntax`, `HandleExceptions` and `HandleUsageErrors` collect the settings.
-  - `Build()` freezes the metadata, makes the list of `ServiceRegistration`, and calls the abstract `BuildContainer(registrations)`. That registers them in the container, builds it, and returns a `Func<Type, object>` that resolves a service. `Build` resolves the `Application` through it and attaches the handlers. A second `Build` throws `InvalidOperationException`.
+- `ApplicationBuilderBase<TBuilder>`: everything an application builder does, written once. It loads the built-in commands, then `RegisterCommandsFrom...`, `UseSyntax`, `HandleExceptions`, `HandleUsageErrors` and `HandleUnknownArguments` collect the settings.
+  - `Build()` freezes the metadata, makes the list of `ServiceRegistration`, and calls the abstract `BuildContainer(registrations)`. That registers them in the container, builds it, and returns a `Func<Type, object>` that resolves a service. `Build` resolves the `Application` through it, attaches the handlers and sets its `UnknownArgumentHandling`. A second `Build` throws `InvalidOperationException`.
   - `RunAsync(args)` builds and runs. A failure while building reaches the `HandleExceptions` handler, with the builder as the sender, and exits with code 1.
 - `ServiceRegistration`: a `ServiceType`, a `Lifetime` (`RegistrationLifetime.Transient` or `Singleton`), and exactly one of `ImplementationType`, `Instance` or `Factory`. A `Factory` receives the container's resolve function, which it may keep, so the adapter must pass one that stays valid after the call.
 - `CommandoServices.CreateRegistrations`: the list itself. Its public overload (a syntax type and the assemblies) serves the legacy setups. The list holds the syntax, the `MetadataContext` instance, the `Application` and the `ValueConverter` (singletons), and `CommandResolver`, `CommandExecutor`, `EnhancedConsole`, each command and each view (transient). It also holds `ICommandFactory` (a factory of the internal `ContainerCommandFactory`, which resolves the commands and views through the container).
@@ -146,7 +151,7 @@ A new builder setting goes in the base class, with no change in the adapters. On
   - Syntax tests (`Tests/Syntax/PosixSyntaxTests`, `Tests/Syntax/WindowsSyntaxTests`) are named `PosixSyntax_Having<Scenario>_Tests` or `WindowsSyntax_Having<Scenario>_Tests`. They tokenize the args, in the constructor or in a `[Theory]`, and compare the tokens, which are records, with `Should().Equal(...)`. The tests are named `WhenTokenized_Then<Expectation>`.
   - Metadata tests are named `MetadataContext_Having<Scenario>_Tests`, `CommandMetadata_Having<Scenario>_Tests` or `ViewMetadata_Having<Scenario>_Tests`. The constructor builds the metadata of private nested classes, and freezes it, catching the `CommandDeclarationException` when the scenario expects one. The tests are named `WhenFrozen_Then<Expectation>`, or `WhenInspected_Then<Expectation>` for a `ViewMetadata`.
   - Resolver tests are named `CommandResolver_Having<Scenario>_Tests`:
-    - The constructor builds a `MetadataContext` by hand, adding `CommandMetadata` for private nested command classes (and a private nested `[HelpCommand("help")]` class for the help scenarios), tokenizes the args with a `PosixSyntax` (or a `WindowsSyntax`), and calls `CommandResolver.Resolve`. A scenario that expects a usage error catches it there, and asserts on it.
+    - The constructor builds a `MetadataContext` by hand, adding `CommandMetadata` for private nested command classes (and a private nested `[HelpCommand("help")]` class for the help scenarios), tokenizes the args with a `PosixSyntax` (or a `WindowsSyntax`), and calls `CommandResolver.Resolve`. A scenario that expects a usage error catches it there, and asserts on it. A scenario tried with several command lines, like the suggestions for misspelled options, resolves in a `[Theory]` through a private `Resolve(args)` method instead.
     - They assert on the `CommandBinding`: `Command.Type`, the values as typed, read with `GetOptionValues(name)` and `GetOperandValues(order)` from `CommandBindingExtensions`, and the `UnusedArguments`. A parameter that is not bound has `null` values, and a flag given without a value has a single `null` value.
     - Tests are named `WhenResolved_Then<Expectation>`.
   - Executor tests are named `CommandExecutor_Having<Scenario>_Tests`:

@@ -5,8 +5,9 @@ registers Commando in it: the Commando services, the built-in commands, like `he
 the given assemblies. The application then resolves the `Application` from the container and runs it.
 
 [The builder](how-to-use-builder-approach.md) is the recommended setup: it also reports a failure while building the
-container, and offers `UseSyntax`, `HandleExceptions` and `HandleUsageErrors`. With your own container, subscribe to
-the `Application.UnhandledApplicationException` and `Application.UsageError` events instead.
+container, and offers `UseSyntax`, `HandleExceptions`, `HandleUsageErrors` and `HandleUnknownArguments`. With your own
+container, subscribe to the `Application.UnhandledApplicationException` and `Application.UsageError` events instead, and
+set `Application.UnknownArgumentHandling`.
 
 ## With Autofac
 

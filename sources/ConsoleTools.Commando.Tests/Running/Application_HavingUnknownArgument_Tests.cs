@@ -8,7 +8,7 @@ using FluentAssertions;
 namespace DustInTheWind.ConsoleTools.Commando.Tests.Running;
 
 /// <summary>
-/// An argument that no parameter uses is reported as a warning, and the command still runs.
+/// By default, an argument that no parameter uses is reported as a warning, and the command still runs.
 /// </summary>
 [Collection(nameof(ProcessStateCollection))]
 public class Application_HavingUnknownArgument_Tests : IAsyncLifetime

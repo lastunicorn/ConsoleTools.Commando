@@ -14,11 +14,27 @@ public class Application
 	private readonly CommandResolver commandResolver;
 	private readonly CommandExecutor commandExecutor;
 	private readonly MetadataContext metadataContext;
+	private UnknownArgumentHandling unknownArgumentHandling = UnknownArgumentHandling.Warn;
 
 	/// <summary>
 	/// The name of the application, as typed on the command line. It defaults to the name of the entry assembly.
 	/// </summary>
 	public string Name { get; set; }
+
+	/// <summary>
+	/// What the application does with the arguments that no parameter of the command uses, like a misspelled option:
+	/// write a warning for each one and run the command (<see cref="Commando.UnknownArgumentHandling.Warn"/>, the
+	/// default), report a usage error without running the command (<see cref="Commando.UnknownArgumentHandling.Error"/>),
+	/// or ignore them (<see cref="Commando.UnknownArgumentHandling.Ignore"/>).
+	/// </summary>
+	/// <exception cref="ArgumentOutOfRangeException">The value is not one of the values of <see cref="Commando.UnknownArgumentHandling"/>.</exception>
+	public UnknownArgumentHandling UnknownArgumentHandling
+	{
+		get => unknownArgumentHandling;
+		set => unknownArgumentHandling = Enum.IsDefined(value)
+			? value
+			: throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown way of handling the unknown arguments.");
+	}
 
 	/// <summary>
 	/// Raised when a run starts.
@@ -82,7 +98,7 @@ public class Application
 			TokenizedCommandLine commandLine = cliSyntax.Tokenize(args);
 			CommandBinding commandBinding = commandResolver.Resolve(commandLine);
 
-			WriteUnusedArguments(commandBinding);
+			HandleUnusedArguments(commandBinding);
 			await commandExecutor.ExecuteAsync(commandBinding);
 
 			return Environment.ExitCode;
@@ -121,9 +137,32 @@ public class Application
 	}
 
 	/// <summary>
-	/// The arguments that no parameter of the command uses are reported as warnings, before the command is created,
-	/// and the command still runs.
+	/// The arguments that no parameter of the command uses are handled before the command is created, as
+	/// <see cref="UnknownArgumentHandling"/> says.
 	/// </summary>
+	/// <exception cref="UnknownArgumentException">There are such arguments, and they are handled as an error.</exception>
+	private void HandleUnusedArguments(CommandBinding commandBinding)
+	{
+		if (commandBinding.UnusedArguments.Count == 0)
+			return;
+
+		switch (UnknownArgumentHandling)
+		{
+			case UnknownArgumentHandling.Warn:
+				WriteUnusedArguments(commandBinding);
+				break;
+
+			case UnknownArgumentHandling.Error:
+				throw new UnknownArgumentException(commandBinding.CommandName, commandBinding.UnusedArguments, commandBinding.Suggestion);
+
+			case UnknownArgumentHandling.Ignore:
+				break;
+
+			default:
+				throw new ArgumentOutOfRangeException();
+		}
+	}
+
 	private static void WriteUnusedArguments(CommandBinding commandBinding)
 	{
 		foreach (string unusedArgument in commandBinding.UnusedArguments)

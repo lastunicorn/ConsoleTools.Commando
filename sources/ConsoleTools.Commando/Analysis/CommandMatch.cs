@@ -79,6 +79,6 @@ internal class CommandMatch
 		Dictionary<ParameterMetadata, IReadOnlyList<string>> values = tokenBinding.Values
 			.ToDictionary(x => x.Key, x => (IReadOnlyList<string>)x.Value.AsReadOnly());
 
-		return new CommandBinding(Command, commandName, values, UnusedArguments);
+		return new CommandBinding(Command, commandName, values, UnusedArguments, tokenBinding.Suggestion);
 	}
 }

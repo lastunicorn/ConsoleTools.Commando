@@ -79,7 +79,8 @@ to the help command instead.
 
 `Routing/CommandExecutor`, and `Conversion/ValueConverter`.
 
-`Application` reports the unused arguments of the binding as warnings, then hands the binding to the
+`Application` handles the unused arguments of the binding, as its `UnknownArgumentHandling` says: a warning for each
+one (the default), a usage error that suggests the closest option, or nothing. Then it hands the binding to the
 `CommandExecutor`. The executor creates the chosen command through `ICommandFactory`, which resolves it from the
 container with its dependencies. The `ValueConverter` converts each value to the type of its property, and the executor
 sets it. Then the executor runs the command.

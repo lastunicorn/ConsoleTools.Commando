@@ -48,6 +48,7 @@ To use another container, reference `ConsoleTools.Commando` directly and write t
 - **Replaceable syntax** - the syntax only splits the command line into tokens, behind the `ICliSyntax` interface. The core package has both syntaxes, in the `DustInTheWind.ConsoleTools.Commando.Syntax` namespace: `PosixSyntax`, the default, and `WindowsSyntax` (`/name:value`, case-insensitive names), for applications that run only on Windows. The help and the error messages write the names the way the chosen syntax does.
 - **Application events** - `Starting`, `Ended`, `UsageError` and `UnhandledApplicationException`. The builder sets the handlers of the last two with `HandleUsageErrors` and `HandleExceptions`.
 - **Usage errors** - a mistake on the command line, like an unknown command, a missing parameter or an invalid value, is written to stderr with a hint to the help command, and exits with code 2. The `UsageError` event lets the application report it in its own words.
+- **Unknown arguments** - an argument that no parameter uses is a warning by default, and the command runs. `HandleUnknownArguments(UnknownArgumentHandling.Error)` makes it a usage error that suggests the closest option: `Unknown argument: --vlaue. Did you mean --value?`
 - **Exit code** - any other failure exits with code 1, or the code chosen by the `UnhandledApplicationException` handler. `RunAsync` returns it.
 
 ## Quick Start

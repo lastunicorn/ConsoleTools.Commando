@@ -19,6 +19,7 @@ public abstract class ApplicationBuilderBase<TBuilder>
 	private ServiceRegistration syntaxRegistration;
 	private EventHandler<UnhandledApplicationExceptionEventArgs> unhandledExceptionHandler;
 	private EventHandler<UsageErrorEventArgs> usageErrorHandler;
+	private UnknownArgumentHandling unknownArgumentHandling = UnknownArgumentHandling.Warn;
 	private bool isBuilt;
 
 	/// <summary>
@@ -173,6 +174,23 @@ public abstract class ApplicationBuilderBase<TBuilder>
 	}
 
 	/// <summary>
+	/// Sets what the application does with the arguments that no parameter of the command uses, like a misspelled
+	/// option: write a warning for each one and run the command (<see cref="UnknownArgumentHandling.Warn"/>, the
+	/// default), report a usage error that suggests the closest option and not run the command
+	/// (<see cref="UnknownArgumentHandling.Error"/>), or ignore them (<see cref="UnknownArgumentHandling.Ignore"/>).
+	/// </summary>
+	/// <exception cref="ArgumentOutOfRangeException"><paramref name="handling"/> is not one of the values of <see cref="UnknownArgumentHandling"/>.</exception>
+	public TBuilder HandleUnknownArguments(UnknownArgumentHandling handling)
+	{
+		if (!Enum.IsDefined(handling))
+			throw new ArgumentOutOfRangeException(nameof(handling), handling, "Unknown way of handling the unknown arguments.");
+
+		unknownArgumentHandling = handling;
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
 	/// Builds the application and runs it. A failure while building it, like an exception thrown by a service of the
 	/// application, ends the run as an exception thrown by a command does: it reaches the handler set by
 	/// <see cref="HandleExceptions"/>, and the run exits with code 1.
@@ -197,7 +215,7 @@ public abstract class ApplicationBuilderBase<TBuilder>
 
 	/// <summary>
 	/// Builds the dependency injection container and returns the <see cref="Application"/> created by it, with the
-	/// handlers attached. No more commands can be registered after this call, and a builder builds a single
+	/// handlers attached and the settings applied. No more commands can be registered after this call, and a builder builds a single
 	/// application.
 	/// </summary>
 	/// <exception cref="InvalidOperationException">The application was already built.</exception>
@@ -223,6 +241,8 @@ public abstract class ApplicationBuilderBase<TBuilder>
 
 		if (usageErrorHandler != null)
 			application.UsageError += usageErrorHandler;
+
+		application.UnknownArgumentHandling = unknownArgumentHandling;
 
 		return application;
 	}

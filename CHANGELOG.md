@@ -38,6 +38,12 @@
   error.", which was also the message written in Release builds.
 - [bugfix] A command that returns null as its view model displays nothing, instead of failing with a
   NullReferenceException.
+- [new] HandleUnknownArguments on the builder, or Application.UnknownArgumentHandling, chooses what
+  to do with the arguments that no parameter of the command uses: Warn, the default, writes a
+  warning for each one and runs the command, as before. Error makes them a usage error, an
+  UnknownArgumentException, and the command does not run. It suggests the option that was probably
+  meant: `Unknown argument: --vlaue. Did you mean --value?`. Ignore runs the command and reports
+  nothing. CommandBinding.Suggestion gives the same suggestion to the users of CommandResolver.
 
 ## v3.0.0-alpha.4
 

@@ -54,7 +54,7 @@ internal static class ServiceCollectionExtensions
 ## The application builder
 
 Derive the builder from `ApplicationBuilderBase<TBuilder>`, which provides `RegisterCommandsFrom...`, `UseSyntax`,
-`HandleExceptions`, `HandleUsageErrors`, `Build` and `RunAsync`. Implement `BuildContainer`: register the services,
+`HandleExceptions`, `HandleUsageErrors`, `HandleUnknownArguments`, `Build` and `RunAsync`. Implement `BuildContainer`: register the services,
 build the container, and return a function that resolves a service from it. Commando resolves the `Application`
 through it, and keeps it to create the commands and the views.
 

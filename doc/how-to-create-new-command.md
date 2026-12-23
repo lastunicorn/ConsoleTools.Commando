@@ -129,7 +129,8 @@ The value typed by the user is converted to the type of the property, in the cur
   by `,` or `;`. `-n a --name b,c` gives `a`, `b` and `c`.
 
 A value that cannot be converted is a usage error. An argument that matches no parameter is reported as a warning, and
-the command still runs. [Syntax](syntax.md) gives all the rules.
+the command still runs, unless the application handles the unknown arguments as an error, with
+`HandleUnknownArguments(UnknownArgumentHandling.Error)`. [Syntax](syntax.md) gives all the rules.
 
 ### Mistakes found when the application is built
 
