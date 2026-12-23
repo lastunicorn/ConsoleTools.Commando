@@ -38,7 +38,9 @@ Folder `Setup/`.
   `ServiceRegistration` objects: the syntax, the metadata, the `Application`, the resolver, the value converter, the
   console output, the executor, the command factory, and each command and view.
 - `ApplicationBuilderBase<TBuilder>` collects the settings (the assemblies, the syntax, the error handlers). It
-  hands the list to the container of a setup package, and resolves the `Application` from it.
+  hands the list to the container of a setup package, and resolves the `Application` from it. It owns the container,
+  which the setup package returns as a `BuiltContainer`: its `RunAsync` disposes it when the run ends, and disposing
+  the builder does it after `Build()`.
 
 ### 1) Syntax
 

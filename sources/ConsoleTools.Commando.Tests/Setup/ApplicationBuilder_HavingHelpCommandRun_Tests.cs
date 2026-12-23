@@ -11,13 +11,14 @@ namespace DustInTheWind.ConsoleTools.Commando.Tests.Setup;
 public class ApplicationBuilder_HavingHelpCommandRun_Tests : IAsyncLifetime
 {
 	private readonly StringWriter outputWriter = new();
+	private ApplicationBuilderStub applicationBuilder;
 	private int exitCode;
 
 	public async ValueTask InitializeAsync()
 	{
 		Environment.ExitCode = 0;
 
-		ApplicationBuilderStub applicationBuilder = new ApplicationBuilderStub()
+		applicationBuilder = new ApplicationBuilderStub()
 			.UseConsoleOutput(new TextWriterConsoleOutput(outputWriter, TextWriter.Null));
 
 		string[] args = { "help" };
@@ -46,5 +47,19 @@ public class ApplicationBuilder_HavingHelpCommandRun_Tests : IAsyncLifetime
 	public void WhenRun_ThenTheInvariantParsingCultureIsNotMentioned()
 	{
 		outputWriter.ToString().Should().NotContain("Culture");
+	}
+
+	[Fact]
+	public void WhenRun_ThenTheContainerIsDisposedOnce()
+	{
+		applicationBuilder.Container.DisposeCount.Should().Be(1);
+	}
+
+	[Fact]
+	public async Task WhenDisposedAfterTheRun_ThenTheContainerIsDisposedOnce()
+	{
+		await applicationBuilder.DisposeAsync();
+
+		applicationBuilder.Container.DisposeCount.Should().Be(1);
 	}
 }

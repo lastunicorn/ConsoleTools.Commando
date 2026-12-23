@@ -6,6 +6,7 @@ namespace DustInTheWind.ConsoleTools.Commando.Tests.Setup;
 [Collection(nameof(ProcessStateCollection))]
 public class ApplicationBuilder_HavingExceptionHandler_Tests : IAsyncLifetime
 {
+	private ApplicationBuilderStub applicationBuilder;
 	private int exitCode;
 	private object handlerSender;
 	private UnhandledApplicationExceptionEventArgs unhandledExceptionEventArgs;
@@ -14,7 +15,7 @@ public class ApplicationBuilder_HavingExceptionHandler_Tests : IAsyncLifetime
 	{
 		Environment.ExitCode = 0;
 
-		ApplicationBuilderStub applicationBuilder = new ApplicationBuilderStub { FailsToCreate = x => x.Name == "HelpCommand" }
+		applicationBuilder = new ApplicationBuilderStub { FailsToCreate = x => x.Name == "HelpCommand" }
 			.HandleExceptions((sender, e) =>
 			{
 				handlerSender = sender;
@@ -48,5 +49,11 @@ public class ApplicationBuilder_HavingExceptionHandler_Tests : IAsyncLifetime
 	public void WhenRun_ThenTheReturnedExitCodeIs1()
 	{
 		exitCode.Should().Be(1);
+	}
+
+	[Fact]
+	public void WhenRun_ThenTheContainerIsDisposedOnce()
+	{
+		applicationBuilder.Container.DisposeCount.Should().Be(1);
 	}
 }

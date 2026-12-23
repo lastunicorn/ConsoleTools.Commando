@@ -8,6 +8,7 @@ namespace DustInTheWind.ConsoleTools.Commando.Tests.Setup;
 public class ApplicationBuilder_HavingUsageErrorHandler_Tests : IAsyncLifetime
 {
 	private readonly StringWriter errorWriter = new();
+	private ApplicationBuilderStub applicationBuilder;
 	private int exitCode;
 	private UsageErrorEventArgs usageErrorEventArgs;
 
@@ -15,7 +16,7 @@ public class ApplicationBuilder_HavingUsageErrorHandler_Tests : IAsyncLifetime
 	{
 		Environment.ExitCode = 0;
 
-		ApplicationBuilderStub applicationBuilder = new ApplicationBuilderStub()
+		applicationBuilder = new ApplicationBuilderStub()
 			.UseConsoleOutput(new TextWriterConsoleOutput(TextWriter.Null, errorWriter))
 			.HandleUsageErrors((_, e) =>
 			{
@@ -50,5 +51,11 @@ public class ApplicationBuilder_HavingUsageErrorHandler_Tests : IAsyncLifetime
 	public void WhenRun_ThenNothingIsWrittenToStderr()
 	{
 		errorWriter.ToString().Should().BeEmpty();
+	}
+
+	[Fact]
+	public void WhenRun_ThenTheContainerIsDisposedOnce()
+	{
+		applicationBuilder.Container.DisposeCount.Should().Be(1);
 	}
 }

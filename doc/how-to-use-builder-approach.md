@@ -24,8 +24,21 @@ internal static class Program
 }
 ```
 
-`RunAsync` builds the application, then runs it. `Build()` returns the `Application` instead, for an application
-that runs it itself: `return await application.RunAsync(args);`.
+`RunAsync` builds the application, runs it, then disposes the dependency injection container, and with it the
+disposable services that the container created, like files or connections. It disposes it whether the run succeeded
+or failed. What the container disposes depends on it: Ninject, for example, does not keep the transient services, so it
+does not dispose them.
+
+`Build()` returns the `Application` instead, for an application that runs it itself. The builder then keeps the
+container: dispose the builder once the application has run.
+
+```c#
+await using ApplicationBuilder applicationBuilder = ApplicationBuilder.Create()
+    .RegisterCommandsFrom(typeof(ReadCommand).Assembly);
+
+Application application = applicationBuilder.Build();
+return await application.RunAsync(args);
+```
 
 The builder registers the built-in commands, like `help`, by itself. The other ways to find the commands are
 `RegisterCommandsFromAssemblyContaining<T>()` and `RegisterCommandsFromAssemblyContaining(type)`,
@@ -141,7 +154,9 @@ reports it in the application's own words, or chooses another exit code:
 
 Any other failure, like an exception thrown by a command, is written to stderr, and the run exits with code 1.
 `HandleExceptions` reports it instead, and sets `IsHandled` and `ExitCode` the same way. With `RunAsync`, it also
-receives a failure while building the application, like a service registered by `ConfigureServices` that throws.
+receives a failure while building the application, like a service registered by `ConfigureServices` that throws, and a
+failure while disposing the container, once the run is over. The run then keeps its exit code when it is not 0, and
+exits with code 1 otherwise: `ExitCode` starts at that code.
 
 ### The console output
 

@@ -22,14 +22,19 @@ internal class ApplicationBuilderStub : ApplicationBuilderBase<ApplicationBuilde
 	/// </summary>
 	public Func<Type, bool> FailsToCreate { get; init; }
 
-	protected override Func<Type, object> BuildContainer(IReadOnlyList<ServiceRegistration> registrations)
+	/// <summary>
+	/// When set, disposing the container throws it, as a disposable service of the application could.
+	/// </summary>
+	public Exception DisposeException { get; init; }
+
+	protected override BuiltContainer BuildContainer(IReadOnlyList<ServiceRegistration> registrations)
 	{
 		Registrations = registrations;
 
 		if (ContainerException != null)
 			throw ContainerException;
 
-		Container = new ContainerStub(registrations, FailsToCreate);
-		return Container.Resolve;
+		Container = new ContainerStub(registrations, FailsToCreate, DisposeException);
+		return new BuiltContainer(Container.Resolve, Container.DisposeAsync);
 	}
 }

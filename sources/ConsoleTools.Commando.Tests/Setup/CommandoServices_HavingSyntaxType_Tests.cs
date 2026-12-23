@@ -59,7 +59,7 @@ public class CommandoServices_HavingSyntaxType_Tests
 	[Fact]
 	public void WhenCreated_ThenAContainerWithOnlyTheseRegistrationsCreatesTheApplication()
 	{
-		ContainerStub container = new(registrations, null);
+		ContainerStub container = new(registrations, null, null);
 
 		object application = container.Resolve(typeof(Application));
 

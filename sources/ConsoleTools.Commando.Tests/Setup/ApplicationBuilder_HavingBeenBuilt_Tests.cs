@@ -17,4 +17,10 @@ public class ApplicationBuilder_HavingBeenBuilt_Tests
 		Action action = () => applicationBuilder.Build();
 		action.Should().Throw<InvalidOperationException>();
 	}
+
+	[Fact]
+	public void WhenBuilt_ThenTheContainerIsNotDisposed()
+	{
+		applicationBuilder.Container.DisposeCount.Should().Be(0);
+	}
 }

@@ -17,7 +17,8 @@ public class UnhandledApplicationExceptionEventArgs(Exception exception) : Event
 	public bool IsHandled { get; set; }
 
 	/// <summary>
-	/// The exit code of the failed run, 1 by default. The handler can change it. The application writes it to
+	/// The exit code of the failed run, 1 by default. For a failure while disposing the container, after a run that
+	/// exited with another code than 0, it is that code. The handler can change it. The application writes it to
 	/// <see cref="Environment.ExitCode"/> after the handler returns, and returns it from
 	/// <see cref="Application.RunAsync"/>.
 	/// </summary>

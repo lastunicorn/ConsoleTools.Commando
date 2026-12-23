@@ -30,7 +30,7 @@ Install-Package ConsoleTools.Commando.Setup.Autofac
 dotnet add package ConsoleTools.Commando.Setup.Autofac
 ```
 
-To use another container, reference `ConsoleTools.Commando` directly and write the builder the setup packages have: derive it from `ApplicationBuilderBase<TBuilder>`, in the `DustInTheWind.ConsoleTools.Commando.Setup` namespace, and implement `BuildContainer`, which registers the Commando services in the container and returns how to resolve one. See [how to create a setup component](doc/how-to-create-setup-component.md).
+To use another container, reference `ConsoleTools.Commando` directly and write the builder the setup packages have: derive it from `ApplicationBuilderBase<TBuilder>`, in the `DustInTheWind.ConsoleTools.Commando.Setup` namespace, and implement `BuildContainer`, which registers the Commando services in the container, and returns how to resolve one and how to dispose the container. See [how to create a setup component](doc/how-to-create-setup-component.md).
 
 ## Runtime Requirements
 
@@ -111,7 +111,7 @@ return await ApplicationBuilder.Create()
 
 Then run `app read --file notes.txt`, or `app help` to see the available commands.
 
-`RunAsync` builds the application, then runs it. A failure while building it, like a service registered in `ConfigureServices` that throws, is reported like a failure of a command: through the `HandleExceptions` handler, with exit code 1. `Build()` returns the `Application` instead, for an application that runs it itself.
+`RunAsync` builds the application, runs it, then disposes the dependency injection container, and with it the disposable services that the container created, like files or connections. A failure while building it, like a service registered in `ConfigureServices` that throws, is reported like a failure of a command: through the `HandleExceptions` handler, with exit code 1. `Build()` returns the `Application` instead, for an application that runs it itself, and the builder keeps the container: dispose the builder, with `await using`, once the application has run.
 
 An application that runs only on Windows can use the Windows syntax instead, and take `app read /file:notes.txt`:
 

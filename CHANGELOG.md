@@ -103,6 +103,17 @@
   assembly that contains T.
 - [delete] UseCommandParser(Type), obsolete since 3.0.0-alpha.4, is removed. UseSyntax(Type)
   replaces it, or `UseSyntax<TSyntax>()` and `UseSyntax(new WindowsSyntax())`.
+- [bugfix] The builder's RunAsync disposes the dependency injection container when the run ends,
+  whether it succeeded or failed, so the disposable services that the container created, like
+  files or connections, are disposed. A failure while disposing it reaches the HandleExceptions
+  handler. The run then keeps its exit code when it is not 0, and exits with code 1 otherwise.
+- [new] The application builder is IAsyncDisposable. After Build(), dispose it once the
+  application has run, to dispose the container: `await using ApplicationBuilder builder = ...`.
+- [change] For the authors of a setup package: BuildContainer returns a BuiltContainer, made of a
+  function that resolves a service and one that disposes the container, instead of a
+  Func<Type, object>: `new BuiltContainer(x => serviceProvider.GetRequiredService(x),
+  serviceProvider.DisposeAsync)`. The container must not dispose the Instance of a
+  ServiceRegistration, which belongs to whoever gave it.
 
 ## v3.0.0-alpha.4
 

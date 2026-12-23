@@ -15,7 +15,10 @@ A `ServiceRegistration` is one service. Its `ServiceType` is the type it is reso
 `RegistrationLifetime.Transient` or `RegistrationLifetime.Singleton`, and exactly one of these is set:
 
 - `ImplementationType`: the container creates this type, resolving the parameters of its constructor.
-- `Instance`: the container returns this object, every time.
+- `Instance`: the container returns this object, every time. It belongs to whoever gave it, like the console output
+  given to `UseConsoleOutput`, so the container must not dispose it. The Microsoft container does not dispose the
+  instances it is given. Autofac does, unless they are registered with `ExternallyOwned()`. Ninject does for the
+  constants of the singleton scope, its default for them, so a constant is bound in the transient scope.
 - `Factory`: the container calls this function, which creates the service. It receives a function that resolves a
   service from the container. The service may keep it and call it later, as the command factory does, so it must stay
   valid after the call.
@@ -55,9 +58,14 @@ internal static class ServiceCollectionExtensions
 
 Derive the builder from `ApplicationBuilderBase<TBuilder>`, which provides `RegisterCommandsFrom...`, `UseSyntax`,
 `UseParsingCulture`, `AddValueConverter`, `UseConsoleOutput`, `HandleExceptions`, `HandleUsageErrors`,
-`HandleUnknownArguments`, `Build` and `RunAsync`. Implement `BuildContainer`: register the services, build the
-container, and return a function that resolves a service from it. Commando resolves the `Application`
-through it, and keeps it to create the commands and the views.
+`HandleUnknownArguments`, `Build`, `RunAsync` and `DisposeAsync`. Implement `BuildContainer`: register the services,
+build the container, and return it as a `BuiltContainer`, made of a function that resolves a service from it and one
+that disposes it. Commando resolves the `Application` through it. It disposes it when the run of `RunAsync` ends, or
+when the builder is disposed, after `Build`.
+
+Dispose the container asynchronously when it can be: the Microsoft container, for one, cannot dispose synchronously a
+service that implements only `IAsyncDisposable`. A container that has only a `Dispose` method, like a Ninject kernel,
+gives it as an `Action`: `new BuiltContainer(x => kernel.Get(x), kernel.Dispose)`.
 
 Add a `ConfigureServices` method for the services of the application, typed for the container. Record the actions,
 and run them in `BuildContainer`, after the Commando services. Then the order of the builder calls does not matter, a
@@ -84,7 +92,7 @@ public class ApplicationBuilder : ApplicationBuilderBase<ApplicationBuilder>
         return this;
     }
 
-    protected override Func<Type, object> BuildContainer(IReadOnlyList<ServiceRegistration> registrations)
+    protected override BuiltContainer BuildContainer(IReadOnlyList<ServiceRegistration> registrations)
     {
         ServiceCollection serviceCollection = new();
         serviceCollection.AddServices(registrations);
@@ -93,7 +101,7 @@ public class ApplicationBuilder : ApplicationBuilderBase<ApplicationBuilder>
             action(serviceCollection);
 
         ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
-        return x => serviceProvider.GetRequiredService(x);
+        return new BuiltContainer(x => serviceProvider.GetRequiredService(x), serviceProvider.DisposeAsync);
     }
 }
 ```
@@ -112,4 +120,5 @@ public static void AddCommando(this IServiceCollection serviceCollection, params
 }
 ```
 
-The application then resolves the `Application` from its container and runs it.
+The application then resolves the `Application` from its container and runs it. It owns that container, and disposes
+it itself.

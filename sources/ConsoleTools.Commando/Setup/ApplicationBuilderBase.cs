@@ -12,10 +12,11 @@ namespace DustInTheWind.ConsoleTools.Commando.Setup;
 /// The setup of a Commando <see cref="Application"/>, shared by the application builders of the setup packages.
 /// It collects the commands, the syntax and the handlers, then builds the application through a dependency
 /// injection container. A setup package derives its builder from it and implements <see cref="BuildContainer"/>,
-/// which registers the services in its container.
+/// which registers the services in its container. The builder owns the container: <see cref="RunAsync"/> disposes
+/// it when the run ends, and <see cref="DisposeAsync"/> disposes it after <see cref="Build"/>.
 /// </summary>
 /// <typeparam name="TBuilder">The derived builder, returned by each method so that the calls can be chained.</typeparam>
-public abstract class ApplicationBuilderBase<TBuilder>
+public abstract class ApplicationBuilderBase<TBuilder> : IAsyncDisposable
 	where TBuilder : ApplicationBuilderBase<TBuilder>
 {
 	private readonly MetadataContext metadataContext;
@@ -27,6 +28,8 @@ public abstract class ApplicationBuilderBase<TBuilder>
 	private readonly Dictionary<Type, IValueConverter> valueConverters = new();
 	private IConsoleOutput consoleOutput = new SystemConsoleOutput();
 	private bool isBuilt;
+	private bool isDisposed;
+	private BuiltContainer container;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ApplicationBuilderBase{TBuilder}"/> class, with the built-in
@@ -227,9 +230,9 @@ public abstract class ApplicationBuilderBase<TBuilder>
 
 	/// <summary>
 	/// Sets the handler called when a run fails because of an exception that is not a usage error, like one thrown by
-	/// a command, and, with <see cref="RunAsync"/>, when building the application fails. The handler can set
-	/// <see cref="UnhandledApplicationExceptionEventArgs.IsHandled"/> to stop Commando from writing the error, and
-	/// <see cref="UnhandledApplicationExceptionEventArgs.ExitCode"/> to choose the exit code.
+	/// a command, and, with <see cref="RunAsync"/>, when building the application or disposing the container fails.
+	/// The handler can set <see cref="UnhandledApplicationExceptionEventArgs.IsHandled"/> to stop Commando from writing
+	/// the error, and <see cref="UnhandledApplicationExceptionEventArgs.ExitCode"/> to choose the exit code.
 	/// </summary>
 	public TBuilder HandleExceptions(EventHandler<UnhandledApplicationExceptionEventArgs> eventHandler)
 	{
@@ -268,13 +271,34 @@ public abstract class ApplicationBuilderBase<TBuilder>
 	}
 
 	/// <summary>
-	/// Builds the application and runs it. A failure while building it, like an exception thrown by a service of the
-	/// application, ends the run as an exception thrown by a command does: it reaches the handler set by
-	/// <see cref="HandleExceptions"/>, and the run exits with code 1.
+	/// Builds the application, runs it, then disposes the dependency injection container, and with it the services
+	/// that it created, like the disposable singletons of the application. The container is disposed whether the run
+	/// succeeded or failed, after the <see cref="Application.Ended"/> event.
+	/// A failure while building the application, like an exception thrown by a service of the application, ends the
+	/// run as an exception thrown by a command does: it reaches the handler set by <see cref="HandleExceptions"/>, and
+	/// the run exits with code 1.
+	/// A failure while disposing the container reaches the same handler, once the run is over. The run then exits with
+	/// its own exit code when it is not 0, and with code 1 otherwise.
 	/// </summary>
 	/// <param name="args">The arguments of the command line.</param>
 	/// <returns>The exit code of the run, as returned by <see cref="Application.RunAsync"/>.</returns>
 	public async Task<int> RunAsync(string[] args)
+	{
+		int exitCode = 0;
+
+		try
+		{
+			exitCode = await BuildAndRunAsync(args);
+		}
+		finally
+		{
+			exitCode = await DisposeContainerAsync(exitCode);
+		}
+
+		return exitCode;
+	}
+
+	private async Task<int> BuildAndRunAsync(string[] args)
 	{
 		Application application;
 
@@ -284,7 +308,7 @@ public abstract class ApplicationBuilderBase<TBuilder>
 		}
 		catch (Exception ex)
 		{
-			return ReportBuildFailure(ex);
+			return ReportFailure(ex, 1);
 		}
 
 		return await application.RunAsync(args);
@@ -293,13 +317,17 @@ public abstract class ApplicationBuilderBase<TBuilder>
 	/// <summary>
 	/// Builds the dependency injection container and returns the <see cref="Application"/> created by it, with the
 	/// handlers attached and the settings applied. No more commands can be registered after this call, and a builder builds a single
-	/// application.
+	/// application. The builder keeps the container: dispose the builder, with <see cref="DisposeAsync"/>, once the
+	/// application has run, to dispose the container and the services that it created.
 	/// </summary>
 	/// <exception cref="InvalidOperationException">The application was already built.</exception>
+	/// <exception cref="ObjectDisposedException">The builder is disposed.</exception>
 	public Application Build()
 	{
 		if (isBuilt)
 			throw new InvalidOperationException("The application was already built. A builder builds a single application.");
+
+		ObjectDisposedException.ThrowIf(isDisposed, this);
 
 		isBuilt = true;
 		metadataContext.Freeze();
@@ -308,10 +336,10 @@ public abstract class ApplicationBuilderBase<TBuilder>
 		ValueConverter valueConverter = CreateValueConverter();
 		IReadOnlyList<ServiceRegistration> registrations = CommandoServices.CreateRegistrations(metadataContext, actualSyntaxRegistration, valueConverter, consoleOutput);
 
-		Func<Type, object> resolve = BuildContainer(registrations)
-			?? throw new InvalidOperationException($"{nameof(BuildContainer)} returned no function to resolve the services.");
+		container = BuildContainer(registrations)
+			?? throw new InvalidOperationException($"{nameof(BuildContainer)} returned no container.");
 
-		if (resolve(typeof(Application)) is not Application application)
+		if (container.Resolve(typeof(Application)) is not Application application)
 			throw new InvalidOperationException("The dependency injection container did not create the application.");
 
 		if (unhandledExceptionHandler != null)
@@ -337,19 +365,30 @@ public abstract class ApplicationBuilderBase<TBuilder>
 	}
 
 	/// <summary>
-	/// Registers the services in the dependency injection container, builds it, and returns a function that resolves
-	/// a service from it. Commando resolves the <see cref="Application"/> through this function, and keeps it to
-	/// create the commands and the views, so it must stay valid after the call.
+	/// Registers the services in the dependency injection container, builds it, and returns it as a
+	/// <see cref="BuiltContainer"/>: a function that resolves a service from it, and one that disposes it. Commando
+	/// resolves the <see cref="Application"/> through it, and disposes it when the run ends, or when the builder is
+	/// disposed.
 	/// </summary>
 	/// <param name="registrations">
 	/// The services of the application, in the order to register them. A service registered by the application
 	/// itself, after them, replaces the Commando one in the containers in which the last registration wins.
 	/// </param>
-	protected abstract Func<Type, object> BuildContainer(IReadOnlyList<ServiceRegistration> registrations);
+	protected abstract BuiltContainer BuildContainer(IReadOnlyList<ServiceRegistration> registrations);
 
-	private int ReportBuildFailure(Exception ex)
+	/// <summary>
+	/// The failures that happen in the builder, outside <see cref="Application.RunAsync"/>, are reported as the
+	/// application reports a failed run, through the same handler, with the builder as the sender.
+	/// </summary>
+	/// <param name="ex">The exception that ended the run.</param>
+	/// <param name="exitCode">The exit code that the handler receives, and can change.</param>
+	private int ReportFailure(Exception ex, int exitCode)
 	{
-		UnhandledApplicationExceptionEventArgs eventArgs = new(ex);
+		UnhandledApplicationExceptionEventArgs eventArgs = new(ex)
+		{
+			ExitCode = exitCode
+		};
+
 		unhandledExceptionHandler?.Invoke(this, eventArgs);
 
 		if (!eventArgs.IsHandled)
@@ -357,5 +396,37 @@ public abstract class ApplicationBuilderBase<TBuilder>
 
 		Environment.ExitCode = eventArgs.ExitCode;
 		return eventArgs.ExitCode;
+	}
+
+	/// <summary>
+	/// The run is over, so a failure while disposing the container is reported like a failed run. It keeps the exit
+	/// code of the run when it is not 0, so that a failed run keeps the exit code of its first failure.
+	/// </summary>
+	private async Task<int> DisposeContainerAsync(int exitCode)
+	{
+		try
+		{
+			await DisposeAsync();
+			return exitCode;
+		}
+		catch (Exception ex)
+		{
+			int failureExitCode = exitCode == 0 ? 1 : exitCode;
+			return ReportFailure(ex, failureExitCode);
+		}
+	}
+
+	/// <summary>
+	/// Disposes the dependency injection container, and with it the services that it created, like the disposable
+	/// singletons of the application. <see cref="RunAsync"/> does it when the run ends. After <see cref="Build"/>,
+	/// dispose the builder once the application has run: <c>await using ApplicationBuilder builder = ...</c>. A builder
+	/// that was not built has no container to dispose. The later calls do nothing.
+	/// </summary>
+	public async ValueTask DisposeAsync()
+	{
+		isDisposed = true;
+
+		if (container != null)
+			await container.DisposeAsync();
 	}
 }

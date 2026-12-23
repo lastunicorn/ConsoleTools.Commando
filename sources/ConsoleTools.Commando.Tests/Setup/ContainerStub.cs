@@ -6,20 +6,24 @@ namespace DustInTheWind.ConsoleTools.Commando.Tests.Setup;
 /// <summary>
 /// A minimal dependency injection container. It resolves only the registered services, so a test that builds and
 /// runs an application through it shows that the Commando registrations are complete. The last registration of a
-/// service wins.
+/// service wins. It counts the times it is disposed, and disposes nothing.
 /// </summary>
 internal class ContainerStub
 {
 	private readonly Dictionary<Type, ServiceRegistration> registrations = new();
 	private readonly Dictionary<Type, object> singletons = new();
 	private readonly Func<Type, bool> failsToCreate;
+	private readonly Exception disposeException;
 
-	public ContainerStub(IEnumerable<ServiceRegistration> registrations, Func<Type, bool> failsToCreate)
+	public int DisposeCount { get; private set; }
+
+	public ContainerStub(IEnumerable<ServiceRegistration> registrations, Func<Type, bool> failsToCreate, Exception disposeException)
 	{
 		foreach (ServiceRegistration registration in registrations)
 			this.registrations[registration.ServiceType] = registration;
 
 		this.failsToCreate = failsToCreate;
+		this.disposeException = disposeException;
 	}
 
 	public object Resolve(Type serviceType)
@@ -62,5 +66,14 @@ internal class ContainerStub
 			.ToArray();
 
 		return constructor.Invoke(arguments);
+	}
+
+	public ValueTask DisposeAsync()
+	{
+		DisposeCount++;
+
+		return disposeException == null
+			? ValueTask.CompletedTask
+			: ValueTask.FromException(disposeException);
 	}
 }

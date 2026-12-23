@@ -20,8 +20,10 @@ public sealed class ServiceRegistration
 	public Type ImplementationType { get; }
 
 	/// <summary>
-	/// Gets the object that the container returns each time the service is resolved. <c>null</c> when the service is
-	/// created from an <see cref="ImplementationType"/> or from a <see cref="Factory"/>.
+	/// Gets the object that the container returns each time the service is resolved. It belongs to whoever gave it,
+	/// like the application for the console output given to
+	/// <see cref="ApplicationBuilderBase{TBuilder}.UseConsoleOutput"/>, so the container must not dispose it.
+	/// <c>null</c> when the service is created from an <see cref="ImplementationType"/> or from a <see cref="Factory"/>.
 	/// </summary>
 	public object Instance { get; }
 
