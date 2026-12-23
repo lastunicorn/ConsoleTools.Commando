@@ -42,7 +42,7 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
 
 `Application.RunAsync(string[] args)` drives this pipeline:
 
-1. **Syntax (`ICliSyntax` → `TokenizedCommandLine`)**: the syntax only splits `args` into tokens. It knows the prefixes and the separators, never the commands. The core library defines the contract in `Syntax/`, so the syntax can be replaced, and the two syntaxes next to it, in the same namespace `DustInTheWind.ConsoleTools.Commando.Syntax`. The application builder chooses it: `UseSyntax(ICliSyntax)`, with an instance and its options, or `UseSyntax<TSyntax>()` and `UseSyntax(Type)`, created by the container, the last for a type known only at run time. Either way it is a singleton, shared by `Application` and the help command. `UseCommandParser(Type)` is obsolete.
+1. **Syntax (`ICliSyntax` → `TokenizedCommandLine`)**: the syntax only splits `args` into tokens. It knows the prefixes and the separators, never the commands. The core library defines the contract in `Syntax/`, so the syntax can be replaced, and the two syntaxes next to it, in the same namespace `DustInTheWind.ConsoleTools.Commando.Syntax`. The application builder chooses it: `UseSyntax(ICliSyntax)`, with an instance and its options, or `UseSyntax<TSyntax>()` and `UseSyntax(Type)`, created by the container, the last for a type known only at run time. Either way it is a singleton, shared by `Application` and the help command.
    - Tokens (`Syntax/`), each keeping its `RawText` and its argument `Index`:
      - `WordToken`: a bare word. The core decides if it is the command name, an operand or an option's value.
      - `LiteralToken`: forced to be an operand (after `--`). Never the command name, nor a value.

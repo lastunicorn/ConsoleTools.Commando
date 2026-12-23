@@ -101,6 +101,8 @@
   the configuration. The container creates it once, as with UseSyntax<TSyntax>().
 - [new] RegisterCommandsFromAssemblyContaining<T>() registers the commands and views of the
   assembly that contains T.
+- [delete] UseCommandParser(Type), obsolete since 3.0.0-alpha.4, is removed. UseSyntax(Type)
+  replaces it, or `UseSyntax<TSyntax>()` and `UseSyntax(new WindowsSyntax())`.
 
 ## v3.0.0-alpha.4
 

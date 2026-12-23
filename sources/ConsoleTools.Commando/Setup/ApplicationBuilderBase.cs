@@ -172,19 +172,6 @@ public abstract class ApplicationBuilderBase<TBuilder>
 	}
 
 	/// <summary>
-	/// Replaces the default command line syntax, a <see cref="PosixSyntax"/>, with one of the specified type, created
-	/// once by the dependency injection container.
-	/// </summary>
-	/// <exception cref="ArgumentException"><paramref name="commandParserType"/> does not implement <see cref="ICliSyntax"/>.</exception>
-	[Obsolete("Use UseSyntax(ICliSyntax), as in UseSyntax(new WindowsSyntax()), or UseSyntax<TSyntax>().")]
-	public TBuilder UseCommandParser(Type commandParserType)
-	{
-		syntaxRegistration = CommandoServices.CreateSyntaxRegistration(commandParserType);
-
-		return (TBuilder)this;
-	}
-
-	/// <summary>
 	/// Sets the culture in which the values typed on the command line are read, like the decimal separator of a
 	/// number or the order of the parts of a date. By default, the invariant culture, so that a command line means the
 	/// same on every machine: <c>--price 1.5</c>, <c>--date 2026-01-15</c>. An interactive tool that wants the formats
