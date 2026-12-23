@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+	<title>ConsoleTools.Commando</title>
+	<defs>
+		<linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#1D3253"/>
+			<stop offset="1" stop-color="#0C1628"/>
+		</linearGradient>
+		<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#F6D365"/>
+			<stop offset="1" stop-color="#D99E12"/>
+		</linearGradient>
+	</defs>
+	<!-- Background, with a faint edge that separates it from dark pages. -->
+	<rect width="512" height="512" rx="96" fill="url(#background)"/>
+	<rect x="1.5" y="1.5" width="509" height="509" rx="94.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="3"/>
+	<!-- The C: a ring of radius 146 around the center, open 45° above and below the right side, with rounded ends. -->
+	<path d="M359.24 152.76 A146 146 0 1 0 359.24 359.24" fill="none" stroke="#EEF2F7" stroke-width="62" stroke-linecap="round"/>
+	<!-- The prompt chevron, with rounded ends. -->
+	<path d="M222 184 L294 256 L222 328" fill="none" stroke="url(#gold)" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
