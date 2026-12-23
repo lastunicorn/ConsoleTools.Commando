@@ -62,6 +62,14 @@
   is named alone: `'x' is not a valid value for '--ids'.`, instead of the whole value `1,x`. The
   help names a collection by the type of its elements, and no longer calls `list-of-texts` a type
   that cannot be converted, like a class derived from List<string>.
+- [new] IValueConverter, in the DustInTheWind.ConsoleTools.Commando.Conversion namespace, converts
+  the values of a type that Commando cannot convert by itself, or in a way of its own. Register it
+  for a type with AddValueConverter on the builder, or as a function:
+  `AddValueConverter((value, culture) => Money.Parse(value, culture))`. It also converts the
+  nullable form of its type and the elements of the collections of it, and replaces the built-in
+  conversion of the type. Give one to a single parameter with
+  `[NamedParameter("size", Converter = typeof(SizeConverter))]`. An exception thrown by the
+  converter makes the value invalid, a usage error.
 
 ## v3.0.0-alpha.4
 

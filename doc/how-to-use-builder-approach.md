@@ -95,6 +95,20 @@ wants the formats of its user:
 
 The help of all the commands shows the culture when it is not the invariant one.
 
+### The value converters
+
+`AddValueConverter` converts the values of a type that Commando cannot convert by itself, or in a way of its own. It
+takes a function, which receives the value as typed and the parsing culture, or an `IValueConverter`:
+
+```c#
+.AddValueConverter((value, culture) => Money.Parse(value, culture))
+.AddValueConverter(typeof(Size), new SizeConverter())
+```
+
+The converter of a type also converts its nullable form, `Size?`, and the elements of the collections of it,
+`List<Size>`. It replaces the built-in conversion of the type, like the one of `DateTime`. A single parameter can have
+a converter of its own instead: see [how to create a new command](how-to-create-new-command.md).
+
 ### The unknown arguments
 
 An argument that no parameter of the command uses, like a misspelled option, is reported as a warning by default, and

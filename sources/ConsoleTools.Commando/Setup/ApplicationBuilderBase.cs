@@ -23,6 +23,7 @@ public abstract class ApplicationBuilderBase<TBuilder>
 	private EventHandler<UsageErrorEventArgs> usageErrorHandler;
 	private UnknownArgumentHandling unknownArgumentHandling = UnknownArgumentHandling.Warn;
 	private CultureInfo parsingCulture = CultureInfo.InvariantCulture;
+	private readonly Dictionary<Type, IValueConverter> valueConverters = new();
 	private bool isBuilt;
 
 	/// <summary>
@@ -165,6 +166,36 @@ public abstract class ApplicationBuilderBase<TBuilder>
 	}
 
 	/// <summary>
+	/// Adds a converter for the values of the type <typeparamref name="T"/>, written as a function that receives the
+	/// value, as typed, and the parsing culture: <c>AddValueConverter((value, culture) => Money.Parse(value, culture))</c>.
+	/// See <see cref="AddValueConverter(Type, IValueConverter)"/>.
+	/// </summary>
+	/// <exception cref="ArgumentException"><typeparamref name="T"/> is a collection type.</exception>
+	public TBuilder AddValueConverter<T>(Func<string, CultureInfo, T> convert)
+	{
+		if (convert == null)
+			throw new ArgumentNullException(nameof(convert));
+
+		return AddValueConverter(typeof(T), new DelegateValueConverter<T>(convert));
+	}
+
+	/// <summary>
+	/// Adds a converter for the values of the specified type, for a type that Commando cannot convert by itself, or
+	/// that it converts in another way. It also converts the nullable form of the type and the elements of the
+	/// collections of it, and it replaces the built-in conversion of the type, like the one of <see cref="DateTime"/>.
+	/// A second converter for the same type replaces the first one. A single parameter can have a converter of its
+	/// own instead, given by <see cref="CommandParameterAttribute.Converter"/>.
+	/// </summary>
+	/// <exception cref="ArgumentException"><paramref name="type"/> is a collection type, whose elements are converted one by one.</exception>
+	public TBuilder AddValueConverter(Type type, IValueConverter converter)
+	{
+		ValueConverter.CheckConvertedType(type, nameof(type));
+		valueConverters[type] = converter ?? throw new ArgumentNullException(nameof(converter));
+
+		return (TBuilder)this;
+	}
+
+	/// <summary>
 	/// Sets the handler called when a run fails because of an exception that is not a usage error, like one thrown by
 	/// a command, and, with <see cref="RunAsync"/>, when building the application fails. The handler can set
 	/// <see cref="UnhandledApplicationExceptionEventArgs.IsHandled"/> to stop Commando from writing the error, and
@@ -268,7 +299,8 @@ public abstract class ApplicationBuilderBase<TBuilder>
 	{
 		ValueConverterOptions options = new()
 		{
-			Culture = parsingCulture
+			Culture = parsingCulture,
+			Converters = valueConverters
 		};
 
 		return new ValueConverter(options);

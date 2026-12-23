@@ -1,4 +1,5 @@
 using System.Reflection;
+using DustInTheWind.ConsoleTools.Commando.Conversion;
 
 namespace DustInTheWind.ConsoleTools.Commando.Metadata;
 
@@ -29,6 +30,7 @@ internal static class CommandDeclarationValidator
 			.Concat(FindParametersWithSameShortName(command))
 			.Concat(FindOperandsWithSameOrder(command))
 			.Concat(FindOperandsWithoutOrder(command))
+			.Concat(FindInvalidConverters(command))
 			.Concat(FindSeveralViewModels(command));
 	}
 
@@ -88,6 +90,35 @@ internal static class CommandDeclarationValidator
 			.Select(x => x.Order == 0
 				? $"{command.Type.FullName}: the operand {x.PropertyInfo.Name} has no Order. Set its Order to its position among the operands, starting at 1."
 				: $"{command.Type.FullName}: the operand {x.PropertyInfo.Name} has the Order {x.Order}. Set its Order to its position among the operands, starting at 1.");
+	}
+
+	private static IEnumerable<string> FindInvalidConverters(CommandMetadata command)
+	{
+		return command.EnumerateParameters()
+			.Where(x => x.ConverterType != null)
+			.Select(x => FindConverterError(command, x))
+			.Where(x => x != null);
+	}
+
+	/// <summary>
+	/// The converter of a parameter is created with its constructor without parameters, when the first value of the
+	/// parameter is converted.
+	/// </summary>
+	private static string FindConverterError(CommandMetadata command, ParameterMetadata parameter)
+	{
+		Type converterType = parameter.ConverterType;
+		string converterName = $"{command.Type.FullName}: the converter {converterType.FullName} of the property {parameter.PropertyInfo.Name}";
+
+		if (!typeof(IValueConverter).IsAssignableFrom(converterType))
+			return $"{converterName} does not implement {nameof(IValueConverter)}.";
+
+		if (converterType.IsAbstract || converterType.ContainsGenericParameters)
+			return $"{converterName} cannot be created: it is abstract or generic.";
+
+		if (!converterType.IsValueType && converterType.GetConstructor(Type.EmptyTypes) == null)
+			return $"{converterName} has no public constructor without parameters.";
+
+		return null;
 	}
 
 	private static IEnumerable<string> FindSeveralViewModels(CommandMetadata command)

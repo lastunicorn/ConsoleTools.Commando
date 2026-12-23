@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Globalization;
 using System.Text;
@@ -11,6 +12,9 @@ namespace DustInTheWind.ConsoleTools.Commando.Conversion;
 /// </summary>
 public class ValueConverter
 {
+	private readonly Dictionary<Type, IValueConverter> converters = new();
+	private readonly ConcurrentDictionary<Type, IValueConverter> parameterConverters = new();
+
 	/// <summary>
 	/// Gets the culture in which the values are read: the invariant culture, unless the options choose another one.
 	/// </summary>
@@ -28,29 +32,59 @@ public class ValueConverter
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ValueConverter"/> class, with the specified options.
 	/// </summary>
+	/// <exception cref="ArgumentException">A converter is <c>null</c>, or is given for a collection type.</exception>
 	public ValueConverter(ValueConverterOptions options)
 	{
 		if (options == null)
 			throw new ArgumentNullException(nameof(options));
 
 		Culture = options.Culture ?? CultureInfo.InvariantCulture;
+
+		foreach ((Type type, IValueConverter converter) in options.Converters ?? new Dictionary<Type, IValueConverter>())
+		{
+			CheckConvertedType(type, nameof(options));
+			converters[type] = converter ?? throw new ArgumentException($"The converter of the type {type.FullName} is null.", nameof(options));
+		}
+	}
+
+	/// <summary>
+	/// The elements of a collection are converted one by one, so a converter of a collection type would never be used.
+	/// </summary>
+	internal static void CheckConvertedType(Type type, string parameterName)
+	{
+		if (type == null)
+			throw new ArgumentNullException(parameterName);
+
+		if (CollectionType.TryGetElementType(type, out Type elementType))
+		{
+			string message = $"The elements of a collection, like {type.FullName}, are converted one by one. Give the converter for the type of the elements, {elementType.FullName}, instead.";
+			throw new ArgumentException(message, parameterName);
+		}
 	}
 
 	/// <summary>
 	/// Converts the values given to a parameter on the command line to the type of the parameter, in the
 	/// <see cref="Culture"/>. A collection takes the elements of all of them, split at <c>,</c> and <c>;</c>, each one
 	/// converted to the element type, and is built as an array, a <see cref="List{T}"/> or a <see cref="HashSet{T}"/>,
-	/// as its type asks. Any other type takes the last one. A flag given without a value, which has a <c>null</c> value, is <c>true</c>. An empty value
-	/// of a nullable type, like <c>int?</c>, is <c>null</c>.
+	/// as its type asks. Any other type takes the last one. A flag given without a value, which has a <c>null</c>
+	/// value, is <c>true</c>. An empty value of a nullable type, like <c>int?</c>, is <c>null</c>.
 	/// </summary>
+	/// <remarks>
+	/// A value is converted by the converter of the parameter, given by <see cref="CommandParameterAttribute.Converter"/>,
+	/// or else by the converter of its type, from <see cref="ValueConverterOptions.Converters"/>, or else by the
+	/// built-in conversion: <see cref="Encoding"/> by its name, <see cref="DateTime"/> and <see cref="DateTimeOffset"/>,
+	/// and the <see cref="TypeConverter"/> of the type for any other one.
+	/// </remarks>
 	/// <param name="parameter">The parameter that the values are given to.</param>
 	/// <param name="values">The values, as typed, in the order they were given. There is at least one.</param>
 	/// <returns>The value to set to the property of the command.</returns>
 	/// <exception cref="InvalidParameterValueException">
-	/// A value, or an element of a collection, cannot be converted. The exception has no <see cref="CommandUsageException.CommandName"/>, and its
-	/// <see cref="InvalidParameterValueException.ParameterName"/> is the declared name of the parameter: the caller,
-	/// which knows the command line, writes them as the user typed them.
+	/// A value, or an element of a collection, cannot be converted. The exception has no
+	/// <see cref="CommandUsageException.CommandName"/>, and its <see cref="InvalidParameterValueException.ParameterName"/>
+	/// is the declared name of the parameter: the caller, which knows the command line, writes them as the user typed
+	/// them.
 	/// </exception>
+	/// <exception cref="InvalidOperationException">A value converter returns a value of another type.</exception>
 	public object Convert(ParameterMetadata parameter, IReadOnlyList<string> values)
 	{
 		if (parameter == null)
@@ -84,21 +118,53 @@ public class ValueConverter
 		return value.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 	}
 
+	/// <summary>
+	/// A value that the converters cannot convert is a mistake of the user. A converter that returns a value of another
+	/// type is a bug.
+	/// </summary>
 	private object ConvertValue(ParameterMetadata parameter, Type type, string value)
 	{
+		IValueConverter parameterConverter = GetParameterConverter(parameter);
+		object result;
+
 		try
 		{
-			return ConvertText(type, value);
+			result = parameterConverter == null
+				? ConvertText(type, value)
+				: parameterConverter.Convert(value, type, Culture);
 		}
 		catch (Exception ex)
 		{
 			string parameterName = parameter.Name ?? parameter.DisplayName;
 			throw new InvalidParameterValueException(null, parameterName, value, ex);
 		}
+
+		if (result != null && !type.IsInstanceOfType(result))
+		{
+			string parameterName = parameter.Name ?? parameter.DisplayName;
+			string message = $"The value '{value}' of the parameter '{parameterName}' was converted to a {result.GetType().FullName}, where a {type.FullName} is needed. A value converter returns a value of the type it is given.";
+			throw new InvalidOperationException(message);
+		}
+
+		return result;
+	}
+
+	/// <summary>
+	/// The converter of a parameter is created once, and converts all its values.
+	/// </summary>
+	private IValueConverter GetParameterConverter(ParameterMetadata parameter)
+	{
+		if (parameter.ConverterType == null)
+			return null;
+
+		return parameterConverters.GetOrAdd(parameter.ConverterType, x => (IValueConverter)Activator.CreateInstance(x));
 	}
 
 	private object ConvertText(Type type, string value)
 	{
+		if (converters.TryGetValue(type, out IValueConverter converter))
+			return converter.Convert(value, type, Culture);
+
 		Type underlyingType = Nullable.GetUnderlyingType(type);
 
 		if (underlyingType != null)

@@ -116,11 +116,12 @@ See [how to create a new command](how-to-create-new-command.md).
 
 ## Extension points
 
-| Extension point                    | What it changes                                     | How                                                            |
-| ---------------------------------- | --------------------------------------------------- | -------------------------------------------------------------- |
-| `ICliSyntax`                       | How the command line is written                     | `UseSyntax(...)` on the builder                                |
-| `IView<TViewModel>`                | How a view model is displayed                       | A class in the assemblies of the application                   |
-| `TypeConverter`                    | How a value is converted to the type of a parameter | `[TypeConverter(...)]` on the type of the parameter            |
-| `Application` events               | How the errors are reported, and the exit code      | `HandleExceptions` and `HandleUsageErrors` on the builder      |
-| `ICommandFactory`                  | How the commands and the views are created          | A service registered in `ConfigureServices`                    |
-| `ApplicationBuilderBase<TBuilder>` | The dependency injection container                  | A [setup component](how-to-create-setup-component.md)          |
+| Extension point                    | What it changes                                     | How                                                                                                               |
+| ---------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `ICliSyntax`                       | How the command line is written                     | `UseSyntax(...)` on the builder                                                                                   |
+| `IView<TViewModel>`                | How a view model is displayed                       | A class in the assemblies of the application                                                                      |
+| `IValueConverter`                  | How a value is converted to the type of a parameter | `AddValueConverter(...)` on the builder, for a type, or `Converter = typeof(...)` on the attribute of a parameter |
+| `TypeConverter`                    | How a value is converted to the type of a parameter | `[TypeConverter(...)]` on the type of the parameter                                                               |
+| `Application` events               | How the errors are reported, and the exit code      | `HandleExceptions` and `HandleUsageErrors` on the builder                                                         |
+| `ICommandFactory`                  | How the commands and the views are created          | A service registered in `ConfigureServices`                                                                       |
+| `ApplicationBuilderBase<TBuilder>` | The dependency injection container                  | A [setup component](how-to-create-setup-component.md)                                                             |

@@ -141,6 +141,36 @@ A value that cannot be converted is a usage error. An argument that matches no p
 the command still runs, unless the application handles the unknown arguments as an error, with
 `HandleUnknownArguments(UnknownArgumentHandling.Error)`. [Syntax](syntax.md) gives all the rules.
 
+### Converters of your own
+
+A type that Commando cannot convert, or a value written in a way of its own, needs a converter: a class that
+implements `IValueConverter`, from the `DustInTheWind.ConsoleTools.Commando.Conversion` namespace. It converts a single
+value, the value of a parameter or one element of a collection, in the parsing culture:
+
+```c#
+internal class SizeConverter : IValueConverter
+{
+    public object Convert(string value, Type type, CultureInfo culture)
+    {
+        return value.EndsWith('k')
+            ? long.Parse(value[..^1], culture) * 1024
+            : long.Parse(value, culture);
+    }
+}
+```
+
+Give it to a parameter, which then uses it instead of the converter of its type. It needs a public constructor without
+parameters:
+
+```c#
+[NamedParameter("size", Converter = typeof(SizeConverter))]
+public long Size { get; set; }
+```
+
+Or register it on the builder for a type, and every parameter of that type uses it: see
+[how to use the builder](how-to-use-builder-approach.md). An exception thrown by the converter makes the value invalid,
+a usage error.
+
 ### Mistakes found when the application is built
 
 The commands are checked when the application is built, before any command line is read. A mistake that would make a
@@ -152,7 +182,8 @@ them:
 - an operand without an `Order`;
 - a property with both a `NamedParameter` and an `AnonymousParameter`;
 - a class that implements `IConsoleCommand<TViewModel>` for two view models;
-- two classes with `HelpCommand`.
+- two classes with `HelpCommand`;
+- a `Converter` that does not implement `IValueConverter`, or that cannot be created without arguments.
 
 With the builder's `RunAsync`, the exception reaches the `HandleExceptions` handler, and the run exits with code 1.
 

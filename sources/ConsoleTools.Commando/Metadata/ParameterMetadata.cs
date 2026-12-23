@@ -56,6 +56,12 @@ public class ParameterMetadata
 	public Type ParameterType => propertyInfo.PropertyType;
 
 	/// <summary>
+	/// Gets the type of the converter given to this parameter by <see cref="CommandParameterAttribute.Converter"/>,
+	/// or <c>null</c> when the converter of its type is used.
+	/// </summary>
+	public Type ConverterType => customAttribute.Converter;
+
+	/// <summary>
 	/// Gets a value that specifies if the parameter is a flag, a <c>bool</c> or a <c>bool?</c>. A flag given without
 	/// a value is <c>true</c>, and it never takes the next argument as its value.
 	/// </summary>
