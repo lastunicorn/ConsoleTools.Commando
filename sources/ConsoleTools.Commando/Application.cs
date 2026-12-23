@@ -10,8 +10,9 @@ namespace DustInTheWind.ConsoleTools.Commando;
 /// </summary>
 public class Application
 {
-	private readonly CommandRouter commandRouter;
 	private readonly ICliSyntax cliSyntax;
+	private readonly CommandResolver commandResolver;
+	private readonly CommandExecutor commandExecutor;
 	private readonly MetadataContext metadataContext;
 
 	/// <summary>
@@ -46,25 +47,19 @@ public class Application
 	/// Initializes a new instance of the <see cref="Application"/> class.
 	/// </summary>
 	/// <param name="cliSyntax">Splits the command line into tokens, and compares the command names.</param>
-	/// <param name="commandRouter">Runs the command selected by the command line.</param>
+	/// <param name="commandResolver">Finds the command selected by the command line.</param>
+	/// <param name="commandExecutor">Runs the command and displays its views.</param>
 	/// <param name="metadataContext">The commands and views, used to point usage errors to the help command.</param>
-	public Application(ICliSyntax cliSyntax, CommandRouter commandRouter, MetadataContext metadataContext)
+	public Application(ICliSyntax cliSyntax, CommandResolver commandResolver, CommandExecutor commandExecutor, MetadataContext metadataContext)
 	{
 		this.cliSyntax = cliSyntax ?? throw new ArgumentNullException(nameof(cliSyntax));
-		this.commandRouter = commandRouter ?? throw new ArgumentNullException(nameof(commandRouter));
+		this.commandResolver = commandResolver ?? throw new ArgumentNullException(nameof(commandResolver));
+		this.commandExecutor = commandExecutor ?? throw new ArgumentNullException(nameof(commandExecutor));
 		this.metadataContext = metadataContext ?? throw new ArgumentNullException(nameof(metadataContext));
-
-		commandRouter.CommandCreated += HandleCommandCreated;
 
 		Assembly assembly = Assembly.GetEntryAssembly();
 		AssemblyName assemblyName = assembly?.GetName();
 		Name = assemblyName?.Name ?? string.Empty;
-	}
-
-	private static void HandleCommandCreated(object sender, CommandCreatedEventArgs e)
-	{
-		foreach (string unusedArgument in e.UnusedArguments)
-			CustomConsole.WriteLine(ConsoleColor.DarkYellow, $"Unknown argument: {unusedArgument}");
 	}
 
 	/// <summary>
@@ -85,7 +80,10 @@ public class Application
 			OnStarting();
 
 			TokenizedCommandLine commandLine = cliSyntax.Tokenize(args);
-			await commandRouter.Execute(commandLine);
+			CommandBinding commandBinding = commandResolver.Resolve(commandLine);
+
+			WriteUnusedArguments(commandBinding);
+			await commandExecutor.ExecuteAsync(commandBinding);
 
 			return Environment.ExitCode;
 		}
@@ -120,6 +118,16 @@ public class Application
 	protected virtual void OnStarting()
 	{
 		Starting?.Invoke(this, EventArgs.Empty);
+	}
+
+	/// <summary>
+	/// The arguments that no parameter of the command uses are reported as warnings, before the command is created,
+	/// and the command still runs.
+	/// </summary>
+	private static void WriteUnusedArguments(CommandBinding commandBinding)
+	{
+		foreach (string unusedArgument in commandBinding.UnusedArguments)
+			CustomConsole.WriteLine(ConsoleColor.DarkYellow, $"Unknown argument: {unusedArgument}");
 	}
 
 	protected virtual void OnUsageError(UsageErrorEventArgs e)

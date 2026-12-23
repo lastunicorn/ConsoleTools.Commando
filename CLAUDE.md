@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The solution `ConsoleTools.Commando.slnx` has two projects under `sources/`:
 
-- `ConsoleTools.Commando`: the core library (the syntaxes, commands, metadata, analysis, routing, views, the built-in help command, and the setup shared by the adapters). Packed. Targets `net8.0`.
+- `ConsoleTools.Commando`: the core library (the syntaxes, commands, metadata, resolution, conversion, execution, views, the built-in help command, and the setup shared by the adapters). Packed. Targets `net8.0`.
 - `ConsoleTools.Commando.Tests`: the tests (xUnit v3).
 
 There is no demo project here: the dependency injection adapters, each with its demos, are in their own repositories:
@@ -94,14 +94,14 @@ dotnet test sources/ConsoleTools.Commando.Tests/ConsoleTools.Commando.Tests.cspr
      5. no candidate throws `UnknownCommandException`.
    - `CommandResolver` turns the `RequestMatchType` of the analysis into the binding or into these exceptions.
    - These are usage errors: they derive from `CommandUsageException`, whose `CommandName` is the name typed on the command line (`RequestAnalysis.CommandName`). The help command's `CommandNotFoundException` (`app help nosuch`) is one too. They name the parameters through the syntax: `--value`, or the display name of an operand.
-4. **Routing (`Routing/CommandRouter`)**:
-   - `CommandRouter` takes the `ICliSyntax` too, and its `Execute` takes the `TokenizedCommandLine`, which it resolves with a `CommandResolver` of its own.
-   - The router creates the command and its views through `ICommandFactory` (`Create` and `CreateView`), which resolves them from the DI container.
-   - It sets the bound properties through `ParameterMetadata.SetValues`. That converts each string with a `TypeConverter`, with special handling for `Encoding` and lists, and gives `true` to a flag given without a value. Any conversion failure throws `InvalidParameterValueException`, and the router adds the command name and the formatted parameter name to it.
-   - It then raises `CommandCreated`. `Application` uses this event to warn about the `UnusedArguments`.
-   - Finally it calls `Execute()`. For `IConsoleCommand<T>` it calls `Execute()` by reflection, because the type argument is unknown at compile time. The reflection call wraps the exceptions of the command and of its views in a generic `Exception` ("Command execution error."), except a `CommandUsageException`, which is rethrown as it is.
+4. **Execution (`Routing/CommandExecutor`)**: `Application.RunAsync` tokenizes the args, resolves them, writes a yellow `Unknown argument: --vlaue` line for each of the `UnusedArguments` (the command still runs), then calls `CommandExecutor.ExecuteAsync(CommandBinding)`.
+   - The executor creates the command and its views through `ICommandFactory` (`Create` and `CreateView`), which resolves them from the DI container. It throws `InvalidOperationException` when the factory returns `null` or an object of another type.
+   - It converts the values of each bound parameter with `Conversion/ValueConverter.Convert(ParameterMetadata, values)`. That converts each string with a `TypeConverter`, with special handling for `Encoding` and lists, and gives `true` to a flag given without a value. Any conversion failure throws `InvalidParameterValueException` with no command name, and the executor adds the command name and the formatted parameter name to it.
+   - It sets the property with `BindingFlags.DoNotWrapExceptions`, so the exception of a setter arrives as it was thrown.
+   - Then it calls `Execute()`: through `IConsoleCommand`, or, for `IConsoleCommand<T>`, through a `Func<object, Task<object>>` built once per command type (`MakeGenericMethod` and `CreateDelegate` over a generic method that casts to the interface) and cached. So the exceptions of a command, and of its views, arrive with their own type and stack trace, a `CommandUsageException` included.
 5. **Views**:
-   - The `IConsoleCommand<T>` result (the view model) goes to every `IView<T>` whose type argument is exactly that view model type. `ViewMetadata.IsViewFor` ignores inheritance. The router calls `Display` through that `IView<T>` interface, so a view can display several view models.
+   - The `IConsoleCommand<T>` result (the view model) goes to every `IView<T>` whose type argument is exactly that view model type. `ViewMetadata.IsViewFor` ignores inheritance. The executor calls `Display` through an `Action<object, object>` built once per view model type, which casts to that `IView<T>` interface, so a view can display several view models.
+   - A `null` view model is not displayed.
    - For a non-generic `IConsoleCommand`, the command object itself is passed as the view model.
    - `ViewBase<T>` extends `EnhancedConsole`, which provides the console output helpers.
 6. **Exit code**: `RunAsync` returns the exit code (`Task<int>`).
@@ -130,7 +130,7 @@ The core holds the setup, in `Setup/` (namespace `DustInTheWind.ConsoleTools.Com
   - `Build()` freezes the metadata, makes the list of `ServiceRegistration`, and calls the abstract `BuildContainer(registrations)`. That registers them in the container, builds it, and returns a `Func<Type, object>` that resolves a service. `Build` resolves the `Application` through it and attaches the handlers. A second `Build` throws `InvalidOperationException`.
   - `RunAsync(args)` builds and runs. A failure while building reaches the `HandleExceptions` handler, with the builder as the sender, and exits with code 1.
 - `ServiceRegistration`: a `ServiceType`, a `Lifetime` (`RegistrationLifetime.Transient` or `Singleton`), and exactly one of `ImplementationType`, `Instance` or `Factory`. A `Factory` receives the container's resolve function, which it may keep, so the adapter must pass one that stays valid after the call.
-- `CommandoServices.CreateRegistrations`: the list itself. Its public overload (a syntax type and the assemblies) serves the legacy setups. The list holds the syntax, the `MetadataContext` instance and the `Application` (singletons), and `CommandRouter`, `EnhancedConsole`, each command and each view (transient). It also holds `ICommandFactory` (a factory of the internal `ContainerCommandFactory`, which resolves the commands and views through the container).
+- `CommandoServices.CreateRegistrations`: the list itself. Its public overload (a syntax type and the assemblies) serves the legacy setups. The list holds the syntax, the `MetadataContext` instance, the `Application` and the `ValueConverter` (singletons), and `CommandResolver`, `CommandExecutor`, `EnhancedConsole`, each command and each view (transient). It also holds `ICommandFactory` (a factory of the internal `ContainerCommandFactory`, which resolves the commands and views through the container).
 
 No adapter is left in this repository. Each one, in its own repository, translates the registrations for its container:
 
@@ -142,14 +142,18 @@ A new builder setting goes in the base class, with no change in the adapters. On
 
 ## Conventions
 
-- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the syntaxes (`Tests/Syntax`), the metadata (`Tests/Metadata`), the resolution and the binding (`Tests/Routing`), the exit code of `Application.RunAsync` (`Tests/Running`), the names in the help (`Tests/Help`) and the setup (`Tests/Setup`). Each scenario is its own class.
+- **Tests**: tests use xUnit v3 (`xunit.v3.mtp-off`, run through VSTest) with FluentAssertions 6.x (version 8 needs a commercial license). `using Xunit` is global, declared in the `.csproj`. They cover the syntaxes (`Tests/Syntax`), the metadata (`Tests/Metadata`), the resolution, the binding and the execution (`Tests/Routing`), the exit code of `Application.RunAsync` (`Tests/Running`), the names in the help (`Tests/Help`) and the setup (`Tests/Setup`). Each scenario is its own class.
   - Syntax tests (`Tests/Syntax/PosixSyntaxTests`, `Tests/Syntax/WindowsSyntaxTests`) are named `PosixSyntax_Having<Scenario>_Tests` or `WindowsSyntax_Having<Scenario>_Tests`. They tokenize the args, in the constructor or in a `[Theory]`, and compare the tokens, which are records, with `Should().Equal(...)`. The tests are named `WhenTokenized_Then<Expectation>`.
   - Metadata tests are named `MetadataContext_Having<Scenario>_Tests`, `CommandMetadata_Having<Scenario>_Tests` or `ViewMetadata_Having<Scenario>_Tests`. The constructor builds the metadata of private nested classes, and freezes it, catching the `CommandDeclarationException` when the scenario expects one. The tests are named `WhenFrozen_Then<Expectation>`, or `WhenInspected_Then<Expectation>` for a `ViewMetadata`.
   - Resolver tests are named `CommandResolver_Having<Scenario>_Tests`:
     - The constructor builds a `MetadataContext` by hand, adding `CommandMetadata` for private nested command classes (and a private nested `[HelpCommand("help")]` class for the help scenarios), tokenizes the args with a `PosixSyntax` (or a `WindowsSyntax`), and calls `CommandResolver.Resolve`. A scenario that expects a usage error catches it there, and asserts on it.
     - They assert on the `CommandBinding`: `Command.Type`, the values as typed, read with `GetOptionValues(name)` and `GetOperandValues(order)` from `CommandBindingExtensions`, and the `UnusedArguments`. A parameter that is not bound has `null` values, and a flag given without a value has a single `null` value.
     - Tests are named `WhenResolved_Then<Expectation>`.
-  - Application tests are named `Application_Having<Scenario>_Tests`. `InitializeAsync` builds the metadata like the resolver tests, creates an `Application` over a `CommandRouter`, and runs `RunAsync`. The commands are created by `CommandFactoryStub` (plain `Activator.CreateInstance`). The tests are named `WhenRun_Then<Expectation>`.
+  - Executor tests are named `CommandExecutor_Having<Scenario>_Tests`:
+    - They implement `IAsyncLifetime`. `InitializeAsync` builds the metadata like the resolver tests, adding the views too, resolves the command line, and runs `CommandExecutor.ExecuteAsync` with a `new ValueConverter()`. A scenario that expects an exception catches it there, and asserts on it.
+    - The commands and views are created by `CommandFactoryStub` (plain `Activator.CreateInstance`), which keeps the created command and views for the assertions.
+    - Tests are named `WhenExecuted_Then<Expectation>`.
+  - Application tests are named `Application_Having<Scenario>_Tests`. `InitializeAsync` builds the metadata like the resolver tests, creates an `Application` over a `CommandResolver` and a `CommandExecutor` with a `CommandFactoryStub`, and runs `RunAsync`. The tests are named `WhenRun_Then<Expectation>`.
     - `Environment.ExitCode` and `Console.Error` belong to the whole process, so they all belong to `ProcessStateCollection`, which keeps them from running in parallel. They reset the exit code to 0 in `InitializeAsync` and in `DisposeAsync`. The tests that check the usage error report redirect `Console.Error` to a `StringWriter` and restore it in `DisposeAsync`.
     - The hint tests set `Application.Name` to `app` and register a private nested `[HelpCommand("help")]` class.
   - Setup tests are named `ApplicationBuilder_Having<Scenario>_Tests` or `CommandoServices_Having<Scenario>_Tests`:
@@ -163,7 +167,7 @@ A new builder setting goes in the base class, with no change in the adapters. On
 
 - [doc/code-conventions.md](doc/code-conventions.md): the C# conventions, imported at the end of this file.
 - [doc/syntax.md](doc/syntax.md): the full command-line syntax rules.
-- [doc/architecture.md](doc/architecture.md): the stages of a run (setup, syntax, analysis, routing, views, reporting), in a Mermaid diagram, and the extension points.
+- [doc/architecture.md](doc/architecture.md): the stages of a run (setup, syntax, resolution, execution, views, reporting), in a Mermaid diagram, and the extension points.
 - [doc/how-to-use.md](doc/how-to-use.md), [doc/how-to-use-builder-approach.md](doc/how-to-use-builder-approach.md), [doc/how-to-use-di-approach.md](doc/how-to-use-di-approach.md): setting up an application, with the `ApplicationBuilder` of a setup package or with the application's own container.
 - [doc/how-to-create-new-command.md](doc/how-to-create-new-command.md): writing a command.
 - [doc/how-to-create-setup-component.md](doc/how-to-create-setup-component.md): writing a setup adapter for a DI container, on `ApplicationBuilderBase<TBuilder>`.

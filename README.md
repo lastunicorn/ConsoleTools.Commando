@@ -56,7 +56,7 @@ The examples use Autofac. The other setup packages work the same way.
 
 ### 1) Create a command
 
-The router fills in the public properties with the arguments of the command line. When executed, the command returns a view model.
+Commando fills in the public properties with the arguments of the command line. When executed, the command returns a view model.
 
 ```c#
 [NamedCommand("read", Description = "Display the content of a text file.")]

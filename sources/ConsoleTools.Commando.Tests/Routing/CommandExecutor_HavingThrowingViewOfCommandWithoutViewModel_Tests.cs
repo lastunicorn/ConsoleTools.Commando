@@ -1,0 +1,81 @@
+using DustInTheWind.ConsoleTools.Commando.Conversion;
+using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Routing;
+using DustInTheWind.ConsoleTools.Commando.Syntax;
+using FluentAssertions;
+
+namespace DustInTheWind.ConsoleTools.Commando.Tests.Routing;
+
+/// <summary>
+/// An exception thrown by the view of a command without a view model arrives as it was thrown, no longer wrapped in a
+/// TargetInvocationException.
+/// </summary>
+public class CommandExecutor_HavingThrowingViewOfCommandWithoutViewModel_Tests : IAsyncLifetime
+{
+	private readonly CommandFactoryStub commandFactory = new();
+	private Exception exception;
+
+	public async ValueTask InitializeAsync()
+	{
+		MetadataContext metadataContext = new();
+		metadataContext.Commands.Add(new CommandMetadata(typeof(PriceCommand)));
+		metadataContext.Views.Add(new ViewMetadata(typeof(PriceView)));
+
+		PosixSyntax cliSyntax = new();
+		CommandResolver commandResolver = new(metadataContext, cliSyntax);
+		CommandExecutor commandExecutor = new(metadataContext, commandFactory, new ValueConverter(), cliSyntax);
+
+		string[] args = ["price"];
+		TokenizedCommandLine commandLine = cliSyntax.Tokenize(args);
+		CommandBinding commandBinding = commandResolver.Resolve(commandLine);
+
+		try
+		{
+			await commandExecutor.ExecuteAsync(commandBinding);
+		}
+		catch (Exception ex)
+		{
+			exception = ex;
+		}
+	}
+
+	public ValueTask DisposeAsync()
+	{
+		return ValueTask.CompletedTask;
+	}
+
+	[Fact]
+	public void WhenExecuted_ThenTheExceptionHasItsOwnType()
+	{
+		exception.Should().BeOfType<InvalidOperationException>();
+	}
+
+	[Fact]
+	public void WhenExecuted_ThenTheExceptionHasItsOwnMessage()
+	{
+		exception.Message.Should().Be("thrown by the view");
+	}
+
+	[Fact]
+	public void WhenExecuted_ThenTheStackTraceStartsWhereTheExceptionWasThrown()
+	{
+		exception.StackTrace.Should().Contain("PriceView.Display");
+	}
+
+	[NamedCommand("price")]
+	private class PriceCommand : IConsoleCommand
+	{
+		public Task Execute()
+		{
+			return Task.CompletedTask;
+		}
+	}
+
+	private class PriceView : IView<PriceCommand>
+	{
+		public void Display(PriceCommand viewModel)
+		{
+			throw new InvalidOperationException("thrown by the view");
+		}
+	}
+}

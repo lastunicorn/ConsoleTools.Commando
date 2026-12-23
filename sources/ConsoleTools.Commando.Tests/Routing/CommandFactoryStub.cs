@@ -7,6 +7,8 @@ internal class CommandFactoryStub : ICommandFactory
 {
 	public object CreatedCommand { get; private set; }
 
+	public List<object> CreatedViews { get; } = [];
+
 	public object Create(CommandMetadata commandMetadata)
 	{
 		CreatedCommand = Activator.CreateInstance(commandMetadata.Type);
@@ -15,6 +17,9 @@ internal class CommandFactoryStub : ICommandFactory
 
 	public object CreateView(Type viewType)
 	{
-		return Activator.CreateInstance(viewType);
+		object view = Activator.CreateInstance(viewType);
+		CreatedViews.Add(view);
+
+		return view;
 	}
 }

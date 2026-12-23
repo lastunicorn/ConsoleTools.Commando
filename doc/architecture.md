@@ -14,10 +14,11 @@ flowchart LR
     args["string[] args"] --> syntax["Syntax<br/>ICliSyntax"]
     syntax -- "TokenizedCommandLine" --> resolution["Resolution<br/>CommandResolver"]
     metadata[("Metadata<br/>MetadataContext")] -.-> resolution
-    resolution -- "CommandBinding" --> routing["Routing<br/>CommandRouter"]
-    routing -- "creates, sets, runs" --> command["Command<br/>IConsoleCommand"]
+    resolution -- "CommandBinding" --> execution["Execution<br/>CommandExecutor"]
+    execution -- "creates, converts, sets, runs" --> command["Command<br/>IConsoleCommand"]
     command -- "view model" --> views["Views<br/>IView"]
-    routing -. "usage error, exception" .-> reporting["Reporting<br/>Application"]
+    resolution -. "usage error" .-> reporting["Reporting<br/>Application"]
+    execution -. "usage error, exception" .-> reporting
 ```
 
 `Application.RunAsync(args)` drives them. Before the first run, the setup builds everything they need.
@@ -34,8 +35,8 @@ Folder `Setup/`.
   not when a user types a command line: two parameters with the same name, an operand without an `Order`, two help
   commands. A `CommandDeclarationException` lists all of them.
 - `CommandoServices` makes the list of the services to register in the dependency injection container, as
-  `ServiceRegistration` objects: the syntax, the metadata, the `Application`, the router, the command factory, and each
-  command and view.
+  `ServiceRegistration` objects: the syntax, the metadata, the `Application`, the resolver, the value converter, the
+  executor, the command factory, and each command and view.
 - `ApplicationBuilderBase<TBuilder>` collects the settings (the assemblies, the syntax, the error handlers). It
   hands the list to the container of a setup package, and resolves the `Application` from it.
 
@@ -74,20 +75,25 @@ to the help command instead.
 
 [Syntax](syntax.md) gives the binding rules in full.
 
-### 3) Routing
+### 3) Execution
 
-Folder `Routing/`.
+`Routing/CommandExecutor`, and `Conversion/ValueConverter`.
 
-`CommandRouter` resolves the command line, then creates the chosen command through `ICommandFactory`, which resolves it
-from the container with its dependencies. It converts each value to the type of its property and sets it (`ParameterMetadata.SetValues`). It
-raises `CommandCreated`, which reports the unused arguments as warnings, and runs the command.
+`Application` reports the unused arguments of the binding as warnings, then hands the binding to the
+`CommandExecutor`. The executor creates the chosen command through `ICommandFactory`, which resolves it from the
+container with its dependencies. The `ValueConverter` converts each value to the type of its property, and the executor
+sets it. Then the executor runs the command.
+
+The executor calls the command and its views through their interfaces, with delegates built once per type, not
+through `MethodInfo.Invoke`. So an exception thrown by a command or by a view reaches the reporting as it was thrown,
+with its own type and stack trace.
 
 ### 4) Views
 
-A command that implements `IConsoleCommand<TViewModel>` returns a view model. The router creates, through the same
+A command that implements `IConsoleCommand<TViewModel>` returns a view model. The executor creates, through the same
 factory, every view that implements `IView<TViewModel>` for exactly that type, and passes the view model to it. A view
 may implement `IView<TViewModel>` for several view models. For a command that implements `IConsoleCommand`, the command
-itself is the view model.
+itself is the view model. A `null` view model is not displayed.
 
 ### 5) Reporting
 

@@ -1,4 +1,5 @@
 using System.Reflection;
+using DustInTheWind.ConsoleTools.Commando.Conversion;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
@@ -51,8 +52,8 @@ public static class CommandoServices
 	}
 
 	/// <summary>
-	/// The application, the syntax and the metadata are singletons, so that the help command, which receives them
-	/// too, works with the same ones. The commands and the views are created for each run.
+	/// The application, the syntax, the metadata and the value converter are singletons, so that the help command,
+	/// which receives them too, works with the same ones. The commands and the views are created for each run.
 	/// </summary>
 	internal static IReadOnlyList<ServiceRegistration> CreateRegistrations(MetadataContext metadataContext, ServiceRegistration syntaxRegistration)
 	{
@@ -61,7 +62,9 @@ public static class CommandoServices
 			syntaxRegistration,
 			ServiceRegistration.ForInstance(typeof(MetadataContext), metadataContext),
 			ServiceRegistration.ForType(typeof(Application), typeof(Application), RegistrationLifetime.Singleton),
-			ServiceRegistration.ForType(typeof(CommandRouter), typeof(CommandRouter), RegistrationLifetime.Transient),
+			ServiceRegistration.ForType(typeof(CommandResolver), typeof(CommandResolver), RegistrationLifetime.Transient),
+			ServiceRegistration.ForType(typeof(ValueConverter), typeof(ValueConverter), RegistrationLifetime.Singleton),
+			ServiceRegistration.ForType(typeof(CommandExecutor), typeof(CommandExecutor), RegistrationLifetime.Transient),
 			ServiceRegistration.ForFactory(typeof(ICommandFactory), resolve => new ContainerCommandFactory(resolve), RegistrationLifetime.Transient),
 			ServiceRegistration.ForType(typeof(EnhancedConsole), typeof(EnhancedConsole), RegistrationLifetime.Transient)
 		];

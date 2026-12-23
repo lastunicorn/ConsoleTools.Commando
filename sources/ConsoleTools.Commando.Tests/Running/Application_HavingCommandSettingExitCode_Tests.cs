@@ -1,3 +1,4 @@
+using DustInTheWind.ConsoleTools.Commando.Conversion;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
@@ -19,8 +20,9 @@ public class Application_HavingCommandSettingExitCode_Tests : IAsyncLifetime
 		metadataContext.Commands.Add(new CommandMetadata(typeof(ListCommand)));
 
 		PosixSyntax cliSyntax = new();
-		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub(), cliSyntax);
-		Application application = new(cliSyntax, commandRouter, metadataContext);
+		CommandResolver commandResolver = new(metadataContext, cliSyntax);
+		CommandExecutor commandExecutor = new(metadataContext, new CommandFactoryStub(), new ValueConverter(), cliSyntax);
+		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext);
 
 		string[] args = { "list" };
 		exitCode = await application.RunAsync(args);

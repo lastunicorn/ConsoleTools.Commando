@@ -1,0 +1,63 @@
+using DustInTheWind.ConsoleTools.Commando.Conversion;
+using DustInTheWind.ConsoleTools.Commando.Metadata;
+using DustInTheWind.ConsoleTools.Commando.Routing;
+using DustInTheWind.ConsoleTools.Commando.Syntax;
+using FluentAssertions;
+
+namespace DustInTheWind.ConsoleTools.Commando.Tests.Routing;
+
+/// <summary>
+/// A command that returns no view model has nothing to display.
+/// </summary>
+public class CommandExecutor_HavingNullViewModel_Tests : IAsyncLifetime
+{
+	private readonly CommandFactoryStub commandFactory = new();
+
+	public async ValueTask InitializeAsync()
+	{
+		MetadataContext metadataContext = new();
+		metadataContext.Commands.Add(new CommandMetadata(typeof(PriceCommand)));
+		metadataContext.Views.Add(new ViewMetadata(typeof(PriceView)));
+
+		PosixSyntax cliSyntax = new();
+		CommandResolver commandResolver = new(metadataContext, cliSyntax);
+		CommandExecutor commandExecutor = new(metadataContext, commandFactory, new ValueConverter(), cliSyntax);
+
+		string[] args = ["price"];
+		TokenizedCommandLine commandLine = cliSyntax.Tokenize(args);
+		CommandBinding commandBinding = commandResolver.Resolve(commandLine);
+
+		await commandExecutor.ExecuteAsync(commandBinding);
+	}
+
+	public ValueTask DisposeAsync()
+	{
+		return ValueTask.CompletedTask;
+	}
+
+	[Fact]
+	public void WhenExecuted_ThenNoViewIsCreated()
+	{
+		commandFactory.CreatedViews.Should().BeEmpty();
+	}
+
+	[NamedCommand("price")]
+	private class PriceCommand : IConsoleCommand<PriceViewModel>
+	{
+		public Task<PriceViewModel> Execute()
+		{
+			return Task.FromResult<PriceViewModel>(null);
+		}
+	}
+
+	private class PriceViewModel
+	{
+	}
+
+	private class PriceView : IView<PriceViewModel>
+	{
+		public void Display(PriceViewModel viewModel)
+		{
+		}
+	}
+}

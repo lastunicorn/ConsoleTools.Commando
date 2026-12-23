@@ -23,10 +23,21 @@
 - [new] CommandResolver, in the DustInTheWind.ConsoleTools.Commando.Routing namespace, finds the
   command that a command line runs without creating it: Resolve returns a CommandBinding with the
   command, the values given to its parameters, as typed, and the unused arguments, or throws the
-  usage error.
+  usage error. CommandExecutor, in the same namespace, runs the command of a CommandBinding: it
+  creates the command, sets its parameters, executes it and displays its views. ValueConverter, in
+  the DustInTheWind.ConsoleTools.Commando.Conversion namespace, converts the values.
+- [delete] CommandRouter, its CommandCreated event and CommandCreatedEventArgs are removed:
+  CommandResolver and CommandExecutor replace them, and the Application constructor takes both.
+  MethodInfoExtensions, ParameterMetadata.SetValue and ParameterMetadata.SetValues are removed too.
 - [bugfix] An empty command line with no enabled help command runs the anonymous command, or is a
   usage error (exit code 2) when none can run, instead of failing with an ArgumentNullException
   (exit code 1). A disabled help command no longer runs for an empty command line.
+- [bugfix] An exception thrown by a command or by a view reaches the HandleExceptions handler as it
+  was thrown, with its own type and stack trace. It is no longer wrapped in a
+  TargetInvocationException, then in an exception whose message starts with "Command execution
+  error.", which was also the message written in Release builds.
+- [bugfix] A command that returns null as its view model displays nothing, instead of failing with a
+  NullReferenceException.
 
 ## v3.0.0-alpha.4
 

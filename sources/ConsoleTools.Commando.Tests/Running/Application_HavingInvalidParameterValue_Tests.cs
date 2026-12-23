@@ -1,3 +1,4 @@
+using DustInTheWind.ConsoleTools.Commando.Conversion;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
@@ -24,8 +25,9 @@ public class Application_HavingInvalidParameterValue_Tests : IAsyncLifetime
 		metadataContext.Commands.Add(new CommandMetadata(typeof(HelpCommand)));
 
 		PosixSyntax cliSyntax = new();
-		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub(), cliSyntax);
-		Application application = new(cliSyntax, commandRouter, metadataContext) { Name = "app" };
+		CommandResolver commandResolver = new(metadataContext, cliSyntax);
+		CommandExecutor commandExecutor = new(metadataContext, new CommandFactoryStub(), new ValueConverter(), cliSyntax);
+		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext) { Name = "app" };
 
 		string[] args = { "price", "--value", "abc" };
 		exitCode = await application.RunAsync(args);

@@ -1,3 +1,4 @@
+using DustInTheWind.ConsoleTools.Commando.Conversion;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
@@ -24,8 +25,9 @@ public class Application_HavingHelpForUnknownCommand_Tests : IAsyncLifetime
 
 		PosixSyntax cliSyntax = new();
 		HelpCommandFactory commandFactory = new(metadataContext, cliSyntax);
-		CommandRouter commandRouter = new(metadataContext, commandFactory, cliSyntax);
-		Application application = new(cliSyntax, commandRouter, metadataContext) { Name = "app" };
+		CommandResolver commandResolver = new(metadataContext, cliSyntax);
+		CommandExecutor commandExecutor = new(metadataContext, commandFactory, new ValueConverter(), cliSyntax);
+		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext) { Name = "app" };
 		application.UnhandledApplicationException += (_, _) => unhandledExceptionRaised = true;
 		commandFactory.Application = application;
 

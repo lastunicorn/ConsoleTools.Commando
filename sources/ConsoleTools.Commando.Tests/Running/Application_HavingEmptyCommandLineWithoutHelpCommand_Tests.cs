@@ -1,3 +1,4 @@
+using DustInTheWind.ConsoleTools.Commando.Conversion;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
 using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
@@ -27,8 +28,9 @@ public class Application_HavingEmptyCommandLineWithoutHelpCommand_Tests : IAsync
 		metadataContext.Commands.Add(new CommandMetadata(typeof(PriceCommand)));
 
 		PosixSyntax cliSyntax = new();
-		CommandRouter commandRouter = new(metadataContext, new CommandFactoryStub(), cliSyntax);
-		Application application = new(cliSyntax, commandRouter, metadataContext) { Name = "app" };
+		CommandResolver commandResolver = new(metadataContext, cliSyntax);
+		CommandExecutor commandExecutor = new(metadataContext, new CommandFactoryStub(), new ValueConverter(), cliSyntax);
+		Application application = new(cliSyntax, commandResolver, commandExecutor, metadataContext) { Name = "app" };
 		application.UnhandledApplicationException += (_, _) => unhandledExceptionRaised = true;
 
 		string[] args = [];

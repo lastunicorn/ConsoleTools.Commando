@@ -182,9 +182,11 @@ internal class ReadFileView : ViewBase<ReadFileViewModel>
   model.
 - For a command that implements `IConsoleCommand`, the command itself is the view model: an `IView<ReadFileCommand>`
   displays it.
+- A command that returns `null` displays nothing.
 
 ## 5) The exit code
 
 A command that succeeds ends the run with exit code 0, unless it sets `Environment.ExitCode`. An exception thrown by
-the command ends it with exit code 1, and a usage error with exit code 2. The handlers set by `HandleExceptions` and
-`HandleUsageErrors` can choose other codes.
+the command, or by a view, ends it with exit code 1, and a usage error with exit code 2. The handlers set by
+`HandleExceptions` and `HandleUsageErrors` can choose other codes. They receive the exception as it was thrown, so they
+can react to its type.
