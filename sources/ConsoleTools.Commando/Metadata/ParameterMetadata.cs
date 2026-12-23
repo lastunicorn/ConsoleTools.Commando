@@ -53,6 +53,12 @@ public class ParameterMetadata
 
 	public string Description => customAttribute.Description;
 
+	/// <summary>
+	/// Gets the name of the value, given by <see cref="CommandParameterAttribute.ValueName"/>, which the help shows
+	/// instead of the type, or <c>null</c> when the help shows the type.
+	/// </summary>
+	public string ValueName => customAttribute.ValueName;
+
 	public Type ParameterType => propertyInfo.PropertyType;
 
 	/// <summary>

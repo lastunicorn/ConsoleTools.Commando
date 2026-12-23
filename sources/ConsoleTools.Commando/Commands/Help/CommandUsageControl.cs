@@ -99,13 +99,21 @@ internal class CommandUsageControl(IConsoleWriter writer)
 			string isOptional = parameter.IsMandatory
 				? null
 				: "(?)";
-			string type = parameter.ParameterType.ToUserFriendlyName();
+			string valueName = GetValueName(parameter);
 			string description = parameter.Description;
 
-			dataGrid.Rows.Add(fullName, shortName, isOptional, type, description);
+			dataGrid.Rows.Add(fullName, shortName, isOptional, valueName, description);
 		}
 
 		dataGrid.Render(new ConsoleWriterTablePrinter(writer));
+	}
+
+	/// <summary>
+	/// The value name of the parameter, as written, or else its type, in a word.
+	/// </summary>
+	private static string GetValueName(CommandParameterInfo parameter)
+	{
+		return parameter.ValueName ?? parameter.ParameterType.ToUserFriendlyName();
 	}
 
 	private void DisplayOperands()
@@ -146,10 +154,10 @@ internal class CommandUsageControl(IConsoleWriter writer)
 			string isOptional = parameter.IsMandatory
 				? null
 				: "(?)";
-			string type = parameter.ParameterType.ToUserFriendlyName();
+			string valueName = GetValueName(parameter);
 			string description = parameter.Description;
 
-			dataGrid.Rows.Add(index, isOptional, type, description);
+			dataGrid.Rows.Add(index, isOptional, valueName, description);
 		}
 
 		dataGrid.Render(new ConsoleWriterTablePrinter(writer));

@@ -120,6 +120,10 @@
   TimeOnly `time`, a DateTime `date-time`, a DateTimeOffset `date-time-with-offset`, a TimeSpan
   `duration`, an Encoding `encoding` and a Guid `guid`. An enum is named by its values, like
   `Long|Short`.
+- [new] ValueName, on NamedParameter and AnonymousParameter, is shown by the help as written,
+  instead of the type of the parameter: `[NamedParameter("date", ValueName = "yyyy-MM-dd")]` shows
+  `yyyy-MM-dd` instead of `date`. For a collection, it names the whole value, like
+  `ValueName = "yyyy-MM-dd,..."`.
 
 ## v3.0.0-alpha.4
 

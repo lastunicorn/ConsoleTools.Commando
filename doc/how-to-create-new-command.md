@@ -179,6 +179,19 @@ description. An operand shows its `Order` instead of its names. The type is name
 An enum is named by its values, like `Long|Short`, and a collection by its elements, like `list-of-texts`,
 `list-of-date` or `list-of-(Long|Short)`. Any other type shows its .NET name.
 
+`ValueName`, on both attributes, is shown instead of the type, as written, for the user to know what to type:
+
+```c#
+[NamedParameter("date", ShortName = 'd', ValueName = "yyyy-MM-dd", Description = "The day the sessions start on.")]
+public DateOnly Date { get; set; }
+```
+
+```
+ --date -d  yyyy-MM-dd The day the sessions start on.
+```
+
+For a collection, it names the whole value, like `ValueName = "yyyy-MM-dd,..."`.
+
 ### Mistakes found when the application is built
 
 The commands are checked when the application is built, before any command line is read. A mistake that would make a

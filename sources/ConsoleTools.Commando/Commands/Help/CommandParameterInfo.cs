@@ -35,6 +35,11 @@ public class CommandParameterInfo
 	public Type ParameterType { get; }
 
 	/// <summary>
+	/// The name of the value, shown instead of the type, as written, or <c>null</c> when the type is shown.
+	/// </summary>
+	public string ValueName { get; }
+
+	/// <summary>
 	/// Initializes a new instance of the <see cref="CommandParameterInfo"/> class.
 	/// </summary>
 	/// <param name="parameterMetadata">The parameter.</param>
@@ -56,5 +61,6 @@ public class CommandParameterInfo
 		Order = parameterMetadata.Order;
 		Description = parameterMetadata.Description;
 		ParameterType = parameterMetadata.ParameterType;
+		ValueName = parameterMetadata.ValueName;
 	}
 }
