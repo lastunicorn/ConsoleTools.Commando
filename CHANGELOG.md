@@ -2,8 +2,10 @@
 
 ## Unreleased
 
+## v3.0.0-alpha.4
+
 - [new] ApplicationBuilderBase<TBuilder>, in the DustInTheWind.ConsoleTools.Commando.Setup namespace:
-  the application builder of the setup packages, written once. It has RegisterCommandsFrom...,
+  the base class of the ApplicationBuilder of the setup packages. It has RegisterCommandsFrom...,
   UseSyntax, HandleExceptions, HandleUsageErrors, Build and RunAsync. A setup package derives its
   ApplicationBuilder from it and implements BuildContainer, which registers a list of
   ServiceRegistration in its container. A builder builds a single application: a second Build
