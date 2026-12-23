@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+	<title>ConsoleTools.Commando</title>
+	<defs>
+		<linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#2E333B"/>
+			<stop offset="1" stop-color="#15181D"/>
+		</linearGradient>
+	</defs>
+	<rect width="512" height="512" rx="96" fill="url(#background)"/>
+	<!-- The prompt chevron, with rounded ends. -->
+	<path d="M144 164 L236 256 L144 348" fill="none" stroke="#F3EFE6" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+	<!-- The cursor. -->
+	<rect x="270" y="320" width="116" height="54" rx="10" fill="#F2B632"/>
+</svg>

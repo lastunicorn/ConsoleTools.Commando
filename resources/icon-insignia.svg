@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+	<title>ConsoleTools.Commando</title>
+	<defs>
+		<linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#46551A"/>
+			<stop offset="1" stop-color="#262F0C"/>
+		</linearGradient>
+		<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#F6D365"/>
+			<stop offset="1" stop-color="#D19B0B"/>
+		</linearGradient>
+		<clipPath id="band">
+			<rect x="132" y="0" width="300" height="512"/>
+		</clipPath>
+	</defs>
+	<rect width="512" height="512" rx="96" fill="url(#background)"/>
+	<!-- Three parallel chevrons, like rank stripes, cut at the same vertical line on the left. -->
+	<g clip-path="url(#band)" fill="none" stroke="url(#gold)" stroke-width="40" stroke-linejoin="miter" stroke-miterlimit="10">
+		<path d="M20 68 L208 256 L20 444"/>
+		<path d="M84 68 L272 256 L84 444"/>
+		<path d="M148 68 L336 256 L148 444"/>
+	</g>
+</svg>
