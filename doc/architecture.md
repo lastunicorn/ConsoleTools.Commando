@@ -56,14 +56,15 @@ the parameters for the help and the error messages (`FormatName`, `FormatShortNa
 
 ### 2) Resolution
 
-`Routing/CommandResolver`, over the classes of the folder `Analysis/`.
+Folder `Resolution/`: `CommandResolver`, over the internal classes of the same folder.
 
 `CommandResolver.Resolve` finds the command that the command line runs, and binds the tokens to its parameters. It
 returns a `CommandBinding`: the command, the values given to its parameters, still as typed, and the arguments that no
 parameter uses. It creates and converts nothing, so it can be used without running the command.
 
-`RequestAnalysis` chooses the candidate commands: the ones named by the first word, or else the anonymous commands.
-`CommandsAnalysis` gives each candidate a `CommandMatch`, whose `TokenBinding` binds the tokens to its parameters:
+`CommandLineAnalysis` chooses the candidate commands: the ones named by the first word, or else the anonymous
+commands. `CandidateMatches` gives each candidate a `CommandMatch`, whose `TokenBinding` binds the tokens to its
+parameters:
 
 - it decides which word is an operand and which one is the value of an option;
 - it knows the type of each parameter, so a flag never takes the next word as its value;
@@ -77,9 +78,9 @@ to the help command instead.
 
 ### 3) Execution
 
-`Routing/CommandExecutor`, and `Conversion/ValueConverter`.
+Folder `Execution/`: `CommandExecutor` and `ICommandFactory`, with `Conversion/ValueConverter`.
 
-`Application` handles the unused arguments of the binding, as its `UnknownArgumentHandling` says: a warning on stderr
+`Application` handles the unknown arguments of the binding, as its `UnknownArgumentHandling` says: a warning on stderr
 for each one (the default), a usage error that suggests the closest option, or nothing. Then it hands the binding to the
 `CommandExecutor`. The executor creates the chosen command through `ICommandFactory`, which resolves it from the
 container with its dependencies. The `ValueConverter` converts each value to the type of its property, in the parsing

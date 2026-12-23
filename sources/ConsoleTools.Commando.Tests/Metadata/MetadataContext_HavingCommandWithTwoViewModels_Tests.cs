@@ -4,7 +4,7 @@ using FluentAssertions;
 namespace DustInTheWind.ConsoleTools.Commando.Tests.Metadata;
 
 /// <summary>
-/// A command that implements <see cref="IConsoleCommand{TResponse}"/> twice has two Execute methods, and it is not
+/// A command that implements <see cref="IConsoleCommand{TViewModel}"/> twice has two Execute methods, and it is not
 /// known which one to run.
 /// </summary>
 public class MetadataContext_HavingCommandWithTwoViewModels_Tests

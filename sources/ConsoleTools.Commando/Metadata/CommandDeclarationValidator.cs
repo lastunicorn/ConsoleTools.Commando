@@ -123,7 +123,7 @@ internal static class CommandDeclarationValidator
 
 	private static IEnumerable<string> FindSeveralViewModels(CommandMetadata command)
 	{
-		if (command.CommandKind != CommandKind.WithResult)
+		if (command.CommandKind != CommandKind.WithViewModel)
 			return [];
 
 		List<string> viewModelNames = command.Type.GetInterfaces()

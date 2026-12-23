@@ -4,7 +4,7 @@
 
 `ConsoleTools.Commando` is a .NET library that helps you build CLI applications with an MVVM presentation layer.
 
-Each command is a class, and its parameters are properties. Commando parses the command line, finds the command that matches it, fills in its parameters, runs it and passes its result, the view model, to the views that display it.
+Each command is a class, and its parameters are properties. Commando splits the command line into tokens, finds the command that matches them, fills in its parameters, runs it and passes its result, the view model, to the views that display it.
 
 ## Installation
 

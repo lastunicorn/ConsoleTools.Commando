@@ -20,7 +20,7 @@ public class CommandMetadata_HavingGenericClass_Tests
 	public void WhenCreatedForTheDerivedClass_ThenItIsACommand()
 	{
 		CommandMetadata commandMetadata = new(typeof(ListPricesCommand));
-		commandMetadata.CommandKind.Should().Be(CommandKind.WithResult);
+		commandMetadata.CommandKind.Should().Be(CommandKind.WithViewModel);
 	}
 
 	private class ListCommand<TItem> : IConsoleCommand<List<TItem>>

@@ -53,13 +53,13 @@ public class CommandMetadata
 		bool isNonGenericCommand = typeof(IConsoleCommand).IsAssignableFrom(type);
 
 		if (isNonGenericCommand)
-			return CommandKind.WithoutResult;
+			return CommandKind.WithoutViewModel;
 
 		bool isGenericCommand = type.GetInterfaces()
 			.Any(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IConsoleCommand<>));
 
 		if (isGenericCommand)
-			return CommandKind.WithResult;
+			return CommandKind.WithViewModel;
 
 		return CommandKind.None;
 	}

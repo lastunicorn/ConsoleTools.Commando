@@ -102,12 +102,14 @@ The binding is the same for every syntax.
 - The words and the literals left over are the operands, in their order.
 - An anonymous parameter takes the operand at its 1-based `Order`. A used operand keeps its position.
 
-### Unused arguments
+### Unknown arguments
 
-- An unknown option is unused. When it has no inline value, it takes the word after it, which is unused too, rather than giving that word to an operand it was not meant for.
-- An unknown letter in a group of short options is unused, written alone, like `-x`. When it is the last letter and has no inline value, it takes the word after it too.
-- The operands left over are unused.
-- The unused arguments are reported as typed, in their order. What the application does with them depends on its `UnknownArgumentHandling`, set on the builder with `HandleUnknownArguments`:
+The unknown arguments are the arguments that no parameter of the command uses.
+
+- An unknown option is one. When it has no inline value, it takes the word after it, which is an unknown argument too, rather than giving that word to an operand it was not meant for.
+- An unknown letter in a group of short options is one, written alone, like `-x`. When it is the last letter and has no inline value, it takes the word after it too.
+- The operands left over are unknown arguments.
+- They are reported as typed, in their order. They never change how a command matches the command line. What the application does with them depends on its `UnknownArgumentHandling`, set on the builder with `HandleUnknownArguments`:
   - `Warn`, the default: a warning for each one, like `Unknown argument: --vlaue`, and the command runs.
   - `Error`: a usage error, and the command does not run: `Unknown arguments: --vlaue, 2. Did you mean --value?`
   - `Ignore`: nothing, and the command runs.

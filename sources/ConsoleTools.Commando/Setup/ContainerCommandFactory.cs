@@ -1,5 +1,5 @@
+using DustInTheWind.ConsoleTools.Commando.Execution;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
-using DustInTheWind.ConsoleTools.Commando.Routing;
 
 namespace DustInTheWind.ConsoleTools.Commando.Setup;
 
@@ -11,15 +11,15 @@ internal class ContainerCommandFactory(Func<Type, object> resolve) : ICommandFac
 {
 	private readonly Func<Type, object> resolve = resolve ?? throw new ArgumentNullException(nameof(resolve));
 
-	public object Create(CommandMetadata commandMetadata)
+	public object CreateCommand(CommandMetadata commandMetadata)
 	{
 		switch (commandMetadata.CommandKind)
 		{
 			case CommandKind.None:
 				throw new TypeIsNotCommandException(commandMetadata.Type);
 
-			case CommandKind.WithoutResult:
-			case CommandKind.WithResult:
+			case CommandKind.WithoutViewModel:
+			case CommandKind.WithViewModel:
 				return resolve(commandMetadata.Type);
 
 			default:

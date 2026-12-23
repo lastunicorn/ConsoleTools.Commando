@@ -1,9 +1,10 @@
 using DustInTheWind.ConsoleTools.Commando.Conversion;
+using DustInTheWind.ConsoleTools.Commando.Execution;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
 using DustInTheWind.ConsoleTools.Commando.Output;
-using DustInTheWind.ConsoleTools.Commando.Routing;
+using DustInTheWind.ConsoleTools.Commando.Resolution;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
-using DustInTheWind.ConsoleTools.Commando.Tests.Routing;
+using DustInTheWind.ConsoleTools.Commando.Tests.Execution;
 using FluentAssertions;
 
 namespace DustInTheWind.ConsoleTools.Commando.Tests.Running;

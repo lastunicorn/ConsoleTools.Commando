@@ -20,13 +20,13 @@
   for a view or a command, which the container could not create.
 - [bugfix] Registering an assembly twice loads its commands once, instead of making each of them
   match a command line twice.
-- [new] CommandResolver, in the DustInTheWind.ConsoleTools.Commando.Routing namespace, finds the
+- [new] CommandResolver, in the DustInTheWind.ConsoleTools.Commando.Resolution namespace, finds the
   command that a command line runs without creating it: Resolve returns a CommandBinding with the
-  command, the values given to its parameters, as typed, and the unused arguments, or throws the
-  usage error. CommandExecutor, in the same namespace, runs the command of a CommandBinding: it
-  creates the command, sets its parameters, executes it, displays its views and returns its view
-  model. ValueConverter, in
-  the DustInTheWind.ConsoleTools.Commando.Conversion namespace, converts the values.
+  command, the values given to its parameters, as typed, and the unknown arguments, or throws the
+  usage error. CommandExecutor, in the DustInTheWind.ConsoleTools.Commando.Execution namespace, runs
+  the command of a CommandBinding: it creates the command, sets its parameters, executes it,
+  displays its views and returns its view model. ValueConverter, in the
+  DustInTheWind.ConsoleTools.Commando.Conversion namespace, converts the values.
 - [delete] CommandRouter, its CommandCreated event and CommandCreatedEventArgs are removed:
   CommandResolver and CommandExecutor replace them, and the Application constructor takes both.
   MethodInfoExtensions, ParameterMetadata.SetValue and ParameterMetadata.SetValues are removed too.
@@ -92,6 +92,11 @@
   longer returns the exit code left by a previous run in the same process, like a failed one, or
   set before RunAsync was called. Set it from the Starting event, or have the view model implement
   IHasExitCode, instead.
+- [change] ICommandFactory is in the DustInTheWind.ConsoleTools.Commando.Execution namespace,
+  instead of DustInTheWind.ConsoleTools.Commando.Routing, which is removed. Its Create method is
+  renamed CreateCommand, like CreateView.
+- [change] CommandKind.WithResult and CommandKind.WithoutResult are renamed WithViewModel and
+  WithoutViewModel.
 
 ## v3.0.0-alpha.4
 

@@ -1,13 +1,14 @@
 ﻿using System.Reflection;
+using DustInTheWind.ConsoleTools.Commando.Execution;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
 using DustInTheWind.ConsoleTools.Commando.Output;
-using DustInTheWind.ConsoleTools.Commando.Routing;
+using DustInTheWind.ConsoleTools.Commando.Resolution;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 
 namespace DustInTheWind.ConsoleTools.Commando;
 
 /// <summary>
-/// A command line application: it parses the command line, runs the command it selects and displays its views.
+/// A command line application: it resolves the command that a command line runs, executes it and displays its views.
 /// </summary>
 public class Application
 {
@@ -108,7 +109,7 @@ public class Application
 			TokenizedCommandLine commandLine = cliSyntax.Tokenize(args);
 			CommandBinding commandBinding = commandResolver.Resolve(commandLine);
 
-			HandleUnusedArguments(commandBinding);
+			HandleUnknownArguments(commandBinding);
 			object viewModel = await commandExecutor.ExecuteAsync(commandBinding);
 
 			int exitCode = viewModel is IHasExitCode hasExitCode
@@ -156,19 +157,19 @@ public class Application
 	/// <see cref="UnknownArgumentHandling"/> says.
 	/// </summary>
 	/// <exception cref="UnknownArgumentException">There are such arguments, and they are handled as an error.</exception>
-	private void HandleUnusedArguments(CommandBinding commandBinding)
+	private void HandleUnknownArguments(CommandBinding commandBinding)
 	{
-		if (commandBinding.UnusedArguments.Count == 0)
+		if (commandBinding.UnknownArguments.Count == 0)
 			return;
 
 		switch (UnknownArgumentHandling)
 		{
 			case UnknownArgumentHandling.Warn:
-				WriteUnusedArguments(commandBinding);
+				WriteUnknownArguments(commandBinding);
 				break;
 
 			case UnknownArgumentHandling.Error:
-				throw new UnknownArgumentException(commandBinding.CommandName, commandBinding.UnusedArguments, commandBinding.Suggestion);
+				throw new UnknownArgumentException(commandBinding.CommandName, commandBinding.UnknownArguments, commandBinding.Suggestion);
 
 			case UnknownArgumentHandling.Ignore:
 				break;
@@ -178,10 +179,10 @@ public class Application
 		}
 	}
 
-	private void WriteUnusedArguments(CommandBinding commandBinding)
+	private void WriteUnknownArguments(CommandBinding commandBinding)
 	{
-		foreach (string unusedArgument in commandBinding.UnusedArguments)
-			consoleOutput.Error.WriteLine($"Unknown argument: {unusedArgument}", ConsoleColor.DarkYellow);
+		foreach (string unknownArgument in commandBinding.UnknownArguments)
+			consoleOutput.Error.WriteLine($"Unknown argument: {unknownArgument}", ConsoleColor.DarkYellow);
 	}
 
 	protected virtual void OnUsageError(UsageErrorEventArgs e)

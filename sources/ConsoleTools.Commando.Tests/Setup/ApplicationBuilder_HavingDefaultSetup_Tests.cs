@@ -1,8 +1,8 @@
 using System.Globalization;
 using DustInTheWind.ConsoleTools.Commando.Conversion;
+using DustInTheWind.ConsoleTools.Commando.Execution;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
 using DustInTheWind.ConsoleTools.Commando.Output;
-using DustInTheWind.ConsoleTools.Commando.Routing;
 using DustInTheWind.ConsoleTools.Commando.Setup;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 using FluentAssertions;
@@ -109,7 +109,7 @@ public class ApplicationBuilder_HavingDefaultSetup_Tests
 		CommandMetadata helpCommand = GetMetadataContext().Commands.GetHelpCommand();
 		ICommandFactory commandFactory = (ICommandFactory)applicationBuilder.Container.Resolve(typeof(ICommandFactory));
 
-		object command = commandFactory.Create(helpCommand);
+		object command = commandFactory.CreateCommand(helpCommand);
 
 		command.Should().BeOfType(helpCommand.Type);
 	}

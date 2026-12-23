@@ -5,11 +5,14 @@
 /// The correct command to be executed is identified based on the command line arguments provided
 /// by the user in the console.
 /// </summary>
-public interface IConsoleCommand<TResponse>
+/// <typeparam name="TViewModel">
+/// The view model that the command returns, displayed by the views that implement <see cref="IView{TViewModel}"/>.
+/// </typeparam>
+public interface IConsoleCommand<TViewModel>
 {
 	/// <summary>
 	/// When implemented by an inheritor, it executes asynchronously the actions needed for handling
 	/// the user's request.
 	/// </summary>
-	Task<TResponse> Execute();
+	Task<TViewModel> Execute();
 }

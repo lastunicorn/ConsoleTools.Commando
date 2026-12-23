@@ -1,7 +1,8 @@
 using DustInTheWind.ConsoleTools.Commando.Conversion;
+using DustInTheWind.ConsoleTools.Commando.Execution;
 using DustInTheWind.ConsoleTools.Commando.Metadata;
 using DustInTheWind.ConsoleTools.Commando.Output;
-using DustInTheWind.ConsoleTools.Commando.Routing;
+using DustInTheWind.ConsoleTools.Commando.Resolution;
 using DustInTheWind.ConsoleTools.Commando.Syntax;
 using FluentAssertions;
 
@@ -64,7 +65,7 @@ public class Application_HavingHelpForUnknownCommand_Tests : IAsyncLifetime
 	{
 		public Application Application { get; set; }
 
-		public object Create(CommandMetadata commandMetadata)
+		public object CreateCommand(CommandMetadata commandMetadata)
 		{
 			return Activator.CreateInstance(commandMetadata.Type, metadataContext, Application, cliSyntax, valueConverter);
 		}
