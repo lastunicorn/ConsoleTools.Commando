@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v3.0.0-beta
+
 - [change] The package has a new icon: a C around a gold prompt chevron, on navy.
 
 ## v3.0.0-alpha.5
