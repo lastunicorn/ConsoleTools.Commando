@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## v3.0.0
+## v3.0.1
 
 - [change] The package icon is olive, instead of navy.
 - [bugfix] Of several commands with the same name, the one that uses every argument runs, so the
@@ -15,6 +15,11 @@
 - [bugfix] `app help <name>` describes every command of that name, each with its usage and its
   options, instead of the first one only, and `app help` lists the name once, with the description
   of each command.
+
+## v3.0.0
+
+- [change] The code of 3.0.0-beta, published as 3.0.0 by mistake, without the changes of 3.0.1. Use
+  3.0.1 instead.
 
 ## v3.0.0-beta
 

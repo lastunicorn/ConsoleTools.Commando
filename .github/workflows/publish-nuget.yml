@@ -71,6 +71,19 @@ jobs:
           # Assembly and file versions must be numeric, so they drop the prerelease label.
           echo "assembly_version=${version%%-*}" >> "$GITHUB_OUTPUT"
 
+      # The latest version of the changelog must be the one published, so a tag created before the
+      # release commit was pushed fails, instead of publishing the code of the previous version.
+      - name: Check changelog
+        shell: bash
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.package_version }}
+        run: |
+          latest="$(grep -m 1 '^## v' CHANGELOG.md | tr -d '\r' || true)"
+          if [ "$latest" != "## v$PACKAGE_VERSION" ] && [ "$latest" != "## v$PACKAGE_VERSION (breaking changes)" ]; then
+            echo "The latest version in CHANGELOG.md is '${latest#"## "}', not v$PACKAGE_VERSION. Release the changelog and push it before creating the tag."
+            exit 1
+          fi
+
       - name: Build
         run: |
           dotnet build ./ConsoleTools.Commando.slnx -c Release --no-restore \

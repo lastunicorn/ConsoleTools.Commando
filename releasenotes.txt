@@ -1,6 +1,7 @@
-ConsoleTools.Commando 3.0.0: a summary of the changes since 2.1.0, for the users of version 2. The
-details are in CHANGELOG.md, in the package and at
-https://github.com/lastunicorn/ConsoleTools.Commando/blob/v3.0.0/CHANGELOG.md
+ConsoleTools.Commando 3.0.1: a summary of the changes since 2.1.0, for the users of version 2.
+3.0.0 was published by mistake with the code of 3.0.0-beta: use 3.0.1 instead. The details are in
+CHANGELOG.md, in the package and at
+https://github.com/lastunicorn/ConsoleTools.Commando/blob/v3.0.1/CHANGELOG.md
 
 Upgrading from version 2:
 
