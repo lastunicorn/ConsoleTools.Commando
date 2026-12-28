@@ -6,8 +6,8 @@ internal class HelpView : ViewBase<HelpViewModel>
 	{
 		if (viewModel.CommandsOverviewInfo != null)
 			DisplayCommandsOverview(viewModel);
-		else if (viewModel.CommandFullInfo != null)
-			DisplayCommandDetails(viewModel);
+		else if (viewModel.CommandsFullInfo != null)
+			DisplayCommandsDetails(viewModel.CommandsFullInfo);
 
 		if (viewModel.ParsingCulture != null)
 		{
@@ -29,15 +29,24 @@ internal class HelpView : ViewBase<HelpViewModel>
 		commandsOverviewControl.Display();
 	}
 
-	private void DisplayCommandDetails(HelpViewModel viewModel)
+	/// <summary>
+	/// The commands that share a name are described one after the other, each with its usage.
+	/// </summary>
+	private void DisplayCommandsDetails(List<CommandFullInfo> commandsFullInfo)
+	{
+		foreach (CommandFullInfo commandFullInfo in commandsFullInfo)
+			DisplayCommandDetails(commandFullInfo);
+	}
+
+	private void DisplayCommandDetails(CommandFullInfo commandFullInfo)
 	{
 		CommandUsageControl commandUsageControl = new(ConsoleOutput.Out)
 		{
-			Description = viewModel.CommandFullInfo.Description,
-			ApplicationName = viewModel.CommandFullInfo.ApplicationName,
-			CommandName = viewModel.CommandFullInfo.Name,
-			NamedParameters = viewModel.CommandFullInfo.OptionsInfo,
-			UnnamedParameters = viewModel.CommandFullInfo.OperandsInfo
+			Description = commandFullInfo.Description,
+			ApplicationName = commandFullInfo.ApplicationName,
+			CommandName = commandFullInfo.Name,
+			NamedParameters = commandFullInfo.OptionsInfo,
+			UnnamedParameters = commandFullInfo.OperandsInfo
 		};
 
 		commandUsageControl.Display();

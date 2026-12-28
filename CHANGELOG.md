@@ -3,6 +3,16 @@
 ## Unreleased
 
 - [change] The package icon is olive, instead of navy.
+- [bugfix] Of several commands with the same name, the one that uses every argument runs, so the
+  options choose it. With a bars command that has a --data option, and another one that has --data
+  and --output, `app bars --data x --output y` runs the second, instead of failing with
+  `Multiple commands match the provided parameters.`, and `app bars --data x` still runs the first.
+  A command without parameters no longer takes the command lines meant for a command of the same
+  name that has some. Between two commands that use every argument, the one that gets a value for
+  each of its parameters runs, as before.
+- [bugfix] `app help <name>` describes every command of that name, each with its usage and its
+  options, instead of the first one only, and `app help` lists the name once, with the description
+  of each command.
 
 ## v3.0.0-beta
 

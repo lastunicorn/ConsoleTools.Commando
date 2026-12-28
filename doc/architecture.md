@@ -72,9 +72,10 @@ parameters:
 - it knows the type of each parameter, so a flag never takes the next word as its value;
 - it collects the values of a collection option given several times.
 
-The candidate whose parameters match the arguments wins. When none does, when several do, or when no command is named,
-the resolver throws a usage error, a `CommandUsageException`. The help option, and an empty command line, send the run
-to the help command instead.
+The candidate that uses every argument wins, and between two that do, the one that gets a value for each of its
+parameters. When none can run, when several match as well, or when no command is named, the resolver throws a usage
+error, a `CommandUsageException`. The help option, and an empty command line, send the run to the help command
+instead.
 
 [Syntax](syntax.md) gives the binding rules in full.
 

@@ -11,6 +11,12 @@ internal class CommandMatch
 
 	public CommandMatchType MatchType { get; }
 
+	/// <summary>
+	/// Tells if the command can run with the command line: every mandatory parameter gets a value, and the tokens are
+	/// bound with no usage error.
+	/// </summary>
+	public bool CanRun => MatchType is CommandMatchType.Full or CommandMatchType.Partial;
+
 	public CommandMetadata Command { get; }
 
 	/// <summary>
@@ -71,6 +77,27 @@ internal class CommandMatch
 			return CommandMatchType.Partial;
 
 		return CommandMatchType.Full;
+	}
+
+	/// <summary>
+	/// Tells if this match is better than the other one, both of them able to run: it uses every argument that the
+	/// other one uses, and more, or it uses the same ones and gets a value for each of its parameters, while the other
+	/// one does not. The arguments come first, so that a command line runs the command that knows all its arguments.
+	/// </summary>
+	public bool IsBetterThan(CommandMatch other)
+	{
+		if (other == null)
+			throw new ArgumentNullException(nameof(other));
+
+		HashSet<(int Index, string Text)> unknownArguments = tokenBinding.UnknownArgumentPositions.ToHashSet();
+		IReadOnlyCollection<(int Index, string Text)> otherUnknownArguments = other.tokenBinding.UnknownArgumentPositions;
+
+		if (unknownArguments.IsProperSubsetOf(otherUnknownArguments))
+			return true;
+
+		return unknownArguments.SetEquals(otherUnknownArguments)
+			&& MatchType == CommandMatchType.Full
+			&& other.MatchType == CommandMatchType.Partial;
 	}
 
 	public CommandBinding CreateBinding()

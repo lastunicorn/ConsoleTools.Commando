@@ -35,19 +35,30 @@ internal class HelpCommand : IConsoleCommand<HelpViewModel>
 		}
 		else
 		{
-			viewModel.CommandFullInfo = GetCommandFullInfo(CommandName);
+			viewModel.CommandsFullInfo = GetCommandsFullInfo(CommandName);
 		}
 
 		return Task.FromResult(viewModel);
 	}
 
-	private CommandFullInfo GetCommandFullInfo(string commandName)
+	/// <summary>
+	/// Several commands can share the name: each one is described, since the options that the command line gives
+	/// choose the one that runs.
+	/// </summary>
+	private List<CommandFullInfo> GetCommandsFullInfo(string commandName)
 	{
-		CommandMetadata commandMetadata = metadataContext.Commands.GetByName(commandName, cliSyntax.NameComparer);
+		List<CommandFullInfo> commandsFullInfo = metadataContext.Commands.GetAllByName(commandName, cliSyntax.NameComparer)
+			.Select(CreateCommandFullInfo)
+			.ToList();
 
-		if (commandMetadata == null)
+		if (commandsFullInfo.Count == 0)
 			throw new CommandNotFoundException(commandName);
 
+		return commandsFullInfo;
+	}
+
+	private CommandFullInfo CreateCommandFullInfo(CommandMetadata commandMetadata)
+	{
 		return new CommandFullInfo
 		{
 			Name = commandMetadata.Name,
@@ -64,12 +75,16 @@ internal class HelpCommand : IConsoleCommand<HelpViewModel>
 		};
 	}
 
+	/// <summary>
+	/// The commands that share a name are listed once, with the description of each one.
+	/// </summary>
 	private CommandsOverviewInfo GetAllCommandsOverview()
 	{
 		return new CommandsOverviewInfo
 		{
 			ApplicationName = application.Name,
 			NamedCommands = metadataContext.Commands.GetNamed()
+				.GroupBy(x => x.Name, cliSyntax.NameComparer)
 				.Select(x => new CommandShortInfo(x))
 				.ToList(),
 			AnonymousCommands = metadataContext.Commands.GetAllAnonymous()

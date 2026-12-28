@@ -98,21 +98,14 @@ internal class CommandLineAnalysis
 		CommandName = commandNameToken?.RawText;
 		CandidateMatches candidateMatches = new(CommandName, tokens, commandMetadataCollection, cliSyntax, helpOption);
 
-		if (candidateMatches.FullMatches.Count == 1)
+		if (candidateMatches.BestMatches.Count == 1)
 		{
-			matchedCommandMatch = candidateMatches.FullMatches[0];
-			MatchType = CommandLineMatchType.Full;
+			matchedCommandMatch = candidateMatches.BestMatches[0];
+			MatchType = matchedCommandMatch.MatchType == CommandMatchType.Full
+				? CommandLineMatchType.Full
+				: CommandLineMatchType.Partial;
 		}
-		else if (candidateMatches.FullMatches.Count > 1)
-		{
-			MatchType = CommandLineMatchType.Multiple;
-		}
-		else if (candidateMatches.PartialMatches.Count == 1)
-		{
-			matchedCommandMatch = candidateMatches.PartialMatches[0];
-			MatchType = CommandLineMatchType.Partial;
-		}
-		else if (candidateMatches.PartialMatches.Count > 1)
+		else if (candidateMatches.BestMatches.Count > 1)
 		{
 			MatchType = CommandLineMatchType.Multiple;
 		}

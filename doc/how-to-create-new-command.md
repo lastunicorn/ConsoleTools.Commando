@@ -59,7 +59,13 @@ A command attribute names the command and describes it.
 The command runs when the command line starts with its name: `app read notes.txt`. The name is compared the way the
 syntax compares names: case-sensitive with the POSIX syntax, the default, and case-insensitive with the Windows syntax.
 
-Several commands can have the same name. The one whose parameters match the arguments runs.
+Several commands can have the same name. The one that uses every argument runs, so the options choose it: with a
+`bars` command that has a `--data` option, and another one that has `--data` and `--output`, `app bars --data x` runs
+the first, since the second gets no `--output`, and `app bars --data x --output y` runs the second, since the first
+does not use `--output y`. When both use every argument, the one that gets a value for each of its parameters runs,
+and when that does not tell them apart either, the command line is a usage error:
+`Multiple commands match the provided parameters.` [Matching a command](syntax.md#matching-a-command) gives the rules.
+`app help bars` describes both commands, each with its usage and its options.
 
 ### `AnonymousCommand`
 

@@ -2,7 +2,8 @@
 
 /// <summary>
 /// How a candidate command matches the command line. Only its parameters count: the unknown arguments change nothing
-/// here, and are handled once the command is chosen.
+/// here. They rank the candidates that can run before it does (<see cref="CommandMatch.IsBetterThan"/>), and are
+/// handled once the command is chosen.
 /// </summary>
 internal enum CommandMatchType
 {

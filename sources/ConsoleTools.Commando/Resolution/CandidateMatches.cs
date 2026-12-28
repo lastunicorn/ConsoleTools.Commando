@@ -10,9 +10,11 @@ internal class CandidateMatches
 	/// </summary>
 	public List<CommandMatch> Matches { get; } = new();
 
-	public List<CommandMatch> FullMatches { get; } = new();
-
-	public List<CommandMatch> PartialMatches { get; } = new();
+	/// <summary>
+	/// The matches of the candidate commands that can run, and that no other candidate matches better, in the order
+	/// of the commands. Several of them are a tie.
+	/// </summary>
+	public List<CommandMatch> BestMatches { get; }
 
 	/// <summary>
 	/// The matches of the candidate commands for which the command line asks for the help.
@@ -23,6 +25,8 @@ internal class CandidateMatches
 	{
 		foreach (CommandMetadata commandMetadata in commandMetadataCollection)
 			Analyze(commandName, tokens, commandMetadata, cliSyntax, helpOption);
+
+		BestMatches = FindBestMatches();
 	}
 
 	private void Analyze(string commandName, IReadOnlyList<CommandLineToken> tokens, CommandMetadata commandMetadata, ICliSyntax cliSyntax, HelpOption helpOption)
@@ -30,25 +34,22 @@ internal class CandidateMatches
 		CommandMatch commandMatch = new(commandName, tokens, commandMetadata, cliSyntax, helpOption);
 		Matches.Add(commandMatch);
 
-		switch (commandMatch.MatchType)
-		{
-			case CommandMatchType.NoMatch:
-				break;
+		if (commandMatch.MatchType == CommandMatchType.HelpRequested)
+			HelpRequests.Add(commandMatch);
+	}
 
-			case CommandMatchType.Partial:
-				PartialMatches.Add(commandMatch);
-				break;
+	/// <summary>
+	/// A candidate that uses every argument that another one uses, and more, is a better match. Between two that use
+	/// the same arguments, the one that gets a value for each of its parameters is.
+	/// </summary>
+	private List<CommandMatch> FindBestMatches()
+	{
+		List<CommandMatch> runnableMatches = Matches
+			.Where(x => x.CanRun)
+			.ToList();
 
-			case CommandMatchType.Full:
-				FullMatches.Add(commandMatch);
-				break;
-
-			case CommandMatchType.HelpRequested:
-				HelpRequests.Add(commandMatch);
-				break;
-
-			default:
-				throw new ArgumentOutOfRangeException();
-		}
+		return runnableMatches
+			.Where(x => !runnableMatches.Any(y => y.IsBetterThan(x)))
+			.ToList();
 	}
 }

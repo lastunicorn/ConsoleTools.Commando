@@ -109,7 +109,7 @@ The unknown arguments are the arguments that no parameter of the command uses.
 - An unknown option is one. When it has no inline value, it takes the word after it, which is an unknown argument too, rather than giving that word to an operand it was not meant for.
 - An unknown letter in a group of short options is one, written alone, like `-x`. When it is the last letter and has no inline value, it takes the word after it too.
 - The operands left over are unknown arguments.
-- They are reported as typed, in their order. They never change how a command matches the command line. What the application does with them depends on its `UnknownArgumentHandling`, set on the builder with `HandleUnknownArguments`:
+- They are reported as typed, in their order, for the command that runs. Between several candidates, one that uses every argument that another one uses, and more, is chosen over it ([Matching a command](#matching-a-command)). What the application does with the ones left depends on its `UnknownArgumentHandling`, set on the builder with `HandleUnknownArguments`:
   - `Warn`, the default: a warning for each one, like `Unknown argument: --vlaue`, and the command runs.
   - `Error`: a usage error, and the command does not run: `Unknown arguments: --vlaue, 2. Did you mean --value?`
   - `Ignore`: nothing, and the command runs.
@@ -141,13 +141,31 @@ An anonymous command has no name to ask the help for, so its help option shows t
 
 ### Matching a command
 
-Each candidate command binds the tokens with its own parameters. Then:
+Each candidate command binds the tokens with its own parameters. A candidate can run when each of its mandatory parameters gets a value and the tokens are bound with no error. It is a full match when each of its parameters gets a value, and a partial match when some optional ones get none. Of two candidates that can run:
 
-1. Exactly one full match wins, and several are an error.
-2. Otherwise, exactly one partial match (only optional parameters unmatched) wins, and several are an error.
-3. Otherwise, when a candidate asks for its help through the help option, the help command runs. With no candidate at all, the help option is looked for in the arguments alone.
-4. Otherwise, the first candidate's binding error is reported (a missing value, a repeated option), or else its missing mandatory parameters.
-5. No candidate is an unknown command.
+- the one that uses every argument that the other one uses, and more, is the better match, whatever their parameters;
+- between two that use the same arguments, a full match is better than a partial one.
+
+Then:
+
+1. A candidate better than all the others runs. Several that can run, none of them better than all the others, are an error: two that use the same arguments and are both full matches, or both partial, or two that each use an argument that the other one does not.
+2. Otherwise, when a candidate asks for its help through the help option, the help command runs. With no candidate at all, the help option is looked for in the arguments alone.
+3. Otherwise, the first candidate's binding error is reported (a missing value, a repeated option), or else its missing mandatory parameters.
+4. No candidate is an unknown command.
+
+So several commands can share a name, and the options choose the one that runs. With two `bars` commands, the first with a mandatory `--data` and an optional `--timeframe`, the second with the same options and a mandatory `--output`, and a `sessions` command without parameters beside one with a mandatory `--date` and an optional `--timezone`:
+
+| Command line                                    | Result                                                                                   |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `app bars --data x`                             | The first `bars`: the second gets no `--output`.                                         |
+| `app bars --data x --output y`                  | The second `bars`: the first does not use `--output y`.                                  |
+| `app bars --data x --timeframe 5m --output y`   | The second `bars`, though the first gets a value for each of its parameters.             |
+| `app bars --data x --output y --vlaue 2`        | The second `bars`, with `--vlaue 2` unknown: the first does not use `--output y` either. |
+| `app sessions`                                  | The `sessions` without parameters.                                                       |
+| `app sessions --date 2025-03-10`                | The `sessions` with `--date`: the other one uses no argument.                            |
+| `app sessions --date 2025-03-10 --timezone UTC` | The same, though the other one is a full match too.                                      |
+
+`[CommandOrder]` does not break a tie. `app help bars` describes both `bars` commands, each with its usage and its options, and `app help` lists the name once, with the description of each command.
 
 ### Values
 

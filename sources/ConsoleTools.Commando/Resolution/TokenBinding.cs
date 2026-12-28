@@ -31,6 +31,12 @@ internal class TokenBinding
 	public IReadOnlyList<string> UnknownArguments { get; private set; } = [];
 
 	/// <summary>
+	/// The arguments that no parameter uses, each with the index of its argument, so that two arguments with the same
+	/// text are told apart.
+	/// </summary>
+	public IReadOnlyCollection<(int Index, string Text)> UnknownArgumentPositions => unknownArguments;
+
+	/// <summary>
 	/// The option of the command closest to the first unknown option that has one close enough, written as the user
 	/// types it, or <c>null</c>.
 	/// </summary>

@@ -11,17 +11,20 @@ internal enum CommandLineMatchType
 	NoMatch = 0,
 
 	/// <summary>
-	/// No candidate matches fully, and a single one matches partially. It runs.
+	/// A single candidate matches better than all the others, and some of its optional parameters get no value. It
+	/// runs.
 	/// </summary>
 	Partial,
 
 	/// <summary>
-	/// A single candidate matches fully. It runs.
+	/// A single candidate matches better than all the others, and each of its parameters gets a value. It runs.
 	/// </summary>
 	Full,
 
 	/// <summary>
-	/// Several candidates match fully or, when none does, several candidates match partially.
+	/// Several candidates can run, and none of them matches better than all the others, like two that use the same
+	/// arguments and get a value for each of their parameters, or two that each use an argument that the other does
+	/// not.
 	/// </summary>
 	Multiple,
 
