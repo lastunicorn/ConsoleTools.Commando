@@ -1,1 +1,60 @@
-- [change] The package has a new icon: a C around a gold prompt chevron, on navy.
+ConsoleTools.Commando 3.0.0: a summary of the changes since 2.1.0, for the users of version 2. The
+details are in CHANGELOG.md, in the package and at
+https://github.com/lastunicorn/ConsoleTools.Commando/blob/v3.0.0/CHANGELOG.md
+
+Upgrading from version 2:
+
+- [change] Targets .NET 8.0 instead of .NET 6.0, and is licensed under MIT instead of GPL v3.
+- [delete] The ConsoleTools.Commando.Parsing package is retired: remove it. The syntaxes are in this
+  package, in the DustInTheWind.ConsoleTools.Commando.Syntax namespace. Use a version 3 of the setup
+  package (ConsoleTools.Commando.Setup.Microsoft, .Autofac or .Ninject).
+- [change] The default syntax is PosixSyntax: `--name`, `-n`, `-abc`, `--name=value`, and `--` ends
+  the options. Names are case-sensitive, and an argument starting with `/`, like a path, is no
+  longer an option. For `/name`, choose WindowsSyntax: `UseSyntax(new WindowsSyntax())`.
+- [change] A flag (`bool` or `bool?`) no longer takes the next word as its value: write
+  `--force=false`, not `--force false`. A short option matches only a short name, and a long option
+  only a name. An option without its value, or a single-value option given twice with different
+  values, is a usage error.
+- [change] The values are read in the invariant culture instead of the culture of the machine, so
+  `--price 1.5` means the same everywhere: `UseParsingCulture(CultureInfo.CurrentCulture)` gives the
+  old behavior back. A DateTime given with an offset is converted to UTC instead of to local time.
+- [change] The usage errors (an unknown command, a missing parameter, an invalid value) are written
+  to stderr without a stack trace, followed by a hint to the help, and exit with code 2. They no
+  longer reach the UnhandledApplicationException handler: handle them with HandleUsageErrors or the
+  Application.UsageError event. A failed run exits with code 1. The warnings and the errors,
+  WriteError and WriteWarning of the views included, are written to stderr instead of stdout.
+- [change] Application.RunAsync returns the exit code: `return await application.RunAsync(args);`.
+  It sets Environment.ExitCode to 0 when a run starts.
+- [change] An exception thrown by a command or by a view reaches the HandleExceptions handler as it
+  was thrown, no longer wrapped in a TargetInvocationException.
+- [change] The commands are checked when the application is built: a mistake in their declaration,
+  like two parameters with the same name, throws a CommandDeclarationException that lists them all.
+- [change] A HelpCommand class of the application replaces the built-in help command.
+- [change] For custom syntaxes, command factories and setups: ICliSyntax replaces ICommandParser,
+  and only splits the command line into tokens. CommandResolver and CommandExecutor replace
+  CommandRouter and its CommandCreated event. ICommandFactory is in the Execution namespace, and its
+  Create method is renamed CreateCommand. The MetadataModel namespace is renamed Metadata, and its
+  ExecutionContext MetadataContext. CommandKind.WithResult and WithoutResult are renamed
+  WithViewModel and WithoutViewModel. A setup package derives its ApplicationBuilder from
+  ApplicationBuilderBase<TBuilder>.
+
+Also in version 3:
+
+- [new] The help option: `app price --help` or `-h` (`/?` with WindowsSyntax) shows the help of the
+  command.
+- [new] A parameter can be a collection of any element type, like List<decimal>, DateOnly[] or
+  IReadOnlyList<T>, and a collection option can be given several times.
+- [new] Value converters, for the types that Commando cannot convert: AddValueConverter on the
+  builder, or `Converter = typeof(...)` on a parameter.
+- [new] HandleUnknownArguments chooses what to do with the arguments that no parameter uses: Warn
+  (the default), Error, with a suggestion like `Did you mean --value?`, or Ignore.
+- [new] IHasExitCode: the view model chooses the exit code of a successful run.
+- [new] UseConsoleOutput and TextWriterConsoleOutput capture everything the application writes, in
+  a test.
+- [new] The help names the types in words, like `integer`, `date` or `list-of-real`, and shows the
+  ValueName and the DefaultValueText of the parameter attributes.
+- [new] The builder's RunAsync builds and runs the application, and disposes the container at the
+  end. The builder is IAsyncDisposable, for the callers of Build().
+- [new] CommandResolver finds the command of a command line, with its values, without running it.
+- [change] Of several commands with the same name, the one that uses every argument runs, so the
+  options choose it, and the help describes each of them.

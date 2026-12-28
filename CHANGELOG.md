@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v3.0.0
+
 - [change] The package icon is olive, instead of navy.
 - [bugfix] Of several commands with the same name, the one that uses every argument runs, so the
   options choose it. With a bars command that has a --data option, and another one that has --data
