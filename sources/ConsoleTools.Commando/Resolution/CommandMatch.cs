@@ -81,8 +81,9 @@ internal class CommandMatch
 
 	/// <summary>
 	/// Tells if this match is better than the other one, both of them able to run: it uses every argument that the
-	/// other one uses, and more, or it uses the same ones and gets a value for each of its parameters, while the other
-	/// one does not. The arguments come first, so that a command line runs the command that knows all its arguments.
+	/// other one uses, and more, or it uses the same ones and the other one is a partial match, while this one is a
+	/// full match, or a partial match of a preferred command, the other command not being preferred. The arguments
+	/// come first, so that a command line runs the command that knows all its arguments.
 	/// </summary>
 	public bool IsBetterThan(CommandMatch other)
 	{
@@ -95,9 +96,11 @@ internal class CommandMatch
 		if (unknownArguments.IsProperSubsetOf(otherUnknownArguments))
 			return true;
 
-		return unknownArguments.SetEquals(otherUnknownArguments)
-			&& MatchType == CommandMatchType.Full
-			&& other.MatchType == CommandMatchType.Partial;
+		if (!unknownArguments.SetEquals(otherUnknownArguments) || other.MatchType != CommandMatchType.Partial)
+			return false;
+
+		return MatchType == CommandMatchType.Full
+			|| (Command.IsPreferred && !other.Command.IsPreferred);
 	}
 
 	public CommandBinding CreateBinding()

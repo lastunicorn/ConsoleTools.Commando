@@ -24,6 +24,13 @@ public class CommandMetadata
 
 	public bool IsEnabled => commandAttribute?.Enabled ?? true;
 
+	/// <summary>
+	/// Gets a value that specifies if the command is marked with <see cref="CommandAttribute.IsPreferred"/>: of
+	/// several commands that use every argument, and that each leave some optional parameters without a value, it is
+	/// the one that runs.
+	/// </summary>
+	public bool IsPreferred => commandAttribute?.IsPreferred ?? false;
+
 	public bool IsHelpCommand { get; private set; }
 
 	public CommandMetadata(Type commandType)

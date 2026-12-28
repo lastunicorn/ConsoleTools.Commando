@@ -10,6 +10,12 @@
   takes numbers can be given a converter of its own.
 - [new] A [Flags] enum parameter takes several names separated by `|`, as the help writes them, and
   combines them: `--access "read|write"`.
+- [new] IsPreferred, on the command attributes, chooses between commands of the same name that use
+  every argument and each leave some optional parameters without a value, instead of failing with
+  `Multiple commands match the provided parameters.` With a sessions command that has an optional
+  --sessions, marked IsPreferred = true, and another one with an optional --sessions and an optional
+  --date, `app sessions` runs the first. With none of them preferred, or several, it is still a
+  usage error, and a command that gets a value for each of its parameters still runs first.
 
 ## v3.0.1
 

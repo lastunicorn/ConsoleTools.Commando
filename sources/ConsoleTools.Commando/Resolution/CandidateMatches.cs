@@ -40,7 +40,8 @@ internal class CandidateMatches
 
 	/// <summary>
 	/// A candidate that uses every argument that another one uses, and more, is a better match. Between two that use
-	/// the same arguments, the one that gets a value for each of its parameters is.
+	/// the same arguments, the one that gets a value for each of its parameters is, and between two that both leave
+	/// some optional parameters without a value, the one of a preferred command is.
 	/// </summary>
 	private List<CommandMatch> FindBestMatches()
 	{

@@ -62,8 +62,11 @@ syntax compares names: case-sensitive with the POSIX syntax, the default, and ca
 Several commands can have the same name. The one that uses every argument runs, so the options choose it: with a
 `bars` command that has a `--data` option, and another one that has `--data` and `--output`, `app bars --data x` runs
 the first, since the second gets no `--output`, and `app bars --data x --output y` runs the second, since the first
-does not use `--output y`. When both use every argument, the one that gets a value for each of its parameters runs,
-and when that does not tell them apart either, the command line is a usage error:
+does not use `--output y`. When both use every argument, the one that gets a value for each of its parameters runs.
+When both leave some optional parameters without a value, the one marked with `IsPreferred = true` runs: with a
+`sessions` command that has an optional `--sessions`, and another one that has an optional `--sessions` and an optional
+`--date`, `app sessions` runs the one that is preferred. When that does not tell them apart either, because none of
+them is preferred, or both are, the command line is a usage error:
 `Multiple commands match the provided parameters.` [Matching a command](syntax.md#matching-a-command) gives the rules.
 `app help bars` describes both commands, each with its usage and its options.
 
@@ -92,6 +95,8 @@ class can have it.
 
 - `Description`: shown by the `help` command.
 - `Enabled = false`: the command does not run, and the help does not show it.
+- `IsPreferred = true`: the command runs when the command line matches it and other commands equally well, each of
+  them using every argument and leaving some optional parameters without a value.
 - `[CommandOrder(10)]`, a separate attribute: the position of the command in the help.
 
 ## 3) Add the parameters

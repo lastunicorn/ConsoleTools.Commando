@@ -8,7 +8,8 @@ namespace DustInTheWind.ConsoleTools.Commando.Tests.Resolution;
 /// <summary>
 /// Of two commands with the same name, each with an optional option that the other one lacks, the one whose option
 /// the command line gives runs. Given both options, each command uses an argument that the other one does not, so
-/// neither is the better match, however many arguments each one leaves unknown.
+/// neither is the better match, however many arguments each one leaves unknown. Given neither, both use every
+/// argument and both are partial matches, and neither command is preferred, so neither is the better match either.
 /// </summary>
 public class CommandResolver_HavingOverloadsWithOptionsOfTheirOwn_Tests
 {
@@ -34,6 +35,14 @@ public class CommandResolver_HavingOverloadsWithOptionsOfTheirOwn_Tests
 	public void WhenResolved_ThenBothOptionsThrowMultipleCommandsMatchException(string commandLine)
 	{
 		Action action = () => Resolve(commandLine);
+
+		action.Should().Throw<MultipleCommandsMatchException>();
+	}
+
+	[Fact]
+	public void WhenResolved_ThenNeitherOptionThrowsMultipleCommandsMatchException()
+	{
+		Action action = () => Resolve("report --data x");
 
 		action.Should().Throw<MultipleCommandsMatchException>();
 	}

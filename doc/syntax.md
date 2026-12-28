@@ -144,11 +144,12 @@ An anonymous command has no name to ask the help for, so its help option shows t
 Each candidate command binds the tokens with its own parameters. A candidate can run when each of its mandatory parameters gets a value and the tokens are bound with no error. It is a full match when each of its parameters gets a value, and a partial match when some optional ones get none. Of two candidates that can run:
 
 - the one that uses every argument that the other one uses, and more, is the better match, whatever their parameters;
-- between two that use the same arguments, a full match is better than a partial one.
+- between two that use the same arguments, a full match is better than a partial one;
+- between two that use the same arguments and are both partial matches, the one of a command marked with `IsPreferred` is better than the one of a command that is not.
 
 Then:
 
-1. A candidate better than all the others runs. Several that can run, none of them better than all the others, are an error: two that use the same arguments and are both full matches, or both partial, or two that each use an argument that the other one does not.
+1. A candidate better than all the others runs. Several that can run, none of them better than all the others, are an error: two that use the same arguments and are both full matches, preferred or not, or both partial, with both commands preferred or neither of them, or two that each use an argument that the other one does not.
 2. Otherwise, when a candidate asks for its help through the help option, the help command runs. With no candidate at all, the help option is looked for in the arguments alone.
 3. Otherwise, the first candidate's binding error is reported (a missing value, a repeated option), or else its missing mandatory parameters.
 4. No candidate is an unknown command.
@@ -165,7 +166,17 @@ So several commands can share a name, and the options choose the one that runs. 
 | `app sessions --date 2025-03-10`                | The `sessions` with `--date`: the other one uses no argument.                            |
 | `app sessions --date 2025-03-10 --timezone UTC` | The same, though the other one is a full match too.                                      |
 
-`[CommandOrder]` does not break a tie. `app help bars` describes both `bars` commands, each with its usage and its options, and `app help` lists the name once, with the description of each command.
+Commands whose options are all optional are both partial matches of a command line that gives none of them, so `IsPreferred` chooses between them. With a `sessions` command that has an optional `--sessions`, marked with `IsPreferred = true`, beside one that has an optional `--sessions` and an optional `--date`:
+
+| Command line                     | Result                                                                           |
+| -------------------------------- | -------------------------------------------------------------------------------- |
+| `app sessions`                   | The first: both use every argument and both are partial, the first is preferred. |
+| `app sessions --sessions London` | The first, which gets a value for each of its parameters.                        |
+| `app sessions --date 2025-03-10` | The second: the first does not use `--date 2025-03-10`.                          |
+
+Without `IsPreferred`, or with it on both commands, `app sessions` is an error.
+
+`[CommandOrder]` does not break a tie, and `IsPreferred` breaks only a tie between partial matches. `app help bars` describes both `bars` commands, each with its usage and its options, and `app help` lists the name once, with the description of each command.
 
 ### Values
 
