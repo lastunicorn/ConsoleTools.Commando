@@ -130,8 +130,8 @@ internal static class TypeExtensions
 	}
 
 	/// <summary>
-	/// An enum is named by its values, which the user types by their names. The values of a <c>[Flags]</c> enum are
-	/// listed the same way.
+	/// An enum is named by its values, which the user types by their names, the only values the conversion accepts. The
+	/// values of a <c>[Flags]</c> enum are listed the same way, which is how the user combines them.
 	/// </summary>
 	private static string ToEnumName(Type enumType)
 	{

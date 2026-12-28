@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- [bugfix] An enum parameter takes only the names of the enum's values, case ignored, as the help
+  lists them. A number, or names separated by commas, is a usage error, instead of reaching the
+  command as a value the enum may not have: for `Session|Date`, `--group-by 5` and
+  `--group-by session,date` are refused. A collection of an enum still takes `session,date` as two
+  elements. An enum with a TypeConverter of its own is still converted by it, and a parameter that
+  takes numbers can be given a converter of its own.
+- [new] A [Flags] enum parameter takes several names separated by `|`, as the help writes them, and
+  combines them: `--access "read|write"`.
+
 ## v3.0.1
 
 - [change] The package icon is olive, instead of navy.

@@ -129,7 +129,9 @@ The value typed by the user is converted to the type of the property, in the inv
 line means the same on every machine: `--price 1.5`, `--date 2026-01-15`. The application can choose another culture
 with `UseParsingCulture`.
 
-- the types that have a `TypeConverter`, like `string`, the numbers, `char`, `DateOnly`, `TimeSpan` and the enums;
+- the types that have a `TypeConverter`, like `string`, the numbers, `char`, `DateOnly` and `TimeSpan`;
+- an enum, by the name of one of its values, case ignored: `--side short`. A number is an invalid value. A `[Flags]`
+  enum takes several names separated by `|`, quoted for the shell: `--access "read|write"`;
 - `DateTime`: a time with an offset, like `2026-01-05T10:28:00Z`, is converted to UTC, with the `Utc` kind, and a time
   without one is kept as typed, with the `Unspecified` kind. `DateTimeOffset`: a time without an offset is taken as
   UTC;

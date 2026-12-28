@@ -73,7 +73,8 @@ public class ValueConverter
 	/// A value is converted by the converter of the parameter, given by <see cref="CommandParameterAttribute.Converter"/>,
 	/// or else by the converter of its type, from <see cref="ValueConverterOptions.Converters"/>, or else by the
 	/// built-in conversion: <see cref="Encoding"/> by its name, <see cref="DateTime"/> and <see cref="DateTimeOffset"/>,
-	/// and the <see cref="TypeConverter"/> of the type for any other one.
+	/// an enum by the names of its values, unless it has a <see cref="TypeConverter"/> of its own, and the
+	/// <see cref="TypeConverter"/> of the type for any other one.
 	/// </remarks>
 	/// <param name="parameter">The parameter that the values are given to.</param>
 	/// <param name="values">The values, as typed, in the order they were given. There is at least one.</param>
@@ -184,6 +185,10 @@ public class ValueConverter
 			return ParseDateTimeOffset(value);
 
 		TypeConverter typeConverter = TypeDescriptor.GetConverter(type);
+
+		if (type.IsEnum && typeConverter.GetType() == typeof(EnumConverter))
+			return ParseEnum(type, value);
+
 		return typeConverter.ConvertFromString(null, Culture, value);
 	}
 
@@ -204,6 +209,46 @@ public class ValueConverter
 	private DateTimeOffset ParseDateTimeOffset(string value)
 	{
 		return DateTimeOffset.Parse(value, Culture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AllowWhiteSpaces);
+	}
+
+	/// <summary>
+	/// An enum takes the name of one of its values, case ignored, as the help lists them. A number is refused, since it
+	/// may be no value of the enum, and so are names separated by commas, which the <see cref="EnumConverter"/> would
+	/// combine. A <c>[Flags]</c> enum takes several names separated by <c>|</c>, and combines them. An enum given a
+	/// <see cref="TypeConverter"/> of its own is converted by it instead.
+	/// </summary>
+	private static object ParseEnum(Type enumType, string value)
+	{
+		string[] names = enumType.IsDefined(typeof(FlagsAttribute), false)
+			? value.Split('|')
+			: [value];
+
+		IEnumerable<string> declaredNames = names
+			.Select(x => FindEnumName(enumType, x.Trim()));
+
+		return Enum.Parse(enumType, string.Join(",", declaredNames));
+	}
+
+	/// <summary>
+	/// A name typed as it is declared comes first, so that the names of an enum that differ only by their case stay
+	/// apart. Otherwise the case is ignored, if that leaves a single name.
+	/// </summary>
+	private static string FindEnumName(Type enumType, string name)
+	{
+		string[] declaredNames = Enum.GetNames(enumType);
+
+		if (declaredNames.Contains(name, StringComparer.Ordinal))
+			return name;
+
+		string[] matchingNames = declaredNames
+			.Where(x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase))
+			.ToArray();
+
+		if (matchingNames.Length == 1)
+			return matchingNames[0];
+
+		string message = $"'{name}' does not name a single value of {enumType.FullName}, whose names are {string.Join(", ", declaredNames)}.";
+		throw new FormatException(message);
 	}
 
 	private object ConvertScalar(ParameterMetadata parameter, string value)
